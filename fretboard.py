@@ -31,3 +31,6 @@ class Fretboard:
     def get_positions(self, midi_pitch: int) -> list[FretPosition]:
         """Returns all (string, fret) positions for a given MIDI note, or [] if out of range."""
         return self.pitch_to_positions.get(midi_pitch, [])
+
+fb = Fretboard()
+print(fb.get_positions(64))

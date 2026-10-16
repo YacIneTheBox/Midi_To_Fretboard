@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guitar Fretboard Note & Pitch Tester</title>
+  <style>
+    :root {
+      --bg: #121418;
+      --panel: #1e2229;
+      --board: #2c1e16;
+      --nut: #e6dcc8;
+      --fret-wire: #8c929e;
+      --text: #f0f4f8;
+      --muted: #8b949e;
+      --highlight: #ff5722;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+
+    /* Controls Panel */
+    .controls {
+      background: var(--panel);
+      padding: 16px 20px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 1150px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid #2f3542;
+    }
+
+    .note-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .note-btn {
+      background: #2b303c;
+      color: var(--text);
+      border: 2px solid #3d4454;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-width: 48px;
+    }
+
+    .note-btn:hover {
+      border-color: #6c7589;
+    }
+
+    .note-btn.active {
+      background: var(--highlight);
+      border-color: #ff8a65;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255, 87, 34, 0.5);
+    }
+
+    .options {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .options label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .action-btn {
+      background: #374151;
+      color: var(--text);
+      border: 1px solid #4b5563;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .action-btn:hover {
+      background: #4b5563;
+    }
+
+    /* Fretboard Container */
+    .fretboard-wrapper {
+      width: 100%;
+      max-width: 1150px;
+      overflow-x: auto;
+      background: var(--panel);
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid #2f3542;
+    }
+
+    .fretboard {
+      display: grid;
+      grid-template-columns: 68px 64px repeat(15, 1fr);
+      min-width: 960px;
+      background: var(--board);
+      border-radius: 6px;
+      border: 3px solid #1a110b;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Header row for fret numbers */
+    .fret-header {
+      background: #181b20;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 8px 0;
+      border-bottom: 2px solid #2f3542;
+    }
+
+    /* String label column */
+    .string-label {
+      background: #181b20;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 2px solid #2f3542;
+      height: 48px;
+    }
+
+    /* Fret cells */
+    .fret-cell {
+      position: relative;
+      height: 48px;
+      border-right: 3px solid var(--fret-wire);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Open string column (Fret 0) + Nut */
+    .fret-cell.open-fret {
+      background: #201a15;
+      border-right: 8px solid var(--nut);
+    }
+
+    /* Horizontal guitar string line */
+    .fret-cell::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      height: var(--string-thickness, 2px);
+      background: linear-gradient(to bottom, #d4c49e, #8a7b56);
+      z-index: 1;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+
+    /* Note Marker Circle (Slightly wider for Pitch Notation like C#4) */
+    .note-marker {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      z-index: 2;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: all 0.15s ease;
+      letter-spacing: -0.3px;
+    }
+
+    /* Faint ghost notes when "Show Ghost Notes" is enabled */
+    .fretboard.show-ghosts .note-marker {
+      opacity: 0.35;
+      transform: scale(0.85);
+      background: #111;
+      color: #ccc;
+      border: 1px solid #555;
+    }
+
+    /* Highlighted target note */
+    .note-marker.highlighted {
+      opacity: 1 !important;
+      transform: scale(1) !important;
+      background: var(--highlight);
+      color: #fff;
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Fretboard Inlay Dots */
+    .inlay-dot {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: rgba(230, 220, 200, 0.28);
+      border-radius: 50%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Test Output Log */
+    .test-log {
+      margin-top: 20px;
+      width: 100%;
+      max-width: 1150px;
+      background: var(--panel);
+      padding: 16px 20px;
+      border-radius: 10px;
+      border: 1px solid #2f3542;
+      font-size: 0.9rem;
+    }
+
+    .test-log strong {
+      color: #ff8a65;
+    }
+
+    .coords-list {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .coord-badge {
+      background: #2b303c;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      border: 1px solid #3d4454;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Guitar Fretboard Pitch Tester (Standard Tuning)</h1>
+  <p class="subtitle">Select a note to highlight its exact Scientific Pitch Notation (e.g., B2, B3, B4) across the fretboard</p>
+
+  <div class="controls">
+    <div class="note-buttons" id="noteButtons"></div>
+
+    <div class="options">
+      <label>
+        <input type="color" id="colorPicker" value="#ff5722">
+        Highlight Color
+      </label>
+      <label>
+        <input type="checkbox" id="multiSelectToggle">
+        Multi-Note Mode
+      </label>
+      <label>
+        <input type="checkbox" id="showAllToggle">
+        Show Ghost Notes
+      </label>
+      <button class="action-btn" id="clearBtn">Clear</button>
+    </div>
+  </div>
+
+  <div class="fretboard-wrapper">
+    <div class="fretboard" id="fretboard"></div>
+  </div>
+
+  <div class="test-log" id="testLog"></div>
+
+  <script>
+    const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const TOTAL_FRETS = 15;
+
+    // Standard tuning with exact open-string octave numbers (Scientific Pitch Notation)
+    const STRINGS = [
+      { number: 1, label: '1st (E4)', openNote: 'E', openOctave: 4, thickness: '1.5px' },
+      { number: 2, label: '2nd (B3)', openNote: 'B', openOctave: 3, thickness: '2px' },
+      { number: 3, label: '3rd (G3)', openNote: 'G', openOctave: 3, thickness: '2.5px' },
+      { number: 4, label: '4th (D3)', openNote: 'D', openOctave: 3, thickness: '3px' },
+      { number: 5, label: '5th (A2)', openNote: 'A', openOctave: 2, thickness: '3.5px' },
+      { number: 6, label: '6th (E2)', openNote: 'E', openOctave: 2, thickness: '4.2px' }
+    ];
+
+    // Default to 'B' so you can immediately verify B2 on the 6th string
+    const selectedNotes = new Set(['B']);
+
+    const noteButtonsContainer = document.getElementById('noteButtons');
+    const fretboardEl = document.getElementById('fretboard');
+    const testLogEl = document.getElementById('testLog');
+    const colorPicker = document.getElementById('colorPicker');
+    const multiSelectToggle = document.getElementById('multiSelectToggle');
+    const showAllToggle = document.getElementById('showAllToggle');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // Calculate both the note name and exact octave at a given fret
+    function getPitchAtFret(openNote, openOctave, fret) {
+      const startIndex = NOTES.indexOf(openNote);
+      const totalOffset = startIndex + fret;
+      const note = NOTES[totalOffset % 12];
+      const octaveShift = Math.floor(totalOffset / 12);
+      const octave = openOctave + octaveShift;
+      return {
+        note,
+        octave,
+        pitch: `${note}${octave}`
+      };
+    }
+
+    // Build note selection buttons
+    function initButtons() {
+      NOTES.forEach(note => {
+        const btn = document.createElement('button');
+        btn.className = 'note-btn';
+        btn.textContent = note;
+        btn.dataset.note = note;
+        btn.addEventListener('click', () => handleNoteClick(note));
+        noteButtonsContainer.appendChild(btn);
+      });
+    }
+
+    // Build fretboard grid
+    function initFretboard() {
+      // 1. Header Row (Fret Numbers)
+      const cornerCell = document.createElement('div');
+      cornerCell.className = 'fret-header';
+      cornerCell.textContent = 'String';
+      fretboardEl.appendChild(cornerCell);
+
+      for (let fret = 0; fret <= TOTAL_FRETS; fret++) {
+        const header = document.createElement('div');
+        header.className = 'fret-header';
+        header.textContent = fret === 0 ? 'Open' : fret;
+        fretboardEl.appendChild(header);
+      }
+
+      // 2. String Rows
+      STRINGS.forEach((str, rowIndex) => {
+        const label = document.createElement('div');
+        label.className = 'string-label';
+        label.textContent = str.label;
+        fretboardEl.appendChild(label);
+
+        for (let fret = 0; fret <= TOTAL_FRETS; fret++) {
+          const cell = document.createElement('div');
+          cell.className = 'fret-cell' + (fret === 0 ? ' open-fret' : '');
+          cell.style.setProperty('--string-thickness', str.thickness);
+
+          const { note, pitch } = getPitchAtFret(str.openNote, str.openOctave, fret);
+
+          // Fretboard inlay dots
+          if ([3, 5, 7, 9, 15].includes(fret) && rowIndex === 2) {
+            const dot = document.createElement('div');
+            dot.className = 'inlay-dot';
+            dot.style.bottom = '-6px';
+            cell.appendChild(dot);
+          }
+          if (fret === 12 && (rowIndex === 1 || rowIndex === 4)) {
+            const dot = document.createElement('div');
+            dot.className = 'inlay-dot';
+            dot.style.bottom = '-6px';
+            cell.appendChild(dot);
+          }
+
+          const marker = document.createElement('div');
+          marker.className = 'note-marker';
+          marker.textContent = pitch; // Displays e.g. "B2", "C#3"
+          marker.dataset.note = note;
+          marker.dataset.pitch = pitch;
+          marker.dataset.string = str.number;
+          marker.dataset.fret = fret;
+
+          cell.appendChild(marker);
+          fretboardEl.appendChild(cell);
+        }
+      });
+    }
+
+    // Handle note selection logic
+    function handleNoteClick(note) {
+      if (multiSelectToggle.checked) {
+        if (selectedNotes.has(note)) {
+          selectedNotes.delete(note);
+        } else {
+          selectedNotes.add(note);
+        }
+      } else {
+        selectedNotes.clear();
+        selectedNotes.add(note);
+      }
+      updateUI();
+    }
+
+    // Refresh visual state and test coordinates log
+    function updateUI() {
+      document.querySelectorAll('.note-btn').forEach(btn => {
+        btn.classList.toggle('active', selectedNotes.has(btn.dataset.note));
+      });
+
+      const matches = [];
+      document.querySelectorAll('.note-marker').forEach(marker => {
+        const isMatch = selectedNotes.has(marker.dataset.note);
+        marker.classList.toggle('highlighted', isMatch);
+        if (isMatch) {
+          matches.push({
+            pitch: marker.dataset.pitch,
+            string: marker.dataset.string,
+            fret: marker.dataset.fret
+          });
+        }
+      });
+
+      if (matches.length === 0) {
+        testLogEl.innerHTML = 'No note selected. Click any note button above to test.';
+      } else {
+        // Sort log from 6th string (lowest) to 1st string (highest) for easy reading
+        matches.sort((a, b) => b.string - a.string || a.fret - b.fret);
+
+        const badges = matches.map(m =>
+          `<span class="coord-badge"><strong>${m.pitch}</strong>: Str ${m.string}, Fret ${m.fret}</span>`
+        ).join('');
+        testLogEl.innerHTML = `
+          <div>Selected Note(s): <strong>${Array.from(selectedNotes).join(', ')}</strong> — Total Locations Found: <strong>${matches.length}</strong></div>
+          <div class="coords-list">${badges}</div>
+        `;
+      }
+    }
+
+    // Event Listeners for Controls
+    colorPicker.addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--highlight', e.target.value);
+    });
+
+    showAllToggle.addEventListener('change', (e) => {
+      fretboardEl.classList.toggle('show-ghosts', e.target.checked);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      selectedNotes.clear();
+      updateUI();
+    });
+
+    // Initialize App
+    initButtons();
+    initFretboard();
+    updateUI();
+  </script>
+</body>
+</html>
