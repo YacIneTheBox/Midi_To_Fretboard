@@ -24,4 +24,7 @@ def midi_to_note(midi_num):
     return f"{note}{octave}"
 
 
-print(note_to_midi('G',3))
+print(note_to_midi('F',4))
+print(note_to_midi('A',4))
+print(note_to_midi('C',4))
+print(note_to_midi('E',4))
