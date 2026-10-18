@@ -1,5 +1,7 @@
 from fretboard import Fretboard
 from constraints import generate_valid_voicings
+from fretboard import FretPosition
+from cost_model import transition_cost
 
 if __name__ == "__main__":
     # On initialise la guitare (le dictionnaire se crée tout seul)
@@ -13,10 +15,17 @@ if __name__ == "__main__":
     for v in am_voicings:
         print(v)
 
-    print("\n🎸 Test 2 : Accord de Fa Majeur Barré (F2, C3, F3, A3, C4, F4)")
-    f_major_pitches = [65,69,60,64]
-    f_voicings = generate_valid_voicings(f_major_pitches, fb)
+    print("//////////////////////////////////////////////////////////////////////////////")
 
-    print(f"-> {len(f_voicings)} positions jouables trouvées :")
-    for v in f_voicings:
-        print(v)
+
+    # Voicing 1 : Do Majeur classique (C) en bas du manche
+    c_major = (FretPosition(1, 0), FretPosition(2, 1), FretPosition(3, 0), FretPosition(4, 2), FretPosition(5, 3))
+
+    # Voicing 2 : La mineur classique (Am) en bas du manche
+    am_open = (FretPosition(1, 0), FretPosition(2, 1), FretPosition(3, 2), FretPosition(4, 2), FretPosition(5, 0))
+
+    # Voicing 3 : La mineur (Am) en barré à la 5ème case
+    am_barre = (FretPosition(1, 5), FretPosition(2, 5), FretPosition(3, 5), FretPosition(4, 7), FretPosition(5, 7), FretPosition(0, 5))
+
+    print("C -> Am (Ouvert) : Coût =", transition_cost(c_major, am_open))
+    print("C -> Am (Barré 5) : Coût =", transition_cost(c_major, am_barre))
