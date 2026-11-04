@@ -1,22 +1,21 @@
 from fretboard import FretPosition
 
+
 def get_anchor_fret(voicing: tuple[FretPosition, ...]) -> int:
     """
     Trouve la case de référence (l'ancre) de la main pour un accord.
     C'est la case la plus basse jouée, en ignorant les cordes à vide.
     """
     fretted_notes = [pos.fret for pos in voicing if pos.fret > 0]
-
-    # TODO 1 : Logique de l'ancre
-    # Si la liste `fretted_notes` est vide (l'accord n'utilise que des cordes à vide), retourne 0.
-    # Sinon, retourne la valeur minimale de `fretted_notes`.
-    if len(fretted_notes) == 0:
+    if not fretted_notes:
         return 0
-    else:
-        return min(fretted_notes)
+    return min(fretted_notes)
 
 
-def transition_cost(voicing_A: tuple[FretPosition, ...], voicing_B: tuple[FretPosition, ...]) -> float:
+def transition_cost(
+    voicing_A: tuple[FretPosition, ...],
+    voicing_B: tuple[FretPosition, ...],
+) -> float:
     """
     Calcule la difficulté biomécanique pour passer de l'accord A à l'accord B.
     Plus le score est bas, plus la transition est facile.
@@ -27,23 +26,28 @@ def transition_cost(voicing_A: tuple[FretPosition, ...], voicing_B: tuple[FretPo
     anchor_A = get_anchor_fret(voicing_A)
     anchor_B = get_anchor_fret(voicing_B)
 
-    # TODO 2 : Le coût de saut
-    # Calcule la distance absolue (valeur toujours positive) entre anchor_A et anchor_B.
-    # Ajoute cette distance à la variable `cost`.
-    # (Indice Python : la fonction native abs() est ton amie)
-    cost += abs(anchor_A - anchor_B)
+    # Si l'un des accords est entièrement à vide (anchor == 0), le déplacement de la main
+    # est faible tant que l'autre accord reste en bas du manche (cases 1..3)
+    if anchor_A == 0 or anchor_B == 0:
+        max_anchor = max(anchor_A, anchor_B)
+        cost += max(0.0, max_anchor - 2) * 1.2
+    else:
+        jump = abs(anchor_A - anchor_B)
+        # Pénalité progressive sur les grands démanchés
+        cost += jump * 1.5
 
-    # --- 2. La conservation des doigts (Le pivot) ---
-    # Un guitariste adore garder un doigt posé sur la même corde/case entre deux accords.
-    # Cela sert de "pivot" et rend la transition beaucoup plus fluide.
+    # --- 2. Distance moyenne des doigts ---
+    frets_A = [p.fret for p in voicing_A if p.fret > 0]
+    frets_B = [p.fret for p in voicing_B if p.fret > 0]
+    if frets_A and frets_B:
+        centroid_A = sum(frets_A) / len(frets_A)
+        centroid_B = sum(frets_B) / len(frets_B)
+        cost += abs(centroid_A - centroid_B) * 0.5
 
-    # TODO 3 : Le bonus de notes communes
-    # Compte combien de `FretPosition` sont strictement identiques entre `voicing_A` et `voicing_B`.
-    # Pour chaque position commune, soustrais un bonus (par exemple -1.0) au `cost`.
-    # (Indice : Tu peux convertir les tuples en set() et chercher leur intersection,
-    # ou utiliser une boucle avec 'in').
+    # --- 3. La conservation des doigts (Le pivot) ---
     nb_commun = len(set(voicing_A) & set(voicing_B))
-    cost -= nb_commun
+    cost -= nb_commun * 1.0
+
     return cost
 
 
@@ -52,19 +56,42 @@ def static_voicing_cost(voicing: tuple[FretPosition, ...]) -> float:
     Calcule le coût biomécanique intrinsèque (statique) d'un voicing isolé.
     Favorise :
     - Un faible écartement interne des doigts (stretch réduit)
-    - Les positions proches du sillet (bas du manche) et les cordes à vide
+    - Les positions ergonomiques en bas/milieu de manche
+    - Les cordes adjacentes (évite les sauts de cordes inutiles au sein d'un accord)
+    - Évite de mélanger une corde à vide avec une position très haute sur le manche (> case 5)
     """
     fretted_notes = [pos.fret for pos in voicing if pos.fret > 0]
+    open_notes = [pos for pos in voicing if pos.fret == 0]
+
     if not fretted_notes:
         return 0.0
 
-    # 1. Coût d'écartement interne de la main (stretch entre la case min et max)
-    span = max(fretted_notes) - min(fretted_notes) if len(fretted_notes) >= 2 else 0
-    span_cost = span * 0.5
+    min_fret = min(fretted_notes)
+    max_fret = max(fretted_notes)
 
-    # 2. Légère préférence pour le bas du manche et les cordes à vide
-    height_cost = min(fretted_notes) * 0.05
+    # 1. Coût d'écartement interne de la main (stretch entre la case min et max)
+    span = max_fret - min_fret if len(fretted_notes) >= 2 else 0
+    span_cost = (span ** 1.3) * 0.6
+
+    # 2. Préférence pour le bas du manche (les cases > 7 coûtent de plus en plus cher)
+    height_cost = max_fret * 0.15 + (max(0, max_fret - 7) * 0.4)
+
+    # 3. Pénalité si on mélange une corde à vide (0) avec des doigts très hauts sur le manche (> case 5)
+    open_high_mismatch = 0.0
+    if open_notes and max_fret > 5:
+        open_high_mismatch = (max_fret - 4) * 1.2
+
+    # 4. Compacité verticale des cordes (favorise des cordes proches plutôt qu'écartées)
+    strings = sorted(pos.string for pos in voicing)
+    string_holes = (strings[-1] - strings[0] + 1) - len(strings) if len(strings) >= 2 else 0
+    string_skip_cost = string_holes * 0.3
+
     fretted_count_cost = len(fretted_notes) * 0.1
 
-    return span_cost + height_cost + fretted_count_cost
-
+    return (
+        span_cost
+        + height_cost
+        + open_high_mismatch
+        + string_skip_cost
+        + fretted_count_cost
+    )
