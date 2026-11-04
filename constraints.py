@@ -28,18 +28,23 @@ def is_playable(voicing: tuple[FretPosition, ...], max_span: int = 4) -> bool:
 
 
     # RÈGLE C : La limite des 4 doigts et le Barré
-    # TODO 2: Si la longueur de `fretted_notes` est > 4 (donc 5 ou 6 doigts requis) :
-    # Calcule combien de notes dans `fretted_notes` sont strictement supérieures au min(fretted_notes).
-    # Si ce compte est supérieur à 3 (ce qui signifie que les 3 autres doigts ne suffisent pas), retourne False.
+    # Si la longueur de `fretted_notes` est <= 4, 4 doigts suffisent sans barré.
     if len(fretted_notes) <= 4:
-            return True
-    doigts_supplementaires = sum(1 for fret in fretted_notes if fret > min(fretted_notes))
+        return True
 
+    # Si > 4 notes frettées, l'index fait un barré sur `barre_fret = min(fretted_notes)`.
+    barre_fret = min(fretted_notes)
+    doigts_supplementaires = sum(1 for fret in fretted_notes if fret > barre_fret)
+    if doigts_supplementaires > 3:
+        return False
 
-    return doigts_supplementaires > 3
+    # Vérifier que le barré ne bloque pas une corde à vide plus aiguë
+    lowest_barre_string = min(pos.string for pos in voicing if pos.fret == barre_fret)
+    for pos in voicing:
+        if pos.fret == 0 and pos.string > lowest_barre_string:
+            return False
 
-
-    return True # Si toutes les épreuves sont passées, l'accord est jouable !
+    return True
 
 def generate_valid_voicings(pitches: list[int], fretboard: Fretboard) -> list[tuple[FretPosition, ...]]:
     """Génère toutes les combinaisons jouables pour une liste de notes MIDI."""

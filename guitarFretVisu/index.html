@@ -301,6 +301,24 @@
     </div>
   </div>
 
+  <!-- Viterbi Sequence Player Panel -->
+  <div class="controls" id="viterbiPanel" style="border-color: #ff5722;">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <strong style="color: #ff8a65;">🎸 Viterbi Tab Player:</strong>
+      <button class="action-btn" id="loadDemoSeqBtn">Load Demo (C → Am → F → G)</button>
+      <label class="action-btn" style="margin: 0; cursor: pointer;">
+        📂 Import JSON
+        <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
+      </label>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <button class="action-btn" id="prevStepBtn" disabled>◀ Prev</button>
+      <button class="action-btn" id="playSeqBtn" disabled>▶ Play</button>
+      <button class="action-btn" id="nextStepBtn" disabled>Next ▶</button>
+      <span id="seqStatus" style="font-size: 0.9rem; color: var(--muted); min-width: 180px;">No sequence loaded</span>
+    </div>
+  </div>
+
   <div class="fretboard-wrapper">
     <div class="fretboard" id="fretboard"></div>
   </div>
@@ -475,8 +493,170 @@
     });
 
     clearBtn.addEventListener('click', () => {
+      stopPlayback();
+      activeSequence = null;
       selectedNotes.clear();
       updateUI();
+      updateSeqControls();
+    });
+
+    // --- Viterbi Sequence Player Logic ---
+    const DEMO_SEQUENCE = {
+      project: "Biomechanical Fretboard Arranger",
+      num_steps: 4,
+      total_biomechanical_cost: 0.55,
+      sequence: [
+        {
+          step: 0, label: "C", time_sec: 0.0,
+          positions: [
+            { guitar_string: 5, fret: 3, pitch: "C3" },
+            { guitar_string: 4, fret: 2, pitch: "E3" },
+            { guitar_string: 3, fret: 0, pitch: "G3" },
+            { guitar_string: 2, fret: 1, pitch: "C4" },
+            { guitar_string: 1, fret: 0, pitch: "E4" }
+          ]
+        },
+        {
+          step: 1, label: "Am", time_sec: 0.5,
+          positions: [
+            { guitar_string: 5, fret: 0, pitch: "A2" },
+            { guitar_string: 4, fret: 2, pitch: "E3" },
+            { guitar_string: 3, fret: 2, pitch: "A3" },
+            { guitar_string: 2, fret: 1, pitch: "C4" },
+            { guitar_string: 1, fret: 0, pitch: "E4" }
+          ]
+        },
+        {
+          step: 2, label: "F", time_sec: 1.0,
+          positions: [
+            { guitar_string: 6, fret: 1, pitch: "F2" },
+            { guitar_string: 5, fret: 3, pitch: "C3" },
+            { guitar_string: 4, fret: 3, pitch: "F3" },
+            { guitar_string: 3, fret: 2, pitch: "A3" },
+            { guitar_string: 2, fret: 1, pitch: "C4" }
+          ]
+        },
+        {
+          step: 3, label: "G", time_sec: 1.5,
+          positions: [
+            { guitar_string: 6, fret: 3, pitch: "G2" },
+            { guitar_string: 5, fret: 2, pitch: "B2" },
+            { guitar_string: 4, fret: 0, pitch: "D3" },
+            { guitar_string: 3, fret: 0, pitch: "G3" },
+            { guitar_string: 2, fret: 0, pitch: "B3" }
+          ]
+        }
+      ]
+    };
+
+    let activeSequence = null;
+    let currentStepIdx = 0;
+    let playIntervalId = null;
+
+    const loadDemoSeqBtn = document.getElementById('loadDemoSeqBtn');
+    const jsonFileInput = document.getElementById('jsonFileInput');
+    const prevStepBtn = document.getElementById('prevStepBtn');
+    const playSeqBtn = document.getElementById('playSeqBtn');
+    const nextStepBtn = document.getElementById('nextStepBtn');
+    const seqStatus = document.getElementById('seqStatus');
+
+    function renderSequenceStep() {
+      if (!activeSequence || !activeSequence.sequence.length) return;
+      selectedNotes.clear();
+      document.querySelectorAll('.note-btn').forEach(btn => btn.classList.remove('active'));
+
+      const stepObj = activeSequence.sequence[currentStepIdx];
+      const posSet = new Set(stepObj.positions.map(p => `${p.guitar_string}:${p.fret}`));
+
+      document.querySelectorAll('.note-marker').forEach(marker => {
+        const key = `${marker.dataset.string}:${marker.dataset.fret}`;
+        marker.classList.toggle('highlighted', posSet.has(key));
+      });
+
+      const badges = stepObj.positions
+        .slice()
+        .sort((a, b) => b.guitar_string - a.guitar_string)
+        .map(p => `<span class="coord-badge"><strong>${p.pitch}</strong>: Str ${p.guitar_string}, Fret ${p.fret}</span>`)
+        .join('');
+
+      testLogEl.innerHTML = `
+        <div>Step <strong>${currentStepIdx + 1} / ${activeSequence.sequence.length}</strong> — Chord: <strong>${stepObj.label}</strong> (t = ${stepObj.time_sec}s)</div>
+        <div class="coords-list">${badges}</div>
+      `;
+      updateSeqControls();
+    }
+
+    function updateSeqControls() {
+      const hasSeq = activeSequence && activeSequence.sequence && activeSequence.sequence.length > 0;
+      prevStepBtn.disabled = !hasSeq;
+      playSeqBtn.disabled = !hasSeq;
+      nextStepBtn.disabled = !hasSeq;
+      if (!hasSeq) {
+        seqStatus.textContent = 'No sequence loaded';
+      } else {
+        const stepObj = activeSequence.sequence[currentStepIdx];
+        seqStatus.innerHTML = `Step <strong>${currentStepIdx + 1}/${activeSequence.sequence.length}</strong> (${stepObj.label})`;
+      }
+    }
+
+    function stopPlayback() {
+      if (playIntervalId) {
+        clearInterval(playIntervalId);
+        playIntervalId = null;
+        playSeqBtn.textContent = '▶ Play';
+      }
+    }
+
+    loadDemoSeqBtn.addEventListener('click', () => {
+      stopPlayback();
+      activeSequence = DEMO_SEQUENCE;
+      currentStepIdx = 0;
+      renderSequenceStep();
+    });
+
+    jsonFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed && Array.isArray(parsed.sequence)) {
+            stopPlayback();
+            activeSequence = parsed;
+            currentStepIdx = 0;
+            renderSequenceStep();
+          }
+        } catch (err) {
+          alert('Invalid JSON sequence file: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    prevStepBtn.addEventListener('click', () => {
+      if (!activeSequence) return;
+      currentStepIdx = (currentStepIdx - 1 + activeSequence.sequence.length) % activeSequence.sequence.length;
+      renderSequenceStep();
+    });
+
+    nextStepBtn.addEventListener('click', () => {
+      if (!activeSequence) return;
+      currentStepIdx = (currentStepIdx + 1) % activeSequence.sequence.length;
+      renderSequenceStep();
+    });
+
+    playSeqBtn.addEventListener('click', () => {
+      if (!activeSequence) return;
+      if (playIntervalId) {
+        stopPlayback();
+      } else {
+        playSeqBtn.textContent = '⏸ Pause';
+        playIntervalId = setInterval(() => {
+          currentStepIdx = (currentStepIdx + 1) % activeSequence.sequence.length;
+          renderSequenceStep();
+        }, 1000);
+      }
     });
 
     // Initialize App

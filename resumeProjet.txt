@@ -1,0 +1,165 @@
+===============================================================================
+                    RÉSUMÉ DÉTAILLÉ DU PROJET : MIDI_TO_FRETBOARD
+===============================================================================
+
+OBJECTIF GLOBAL DU PROJET
+-------------------------
+Ce projet (Midi_To_Fretboard) a pour objectif de convertir des notes ou séquences
+MIDI en tablatures / positions de guitare réalistes.
+
+Le problème fondamental de la guitare (contrairement au piano) est qu'une même
+note (même hauteur exacte) peut être jouée à plusieurs endroits sur le manche.
+Pour une séquence d'accords ou de notes, il faut donc :
+1. Trouver où chaque note peut être jouée sur le manche.
+2. Filtrer les positions d'accords qui sont physiquement jouables par une main
+   humaine.
+3. Calculer le chemin optimal d'un accord au suivant pour minimiser la fatigue
+   et les déplacements de la main.
+
+-------------------------------------------------------------------------------
+1. converteur.py — Traduction Notes <-> MIDI
+-------------------------------------------------------------------------------
+Module utilitaire indépendant qui fait le pont entre la notation musicale
+humaine (ex: 'C4', 'A4') et la norme numérique MIDI (où C4 = 60 et chaque
+demi-ton vaut +1).
+
+- note_to_midi(note_name, octave) :
+  Prend le nom d'une note (gère les dièses '#' et bémols 'b') et son octave,
+  et calcule son numéro MIDI via la formule : notes[note_name] + (octave + 1) * 12.
+
+- midi_to_note(midi_num) :
+  Fait l'opération inverse avec une division entière (// 12) pour retrouver
+  l'octave et un modulo (% 12) pour retrouver le nom de la note.
+
+-------------------------------------------------------------------------------
+2. fretboard.py — Modélisation du manche de guitare
+-------------------------------------------------------------------------------
+Ce fichier modélise physiquement la guitare et pré-calcule la carte complète
+des notes sur le manche.
+
+- STANDARD_TUNING :
+  Définit l'accordage standard en numéros MIDI de la 6ème corde (Mi grave,
+  40 = E2) à la 1ère corde (Mi aigu, 64 = E4) : (40, 45, 50, 55, 59, 64).
+
+- FretPosition :
+  Une structure de données immuable (@dataclass(frozen=True)) qui représente
+  une coordonnée sur le manche : (string, fret). Le caractère frozen=True est
+  important car il permet d'utiliser FretPosition dans des ensembles (set)
+  plus tard.
+
+- Fretboard :
+  * À l'initialisation (__init__), il appelle _build_pitch_map() qui parcourt
+    les 6 cordes et les 19 cases (0 à 19) pour construire un dictionnaire
+    inversé : {note_midi: [liste de FretPosition]}.
+  * get_positions(midi_pitch) : Permet de récupérer instantanément en O(1)
+    toutes les positions (corde, case) permettant de jouer une note MIDI donnée
+    (par exemple, la note 64 (E4) renvoie la corde 5 à vide, la corde 4 case 5,
+    la corde 3 case 9, etc.).
+
+-------------------------------------------------------------------------------
+3. constraints.py — Génération d'accords et contraintes biomécaniques
+-------------------------------------------------------------------------------
+Ce module prend un ensemble de notes simultanées (un accord) et génère toutes
+les façons humainement possibles de les jouer (appelées "voicings").
+
+- generate_valid_voicings(pitches, fretboard) :
+  1. Supprime les doublons de notes MIDI.
+  2. Récupère pour chaque note toutes ses positions possibles sur le manche via
+     fretboard.get_positions().
+  3. Génère le produit cartésien (itertools.product) de toutes ces positions :
+     cela donne toutes les combinaisons mathématiques brutes.
+  4. Filtre ces combinaisons avec is_playable().
+
+- is_playable(voicing, max_span=4) :
+  Vérifie 3 règles anatomiques :
+  * Règle A (Pas de collision de cordes, lignes 10-12) : On ne peut pas jouer
+    deux notes simultanées sur la même corde. Si le nombre de cordes uniques
+    (set) est inférieur au nombre de notes dans l'accord, c'est rejeté.
+  * Isolation des cases frettées (lignes 15-19) : On ignore les cordes jouées à
+    vide (fret == 0) car elles ne mobilisent aucun doigt. S'il y a 0 ou 1 note
+    frettée, c'est toujours jouable.
+  * Règle B (Écartement maximal / Stretch, lignes 26-27) : La distance entre la
+    case la plus haute et la case la plus basse appuyées par les doigts ne doit
+    pas dépasser max_span (4 cases par défaut).
+  * Règle C (Limite des 4 doigts et accords barrés, lignes 34-39) : Une main n'a
+    que 4 doigts pour fretter (index, majeur, annulaire, auriculaire). Si on
+    appuie sur 5 ou 6 cordes, l'index doit faire un barré sur la case la plus
+    basse (min(fretted_notes)), et il ne reste plus que 3 doigts pour les notes
+    situées sur des cases plus hautes (fret > min(fretted_notes)).
+
+  [!] ATTENTION (Bug actuel à la ligne 39) :
+      Il est écrit `return doigts_supplementaires > 3` au lieu de
+      `return doigts_supplementaires <= 3` (ou `if doigts_supplementaires > 3: return False`).
+      Actuellement, la fonction renvoie True quand il faut plus de 3 doigts
+      supplémentaires, soit l'inverse de ce qui est voulu !
+
+-------------------------------------------------------------------------------
+4. cost_model.py — Modèle de coût de transition
+-------------------------------------------------------------------------------
+Lorsqu'on enchaîne deux accords A et B, il existe plusieurs positions pour A et
+plusieurs pour B. Ce fichier chiffre "l'effort" nécessaire pour passer de l'un
+à l'autre :
+
+- get_anchor_fret(voicing) :
+  Détermine où se situe la main sur le manche (la case la plus basse frettée
+  hors corde à vide, ou 0 si tout est à vide).
+
+- transition_cost(voicing_A, voicing_B) :
+  Calcule un score de difficulté (plus il est bas, mieux c'est) basé sur deux
+  critères :
+  1. Déplacement de la main (ligne 34) : La distance en cases entre l'ancre de
+     l'accord A et celle de l'accord B (abs(anchor_A - anchor_B)).
+  2. Doigts pivots (lignes 45-46) : Récompense d'un bonus (-1.0 par note) les
+     positions (corde, case) qui restent strictement identiques entre les deux
+     accords (set(voicing_A) & set(voicing_B)), car le guitariste peut laisser
+     ses doigts posés.
+
+-------------------------------------------------------------------------------
+5. main.py — Script de test et démonstration
+-------------------------------------------------------------------------------
+C'est le point d'entrée actuel qui teste les briques créées :
+1. Test 1 (lignes 8-16) : Crée un manche et demande toutes les façons jouables
+   de faire un accord de La mineur ([57, 60, 64] = A3, C4, E4) via
+   generate_valid_voicings.
+2. Test 2 (lignes 21-31) : Compare le coût de transition (transition_cost) pour
+   passer d'un Do Majeur ouvert (c_major) vers :
+   - Un La mineur ouvert en bas du manche (am_open) -> coût très faible (voire
+     négatif grâce aux doigts pivots).
+   - Un La mineur barré à la 5ème case (am_barre) -> coût élevé à cause du
+     démanché.
+
+-------------------------------------------------------------------------------
+6. guitarFretVisu/index.html — Visualiseur Web interactif
+-------------------------------------------------------------------------------
+Une application front-end autonome (HTML/CSS/JS) qui affiche un manche de
+guitare de 15 cases :
+- Permet de cliquer sur des notes (C, C#, D, etc.), avec un mode
+  multi-sélection, un choix de couleur et un affichage des "notes fantômes".
+- Calcule dynamiquement la notation scientifique (B2, C#4, etc.) sur chaque
+  corde/case (getPitchAtFret) et liste en bas de page toutes les coordonnées
+  (String, Fret) correspondantes. Actuellement, ce visualiseur n'est pas encore
+  relié au code Python.
+
+-------------------------------------------------------------------------------
+CE QU'IL MANQUE POUR TERMINER LE PROJET (PROCHAINES ÉTAPES)
+-------------------------------------------------------------------------------
+1. Affiner les contraintes et coûts :
+   - Corriger l'inversion du booléen ligne 39 dans is_playable (constraints.py).
+   - Vérifier qu'un accord barré ne bloque pas une corde à vide plus aiguë que
+     la corde où commence le barré.
+   - Ajouter un coût interne à chaque voicing (ex: un accord en bas du manche
+     ou avec cordes à vide est plus simple qu'un accord barré à la 14ème case).
+
+2. L'algorithme de recherche de chemin (Viterbi / Programmation Dynamique) :
+   - Pour une séquence de N accords/notes dans le temps, utiliser
+     transition_cost dans un algorithme de Viterbi (ou plus court chemin dans
+     un graphe orienté acyclique - DAG) pour trouver la séquence complète
+     optimale du début à la fin du morceau.
+
+3. Lecture de fichiers MIDI (mido / pretty_midi) :
+   - Extraire les événements MIDI d'un vrai fichier .mid et les regrouper en
+     tranches temporelles (notes jouées simultanément).
+
+4. Sortie / Affichage :
+   - Générer une tablature ASCII en console ou envoyer le résultat JSON au
+     visualiseur index.html pour animer le morceau sur le manche.

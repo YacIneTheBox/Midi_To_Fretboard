@@ -45,3 +45,26 @@ def transition_cost(voicing_A: tuple[FretPosition, ...], voicing_B: tuple[FretPo
     nb_commun = len(set(voicing_A) & set(voicing_B))
     cost -= nb_commun
     return cost
+
+
+def static_voicing_cost(voicing: tuple[FretPosition, ...]) -> float:
+    """
+    Calcule le coût biomécanique intrinsèque (statique) d'un voicing isolé.
+    Favorise :
+    - Un faible écartement interne des doigts (stretch réduit)
+    - Les positions proches du sillet (bas du manche) et les cordes à vide
+    """
+    fretted_notes = [pos.fret for pos in voicing if pos.fret > 0]
+    if not fretted_notes:
+        return 0.0
+
+    # 1. Coût d'écartement interne de la main (stretch entre la case min et max)
+    span = max(fretted_notes) - min(fretted_notes) if len(fretted_notes) >= 2 else 0
+    span_cost = span * 0.5
+
+    # 2. Légère préférence pour le bas du manche et les cordes à vide
+    height_cost = min(fretted_notes) * 0.05
+    fretted_count_cost = len(fretted_notes) * 0.1
+
+    return span_cost + height_cost + fretted_count_cost
+

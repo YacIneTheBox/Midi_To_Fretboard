@@ -1,0 +1,135 @@
+from dataclasses import dataclass
+from typing import Callable
+from fretboard import FretPosition
+from cost_model import transition_cost, static_voicing_cost
+
+Voicing = tuple[FretPosition, ...]
+
+
+@dataclass(frozen=True)
+class ViterbiNode:
+    """Représente un état dans le treillis de Viterbi à un instant t."""
+    cumulative_cost: float
+    prev_candidate_idx: int | None
+
+
+@dataclass(frozen=True)
+class ViterbiResult:
+    """Résultat détaillé de la résolution par l'algorithme de Viterbi."""
+    path: list[Voicing]
+    total_cost: float
+
+
+def solve_with_details(
+    song_candidates: list[list[Voicing]],
+    cost_fn: Callable[[Voicing, Voicing], float] = transition_cost,
+    static_cost_fn: Callable[[Voicing], float] = static_voicing_cost,
+) -> ViterbiResult:
+    """
+    Exécute l'algorithme de Viterbi (Programmation Dynamique) pour trouver la séquence
+    de voicings qui minimise le coût biomécanique cumulé (statique + transitions)
+    sur toute la chanson.
+
+    Complexité temporelle : O(T * N^2) où T est le nombre d'accords et N le nombre
+    moyen de voicings candidats par accord.
+    """
+    if not song_candidates:
+        return ViterbiResult(path=[], total_cost=0.0)
+
+    # Vérification qu'aucune étape temporelle n'est dépourvue de candidats
+    for t, candidates in enumerate(song_candidates):
+        if not candidates:
+            raise ValueError(
+                f"Aucun voicing jouable trouvé à l'étape temporelle t={t}."
+            )
+
+    num_steps = len(song_candidates)
+
+    # Cas d'un seul accord dans la séquence : choisir celui au coût statique minimal
+    if num_steps == 1:
+        best_voicing = min(song_candidates[0], key=static_cost_fn)
+        return ViterbiResult(
+            path=[best_voicing],
+            total_cost=static_cost_fn(best_voicing),
+        )
+
+    # --- 1. MARCHE EN AVANT (Forward Pass) ---
+    # lattice[t][j] stocke le ViterbiNode du candidat j à l'instant t
+    lattice: list[list[ViterbiNode]] = []
+
+    # Initialisation à t = 0 : coût statique initial de chaque voicing et aucun parent (None)
+    lattice.append([
+        ViterbiNode(cumulative_cost=static_cost_fn(v), prev_candidate_idx=None)
+        for v in song_candidates[0]
+    ])
+
+    # Remplissage du treillis pour t = 1 .. T-1
+    for t in range(1, num_steps):
+        prev_candidates = song_candidates[t - 1]
+        curr_candidates = song_candidates[t]
+        prev_nodes = lattice[t - 1]
+
+        curr_nodes: list[ViterbiNode] = []
+
+        for curr_voicing in curr_candidates:
+            v_static_cost = static_cost_fn(curr_voicing)
+            best_cost = float("inf")
+            best_prev_idx = 0
+
+            for i, prev_voicing in enumerate(prev_candidates):
+                candidate_cost = (
+                    prev_nodes[i].cumulative_cost
+                    + cost_fn(prev_voicing, curr_voicing)
+                    + v_static_cost
+                )
+                if candidate_cost < best_cost:
+                    best_cost = candidate_cost
+                    best_prev_idx = i
+
+            curr_nodes.append(
+                ViterbiNode(
+                    cumulative_cost=best_cost,
+                    prev_candidate_idx=best_prev_idx,
+                )
+            )
+
+        lattice.append(curr_nodes)
+
+    # --- 2. RECONSTRUCTION DU CHEMIN (Backtracking) ---
+    # Trouver le meilleur candidat à la toute dernière étape (t = T - 1)
+    last_step_nodes = lattice[-1]
+    best_final_idx = min(
+        range(len(last_step_nodes)),
+        key=lambda j: last_step_nodes[j].cumulative_cost,
+    )
+    total_min_cost = last_step_nodes[best_final_idx].cumulative_cost
+
+    # Remonter le fil d'Ariane de t = T - 1 jusqu'à t = 0
+    optimal_path: list[Voicing] = []
+    curr_idx: int | None = best_final_idx
+
+    for t in range(num_steps - 1, -1, -1):
+        assert curr_idx is not None
+        optimal_path.append(song_candidates[t][curr_idx])
+        curr_idx = lattice[t][curr_idx].prev_candidate_idx
+
+    # Remettre le chemin dans l'ordre chronologique (t = 0 -> T - 1)
+    optimal_path.reverse()
+
+    return ViterbiResult(path=optimal_path, total_cost=total_min_cost)
+
+
+def solve(
+    song_candidates: list[list[Voicing]],
+    cost_fn: Callable[[Voicing, Voicing], float] = transition_cost,
+    static_cost_fn: Callable[[Voicing], float] = static_voicing_cost,
+) -> list[Voicing]:
+    """
+    Interface principale : retourne directement la liste optimale de voicings
+    pour une séquence de candidats.
+    """
+    return solve_with_details(
+        song_candidates,
+        cost_fn=cost_fn,
+        static_cost_fn=static_cost_fn,
+    ).path
