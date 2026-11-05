@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="3.1">
-  <work><work-title>Arrangement (testmar.mid)</work-title></work>
+  <work><work-title>Arrangement (Dire Straits - Sultans Of Swing.mp3)</work-title></work>
   <part-list>
     <score-part id="P1">
       <part-name>Guitare (Tablature)</part-name>
@@ -44,40 +44,23 @@
       </attributes>
       <note>
         <pitch>
-          <step>B</step>
-          <octave>2</octave>
+          <step>A</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
+            <string>3</string>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
+        <chord/>
         <pitch>
-          <step>F</step>
-          <alter>1</alter>
+          <step>D</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -85,48 +68,62 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
+            <fret>3</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
+          <step>F</step>
+          <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
             <string>1</string>
-            <fret>9</fret>
-            <fingering>3</fingering>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
         <pitch>
           <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -134,15 +131,14 @@
         <notations>
           <technical>
             <string>1</string>
-            <fret>5</fret>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>G</step>
-          <alter>1</alter>
+          <step>E</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -150,16 +146,31 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
+            <fret>2</fret>
+            <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>F</step>
-          <alter>1</alter>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -167,8 +178,55 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>7</fret>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
             <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -176,8 +234,54 @@
     <measure number="2">
       <note>
         <pitch>
-          <step>G</step>
-          <alter>1</alter>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -185,69 +289,53 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
+            <fret>2</fret>
+            <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>D</step>
-          <octave>4</octave>
+          <step>G</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
             <string>3</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
+            <fret>0</fret>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>D</step>
+          <step>C</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>D</step>
-          <octave>4</octave>
+          <step>F</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>7</fret>
+            <string>4</string>
+            <fret>3</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
@@ -256,6 +344,23 @@
         <chord/>
         <pitch>
           <step>A</step>
+          <alter>1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -263,22 +368,38 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>10</fret>
-            <fingering>4</fingering>
+            <fret>3</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>A</step>
-          <octave>4</octave>
+          <step>E</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>2</string>
-            <fret>10</fret>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
@@ -288,15 +409,15 @@
         <pitch>
           <step>C</step>
           <alter>1</alter>
-          <octave>5</octave>
+          <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
+            <string>2</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
@@ -304,17 +425,16 @@
     <measure number="3">
       <note>
         <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
+          <step>E</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>11</fret>
-            <fingering>2</fingering>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -322,63 +442,47 @@
         <chord/>
         <pitch>
           <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>10</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>5</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
           </technical>
         </notations>
       </note>
@@ -386,16 +490,31 @@
         <chord/>
         <pitch>
           <step>D</step>
-          <alter>1</alter>
-          <octave>5</octave>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
             <string>1</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -408,17 +527,16 @@
         <type>quarter</type>
         <notations>
           <technical>
-            <string>5</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>G</step>
-          <alter>1</alter>
+          <step>D</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -426,25 +544,7 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="4">
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>11</fret>
+            <fret>3</fret>
             <fingering>3</fingering>
           </technical>
         </notations>
@@ -452,31 +552,30 @@
       <note>
         <chord/>
         <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>E</step>
+          <step>F</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>9</fret>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
@@ -484,23 +583,7 @@
       <note>
         <chord/>
         <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
+          <step>A</step>
           <alter>1</alter>
           <octave>3</octave>
         </pitch>
@@ -508,16 +591,65 @@
         <type>quarter</type>
         <notations>
           <technical>
-            <string>5</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>G</step>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+    </measure>
+    <measure number="4">
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
           <alter>1</alter>
           <octave>4</octave>
         </pitch>
@@ -526,12 +658,44 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>9</fret>
+            <fret>2</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -541,8 +705,23 @@
         <type>quarter</type>
         <notations>
           <technical>
+            <string>2</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
             <string>4</string>
-            <fret>11</fret>
+            <fret>3</fret>
             <fingering>3</fingering>
           </technical>
         </notations>
@@ -550,16 +729,78 @@
       <note>
         <chord/>
         <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
+          <step>A</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>1</string>
-            <fret>9</fret>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
@@ -568,16 +809,15 @@
     <measure number="5">
       <note>
         <pitch>
-          <step>F</step>
-          <alter>1</alter>
+          <step>E</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>5</string>
-            <fret>9</fret>
+            <string>4</string>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
@@ -586,6 +826,21 @@
         <chord/>
         <pitch>
           <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -593,23 +848,22 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>8</fret>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
+          <step>E</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>6</fret>
+            <string>4</string>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
@@ -617,7 +871,22 @@
       <note>
         <chord/>
         <pitch>
-          <step>E</step>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -625,14 +894,14 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>5</fret>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>D</step>
+          <step>E</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -640,7 +909,24 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>0</fret>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
@@ -654,15 +940,15 @@
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>5</fret>
+            <string>2</string>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>D</step>
+          <step>F</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -670,23 +956,41 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>0</fret>
+            <fret>3</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>C</step>
-          <octave>4</octave>
+          <step>A</step>
+          <alter>1</alter>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
             <string>3</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
@@ -694,7 +998,7 @@
     <measure number="6">
       <note>
         <pitch>
-          <step>D</step>
+          <step>F</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -702,59 +1006,15 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>0</fret>
+            <fret>3</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
+          <step>A</step>
           <alter>1</alter>
           <octave>3</octave>
         </pitch>
@@ -762,9 +1022,9 @@
         <type>quarter</type>
         <notations>
           <technical>
-            <string>4</string>
-            <fret>6</fret>
-            <fingering>3</fingering>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
           </technical>
         </notations>
       </note>
@@ -772,7 +1032,6 @@
         <chord/>
         <pitch>
           <step>D</step>
-          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -780,23 +1039,23 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
+            <fret>3</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>G</step>
+          <step>A</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>4</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
           </technical>
         </notations>
       </note>
@@ -810,9 +1069,119 @@
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>7</fret>
+            <string>2</string>
+            <fret>3</fret>
             <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -820,106 +1189,7 @@
     <measure number="7">
       <note>
         <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>9</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
+          <step>E</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -927,65 +1197,30 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
       </note>
-    </measure>
-    <measure number="8">
       <note>
+        <chord/>
         <pitch>
           <step>G</step>
-          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
+            <string>3</string>
             <fret>0</fret>
           </technical>
         </notations>
       </note>
       <note>
+        <chord/>
         <pitch>
-          <step>G</step>
-          <alter>1</alter>
+          <step>C</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -993,62 +1228,14 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>9</fret>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
-        <chord/>
         <pitch>
           <step>E</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -1056,75 +1243,7 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="9">
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>11</fret>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
@@ -1132,7 +1251,22 @@
       <note>
         <chord/>
         <pitch>
-          <step>A</step>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -1140,44 +1274,28 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>10</fret>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <pitch>
-          <step>E</step>
-          <octave>4</octave>
+          <step>A</step>
+          <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
             <string>3</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
+        <chord/>
         <pitch>
           <step>D</step>
           <octave>4</octave>
@@ -1186,16 +1304,16 @@
         <type>quarter</type>
         <notations>
           <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>B</step>
+          <step>F</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -1203,8 +1321,440 @@
         <notations>
           <technical>
             <string>1</string>
-            <fret>7</fret>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
             <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+    </measure>
+    <measure number="8">
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <alter>1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+    </measure>
+    <measure number="9">
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <alter>1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>2</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
@@ -1219,123 +1769,14 @@
         <type>quarter</type>
         <notations>
           <technical>
-            <string>5</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>7</fret>
+            <string>4</string>
+            <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
         <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="11">
-      <note>
         <pitch>
           <step>A</step>
           <octave>3</octave>
@@ -1346,254 +1787,76 @@
           <technical>
             <string>3</string>
             <fret>2</fret>
-            <fingering>1</fingering>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
       <note>
         <chord/>
         <pitch>
-          <step>F</step>
-          <alter>1</alter>
+          <step>C</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>1</string>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
             <fret>2</fret>
             <fingering>2</fingering>
           </technical>
         </notations>
       </note>
       <note>
-        <pitch>
-          <step>G</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
         <chord/>
         <pitch>
-          <step>B</step>
-          <octave>3</octave>
+          <step>C</step>
+          <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
             <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>5</fret>
+            <fret>1</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
       </note>
       <note>
-        <chord/>
         <pitch>
           <step>F</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>6</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="12">
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>10</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>10</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>14</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>17</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="13">
-      <note>
-        <pitch>
-          <step>A</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -1601,15 +1864,15 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
+            <fret>3</fret>
+            <fingering>3</fingering>
           </technical>
         </notations>
       </note>
       <note>
+        <chord/>
         <pitch>
           <step>A</step>
-          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -1617,8 +1880,24 @@
         <notations>
           <technical>
             <string>3</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -1640,30 +1919,94 @@
       <note>
         <chord/>
         <pitch>
-          <step>B</step>
+          <step>G</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>2</string>
+            <string>3</string>
             <fret>0</fret>
           </technical>
         </notations>
       </note>
       <note>
+        <chord/>
         <pitch>
-          <step>B</step>
-          <octave>2</octave>
+          <step>C</step>
+          <octave>4</octave>
         </pitch>
         <duration>1</duration>
         <type>quarter</type>
         <notations>
           <technical>
-            <string>5</string>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+    </measure>
+    <measure number="11">
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
             <fret>2</fret>
             <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -1679,6 +2022,496 @@
         <notations>
           <technical>
             <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <alter>1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+    </measure>
+    <measure number="12">
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <alter>1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+    </measure>
+    <measure number="13">
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>1</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <alter>1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
             <fret>3</fret>
             <fingering>3</fingering>
           </technical>
@@ -1688,6 +2521,53 @@
     <measure number="14">
       <note>
         <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
           <step>E</step>
           <octave>3</octave>
         </pitch>
@@ -1698,35 +2578,6 @@
             <string>4</string>
             <fret>2</fret>
             <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>0</fret>
           </technical>
         </notations>
       </note>
@@ -1746,6 +2597,22 @@
         </notations>
       </note>
       <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
         <pitch>
           <step>E</step>
           <octave>3</octave>
@@ -1763,8 +2630,7 @@
       <note>
         <chord/>
         <pitch>
-          <step>A</step>
-          <alter>1</alter>
+          <step>G</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -1772,21 +2638,6 @@
         <notations>
           <technical>
             <string>3</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
             <fret>0</fret>
           </technical>
         </notations>
@@ -1794,8 +2645,54 @@
       <note>
         <chord/>
         <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
           <step>F</step>
-          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -1803,8 +2700,8 @@
         <notations>
           <technical>
             <string>1</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -1813,7 +2710,6 @@
       <note>
         <pitch>
           <step>F</step>
-          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -1821,68 +2717,8 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
+            <fret>3</fret>
             <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>0</fret>
           </technical>
         </notations>
       </note>
@@ -1899,6 +2735,22 @@
           <technical>
             <string>3</string>
             <fret>3</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
             <fingering>3</fingering>
           </technical>
         </notations>
@@ -1906,7 +2758,6 @@
       <note>
         <pitch>
           <step>F</step>
-          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -1914,7 +2765,7 @@
         <notations>
           <technical>
             <string>4</string>
-            <fret>4</fret>
+            <fret>3</fret>
             <fingering>1</fingering>
           </technical>
         </notations>
@@ -1922,7 +2773,8 @@
       <note>
         <chord/>
         <pitch>
-          <step>B</step>
+          <step>A</step>
+          <alter>1</alter>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -1930,8 +2782,116 @@
         <notations>
           <technical>
             <string>3</string>
-            <fret>4</fret>
+            <fret>3</fret>
             <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>3</fret>
+            <fingering>3</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>4</string>
+            <fret>2</fret>
+            <fingering>2</fingering>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>3</string>
+            <fret>0</fret>
+          </technical>
+        </notations>
+      </note>
+      <note>
+        <chord/>
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <type>quarter</type>
+        <notations>
+          <technical>
+            <string>2</string>
+            <fret>1</fret>
+            <fingering>1</fingering>
           </technical>
         </notations>
       </note>
@@ -1939,2281 +2899,6 @@
     <measure number="16">
       <note>
         <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="17">
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="18">
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="19">
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>4</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>E</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="20">
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>4</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>4</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="21">
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="22">
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>10</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>10</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>11</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>10</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="23">
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>E</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="24">
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>9</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>8</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="25">
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="26">
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>6</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>9</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="27">
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="28">
-      <note>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>E</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>12</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>11</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>11</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>10</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="29">
-      <note>
-        <pitch>
-          <step>E</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>9</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>9</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>E</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="30">
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>G</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="31">
-      <note>
-        <pitch>
-          <step>G</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>6</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>7</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="32">
-      <note>
-        <pitch>
-          <step>G</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>10</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>10</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>14</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>5</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>17</fret>
-            <fingering>4</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>7</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="33">
-      <note>
-        <pitch>
-          <step>E</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>E</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="34">
-      <note>
-        <pitch>
           <step>E</step>
           <octave>3</octave>
         </pitch>
@@ -4231,228 +2916,6 @@
         <chord/>
         <pitch>
           <step>A</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="35">
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>4</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
           <octave>3</octave>
         </pitch>
         <duration>1</duration>
@@ -4461,152 +2924,6 @@
           <technical>
             <string>3</string>
             <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="36">
-      <note>
-        <pitch>
-          <step>A</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>6</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>5</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="37">
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
             <fingering>3</fingering>
           </technical>
         </notations>
@@ -4615,7 +2932,6 @@
         <chord/>
         <pitch>
           <step>C</step>
-          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -4623,352 +2939,8 @@
         <notations>
           <technical>
             <string>2</string>
-            <fret>2</fret>
+            <fret>1</fret>
             <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>2</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="38">
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>B</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>2</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>4</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>4</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>B</step>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>3</string>
-            <fret>4</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-    </measure>
-    <measure number="39">
-      <note>
-        <pitch>
-          <step>E</step>
-          <octave>2</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>6</string>
-            <fret>0</fret>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>D</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>3</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>F</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>2</string>
-            <fret>7</fret>
-            <fingering>3</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>5</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>4</fret>
-            <fingering>2</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <pitch>
-          <step>C</step>
-          <alter>1</alter>
-          <octave>3</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>5</string>
-            <fret>4</fret>
-            <fingering>1</fingering>
-          </technical>
-        </notations>
-      </note>
-      <note>
-        <chord/>
-        <pitch>
-          <step>G</step>
-          <alter>1</alter>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <type>quarter</type>
-        <notations>
-          <technical>
-            <string>1</string>
-            <fret>4</fret>
-            <fingering>2</fingering>
           </technical>
         </notations>
       </note>

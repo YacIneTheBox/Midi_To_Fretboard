@@ -195,5 +195,22 @@ class TestPhase4MidiAndExporter(unittest.TestCase):
             self.assertTrue(len(root.findall(".//fingering")) > 0)
 
 
+class TestAudioTranscription(unittest.TestCase):
+    def test_find_python_with_basic_pitch(self):
+        from audio_transcriber import find_python_with_basic_pitch
+        py_exec = find_python_with_basic_pitch()
+        self.assertIsNotNone(py_exec)
+        self.assertTrue(os.path.exists(py_exec))
+
+    def test_transcribe_audio_file_if_available(self):
+        test_wav = "/home/yacine/Documents/GuitarJamAi/guitar_capture.wav"
+        if os.path.exists(test_wav):
+            from audio_transcriber import transcribe_audio_to_slices
+            slices = transcribe_audio_to_slices(test_wav, difficulty="easy")
+            self.assertTrue(len(slices) > 0)
+            for s in slices:
+                self.assertLessEqual(len(s.pitches), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

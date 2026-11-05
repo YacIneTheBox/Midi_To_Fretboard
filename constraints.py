@@ -4,19 +4,19 @@ from fretboard import FretPosition, Fretboard
 DIFFICULTY_PROFILES: dict[str, dict] = {
     "easy": {
         "label": "Facile (Débutant)",
-        "min_step_interval_sec": 0.35,  # Max ~2.8 notes/sec
-        "max_notes_per_chord": 2,       # Mélodie + Basse uniquement (2 doigts max)
+        "min_step_interval_sec": 0.36,  # Max ~2.7 notes/sec
+        "max_notes_per_chord": 2,       # Mélodie ou Dyade simple (2 doigts max)
         "max_span": 3,                  # Écartement réduit à 3 cases
     },
     "medium": {
         "label": "Intermédiaire (Normal)",
-        "min_step_interval_sec": 0.16,  # Max ~6 notes/sec
-        "max_notes_per_chord": 4,       # Jusqu'à 4 notes par accord
+        "min_step_interval_sec": 0.22,  # Max ~4.5 notes/sec
+        "max_notes_per_chord": 3,       # Jusqu'à 3 notes (accords / triades)
         "max_span": 4,                  # Écartement standard de 4 cases
     },
     "hard": {
         "label": "Expert (Complet)",
-        "min_step_interval_sec": 0.035, # Vélocité originale complète
+        "min_step_interval_sec": 0.12,  # Vélocité rapide mais articulée
         "max_notes_per_chord": 6,       # Polyphonie complète 6 cordes
         "max_span": 4,                  # Écartement 4 cases + barrés 6 cordes
     },
@@ -33,16 +33,32 @@ def is_playable(voicing: tuple[FretPosition, ...], max_span: int = 4) -> bool:
 
     # On isole uniquement les cases pressées par un doigt (on ignore les cordes à vide)
     fretted_notes = [pos.fret for pos in voicing if pos.fret > 0]
+    open_notes = [pos for pos in voicing if pos.fret == 0]
+
+    # RÈGLE B : Interdire le mélange corde à vide (0) + case haute (> case 4)
+    if open_notes and fretted_notes and max(fretted_notes) > 4:
+        return False
+
+    # RÈGLE C : Cohérence des cordes pour les dyades et triades (évite de sauter 3 cordes au médiator)
+    if 2 <= len(voicing) <= 3:
+        sorted_strings = sorted(pos.string for pos in voicing)
+        max_consecutive_gap = max(
+            sorted_strings[i + 1] - sorted_strings[i]
+            for i in range(len(sorted_strings) - 1)
+        )
+        # Autoriser au maximum 1 corde sautée entre deux cordes jouées (écart <= 2)
+        if max_consecutive_gap > 2 and not open_notes:
+            return False
 
     # S'il y a 0 ou 1 doigt utilisé, c'est forcément jouable niveau écartement !
     if len(fretted_notes) < 2:
         return True
 
-    # RÈGLE B : L'écartement maximal
+    # RÈGLE D : L'écartement maximal
     if max(fretted_notes) - min(fretted_notes) > max_span:
         return False
 
-    # RÈGLE C : La limite des 4 doigts et le Barré
+    # RÈGLE E : La limite des 4 doigts et le Barré
     if len(fretted_notes) <= 4:
         return True
 
@@ -95,15 +111,37 @@ def fold_pitch_to_guitar_range(
 def simplify_chord_pitches(pitches: list[int], max_notes: int) -> list[int]:
     """
     Réduit le nombre de notes simultanées d'un accord selon le niveau de difficulté,
-    en conservant toujours la mélodie (note la plus aiguë) et la basse (note la plus grave).
+    tout en éliminant les clusters dissonants d'un demi-ton (ex: B3+C4) et en
+    privilégiant un écartement harmonique compact et jouable à la guitare.
     """
-    unique = sorted(set(pitches))
+    raw_unique = sorted(set(pitches))
+    if not raw_unique:
+        return []
+
+    # 1. Filtrer les collisions d'un demi-ton (vibrato ou bruit de transcription)
+    # On parcourt de l'aigu (mélodie) vers le grave pour préserver la ligne mélodique
+    filtered_desc = [raw_unique[-1]]
+    for p in reversed(raw_unique[:-1]):
+        if all(abs(existing - p) >= 2 for existing in filtered_desc):
+            filtered_desc.append(p)
+    unique = sorted(filtered_desc)
+
     if len(unique) <= max_notes:
         return unique
     if max_notes <= 1:
         return [unique[-1]]
     if max_notes == 2:
-        return [unique[0], unique[-1]]
+        melody = unique[-1]
+        # Privilégier une note consonante à <= 12 demi-tons sous la mélodie si possible
+        consonant_candidates = [
+            p for p in unique[:-1]
+            if (melody - p) in (3, 4, 5, 7, 8, 9, 12, 15, 16)
+        ]
+        if consonant_candidates:
+            # Prendre l'intervalle le plus compact (tierce, quarte, quinte, sixte ou octave)
+            best_partner = max(consonant_candidates, key=lambda p: -abs((melody - p) - 7))
+            return sorted([best_partner, melody])
+        return [unique[0], melody]
 
     # Garder basse + mélodie + les notes intermédiaires les mieux réparties
     inner = unique[1:-1]

@@ -17,10 +17,10 @@ if __name__ == "__main__":
         description="Biomechanical Fretboard Arranger — Convertisseur MIDI vers Tablature Guitare"
     )
     parser.add_argument(
-        "midi_file",
+        "input_file",
         nargs="?",
         default=None,
-        help="Chemin du fichier MIDI (.mid/.midi) à arranger",
+        help="Chemin du fichier audio (.mp3, .wav, .m4a, .ogg) ou MIDI (.mid/.midi) à arranger",
     )
     parser.add_argument(
         "--difficulty",
@@ -43,6 +43,13 @@ if __name__ == "__main__":
         default=0,
         help="Case du capodastre (0 = sans capodastre)",
     )
+    parser.add_argument(
+        "--mode",
+        "-m",
+        choices=["full", "chords", "lead"],
+        default="full",
+        help="Mode d'arrangement audio : full (Accords + Riffs), chords (Grille d'accords), lead (Solo / Riffs)",
+    )
 
     args = parser.parse_args()
 
@@ -56,32 +63,51 @@ if __name__ == "__main__":
     )
     print("=" * 82)
 
-    if args.midi_file:
-        midi_path = args.midi_file
-    elif os.path.exists("testmar.mid"):
-        midi_path = "testmar.mid"
-    elif os.path.exists("testmar.midi"):
-        midi_path = "testmar.midi"
-    else:
-        midi_path = "demo_progression.mid"
-        if not os.path.exists(midi_path):
+    AUDIO_EXTENSIONS = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
+    MIDI_EXTENSIONS = (".mid", ".midi")
+
+    input_path = args.input_file
+    if not input_path:
+        # Recherche automatique d'un fichier audio ou MIDI dans le répertoire
+        for fname in os.listdir("."):
+            lower = fname.lower()
+            if lower.endswith(AUDIO_EXTENSIONS) or lower.endswith(MIDI_EXTENSIONS):
+                if fname not in ("demo_progression.mid",):
+                    input_path = fname
+                    break
+
+    if not input_path:
+        input_path = "demo_progression.mid"
+        if not os.path.exists(input_path):
             demo_prog = [
                 [48, 52, 55, 60, 64],  # Do Majeur
                 [45, 52, 57, 60, 64],  # La mineur
                 [41, 48, 53, 57, 60],  # Fa Majeur
                 [43, 47, 50, 55, 59],  # Sol Majeur
             ]
-            create_sample_midi(midi_path, demo_prog)
+            create_sample_midi(input_path, demo_prog)
 
-    if not os.path.exists(midi_path):
-        print(f"❌ Erreur : Fichier MIDI introuvable à l'emplacement '{midi_path}'")
+    if not os.path.exists(input_path):
+        print(f"❌ Erreur : Fichier introuvable à l'emplacement '{input_path}'")
         sys.exit(1)
 
-    slices = parse_midi_file(midi_path, difficulty=args.difficulty)
-    print(f"📥 Fichier MIDI '{midi_path}' lu : {len(slices)} tranches temporelles retenues.")
+    lower_path = input_path.lower()
+    is_audio = lower_path.endswith(AUDIO_EXTENSIONS)
+
+    if is_audio:
+        from audio_transcriber import transcribe_audio_to_slices
+        print(f"🎙️ Fichier Audio détecté : '{input_path}' (Mode: {args.mode.upper()})")
+        print("🧠 Démixage IA Demucs v4 (GPU) + Beat Tracking + Transcription Guitare en cours...")
+        slices = transcribe_audio_to_slices(
+            input_path, difficulty=args.difficulty, mode=args.mode
+        )
+        print(f"📥 Audio transcrit : {len(slices)} tranches temporelles extraites.")
+    else:
+        slices = parse_midi_file(input_path, difficulty=args.difficulty)
+        print(f"📥 Fichier MIDI '{input_path}' lu : {len(slices)} tranches temporelles retenues.")
 
     if not slices:
-        print("⚠️ Aucune note trouvée dans le fichier MIDI.")
+        print("⚠️ Aucune note trouvée.")
         sys.exit(0)
 
     song_candidates = []
@@ -92,7 +118,7 @@ if __name__ == "__main__":
         candidates = generate_valid_voicings(
             s.pitches, fb, difficulty=args.difficulty
         )
-        lbl = "+".join(midi_to_note(p) for p in s.pitches)
+        lbl = s.label if getattr(s, "label", "") else "+".join(midi_to_note(p) for p in s.pitches)
         if not candidates:
             print(f"⚠️  t={s.time_sec:>5.2f}s : Aucun voicing jouable pour ({lbl}) -> ignoré")
             continue
@@ -135,7 +161,7 @@ if __name__ == "__main__":
     export_to_musicxml(
         result.path,
         xml_path,
-        title=f"Arrangement ({os.path.basename(midi_path)})",
+        title=f"Arrangement ({os.path.basename(input_path)})",
         tuning=fb.base_tuning,
         capo=fb.capo,
     )

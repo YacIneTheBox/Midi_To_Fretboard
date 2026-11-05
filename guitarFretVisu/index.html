@@ -860,8 +860,8 @@
   <!-- Full-window Drag & Drop Overlay -->
   <div class="drop-overlay" id="dropOverlay">
     <div class="drop-box">
-      <h2>📥 Déposez votre fichier .MID ou .JSON</h2>
-      <p>Analyse biomécanique, attribution des doigts (1–4) & résolution Viterbi instantanée</p>
+      <h2>📥 Déposez votre fichier Audio ou MIDI</h2>
+      <p>Glissez un fichier <strong>.MP3, .WAV</strong>, .MID ou .JSON pour une transcription & arrangement automatique</p>
     </div>
   </div>
 
@@ -871,21 +871,21 @@
       <div class="brand-badge">BF</div>
       <div class="brand-title">
         <h1>Biomechanical Fretboard Arranger</h1>
-        <span>Solveur Viterbi • Doigtés (1–4) • Accordages & Capodastre • Synthé Guitare</span>
+        <span>Transcription Audio (MP3/WAV) • Solveur Viterbi • Doigtés (1–4) • Synthé Guitare</span>
       </div>
     </div>
 
-    <!-- Drag & Drop MIDI / JSON Zone -->
+    <!-- Drag & Drop MIDI / Audio / JSON Zone -->
     <label class="midi-dropzone" id="midiDropzone">
       <div class="dropzone-left">
-        <span class="dropzone-icon">🎹</span>
+        <span class="dropzone-icon">🎙️</span>
         <div class="dropzone-text">
-          <strong id="loadedFileName">Glisser un fichier .mid / .midi ou .json ici</strong>
-          <small>Analyse Viterbi automatique selon le niveau de difficulté choisi</small>
+          <strong id="loadedFileName">Glisser un fichier .mp3, .wav, .mid ou .json</strong>
+          <small>Transcription neuronale & résolution Viterbi selon le niveau choisi</small>
         </div>
       </div>
       <span class="btn" style="padding: 4px 10px; font-size: 0.74rem;">Parcourir…</span>
-      <input type="file" id="universalFileInput" accept=".mid,.midi,.json" style="display: none;">
+      <input type="file" id="universalFileInput" accept=".mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,.json" style="display: none;">
     </label>
 
     <!-- Presets & Exports -->
@@ -911,8 +911,17 @@
         </div>
       </div>
 
-      <!-- Difficulty & Guitar Tuning Controls -->
+      <!-- Mode, Difficulty & Guitar Tuning Controls -->
       <div class="audio-settings">
+        <div class="control-pill" title="Choisissez le type de partition guitare (Démixage IA Demucs 6-stems)">
+          <span>Mode :</span>
+          <div class="segmented-difficulty" id="modeGroup">
+            <button class="diff-btn active" data-mode="full" title="Accords sur les temps forts + Riffs/Solos intercalés">🎼 Complet</button>
+            <button class="diff-btn" data-mode="chords" title="Grille d'accords authentiques calée sur les temps">🎸 Accords</button>
+            <button class="diff-btn" data-mode="lead" title="Phrasés de guitare solo & riffs mélodiques isolés">⚡ Solo / Riffs</button>
+          </div>
+        </div>
+
         <div class="control-pill" title="Réduit le nombre de notes/seconde et simplifie les accords trop denses">
           <span>Difficulté :</span>
           <div class="segmented-difficulty" id="difficultyGroup">
@@ -1085,8 +1094,10 @@
     let currentTuningKey = 'standard';
     let currentCapo = 0;
     let currentDifficulty = 'medium';
+    let currentAudioMode = 'full';
     let lastRawMidiBuffer = null;
     let lastRawPitchesList = null;
+    let lastAudioModesSlices = null;
     let currentSourceTitle = 'Super Mario Bros';
 
     function getEffectiveTuning() {
@@ -1280,6 +1291,21 @@
       if (stringsUsed.size < voicing.length) return false;
 
       const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
+      const openNotes = voicing.filter(p => p.fret === 0);
+
+      if (openNotes.length > 0 && fretted.length > 0 && Math.max(...fretted) > 4) {
+        return false;
+      }
+
+      if (voicing.length >= 2 && voicing.length <= 3 && openNotes.length === 0) {
+        const sortedStrings = voicing.map(p => p.string).sort((a, b) => a - b);
+        let maxGap = 0;
+        for (let i = 0; i < sortedStrings.length - 1; i++) {
+          maxGap = Math.max(maxGap, sortedStrings[i + 1] - sortedStrings[i]);
+        }
+        if (maxGap > 2) return false;
+      }
+
       if (fretted.length < 2) return true;
 
       const minFret = Math.min(...fretted);
@@ -1306,10 +1332,30 @@
     }
 
     function simplifyChordPitches(pitches, maxNotes) {
-      const unique = Array.from(new Set(pitches)).sort((a, b) => a - b);
+      const rawUnique = Array.from(new Set(pitches)).sort((a, b) => a - b);
+      if (!rawUnique.length) return [];
+
+      const filteredDesc = [rawUnique[rawUnique.length - 1]];
+      for (let i = rawUnique.length - 2; i >= 0; i--) {
+        const p = rawUnique[i];
+        if (filteredDesc.every(ex => Math.abs(ex - p) >= 2)) {
+          filteredDesc.push(p);
+        }
+      }
+      const unique = filteredDesc.sort((a, b) => a - b);
+
       if (unique.length <= maxNotes) return unique;
       if (maxNotes <= 1) return [unique[unique.length - 1]];
-      if (maxNotes === 2) return [unique[0], unique[unique.length - 1]];
+      if (maxNotes === 2) {
+        const melody = unique[unique.length - 1];
+        const consonantSet = new Set([3, 4, 5, 7, 8, 9, 12, 15, 16]);
+        const candidates = unique.slice(0, -1).filter(p => consonantSet.has(melody - p));
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => Math.abs((melody - a) - 7) - Math.abs((melody - b) - 7));
+          return [candidates[0], melody].sort((a, b) => a - b);
+        }
+        return [unique[0], melody];
+      }
       const inner = unique.slice(1, -1).slice(0, maxNotes - 2);
       return Array.from(new Set([unique[0], ...inner, unique[unique.length - 1]])).sort((a, b) => a - b);
     }
@@ -1385,18 +1431,18 @@
     function staticVoicingCost(voicing) {
       const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
       const openNotes = voicing.filter(p => p.fret === 0);
-      if (!fretted.length) return 0.0;
+      if (!fretted.length) return 0.45;
 
       const minFret = Math.min(...fretted);
       const maxFret = Math.max(...fretted);
       const span = fretted.length >= 2 ? (maxFret - minFret) : 0;
-      const spanCost = Math.pow(span, 1.3) * 0.6;
-      const heightCost = maxFret * 0.15 + Math.max(0, maxFret - 7) * 0.4;
-      const openHighMismatch = (openNotes.length && maxFret > 5) ? (maxFret - 4) * 1.2 : 0.0;
+      const spanCost = Math.pow(span, 1.6) * 0.85;
+      const heightCost = maxFret * 0.10 + Math.max(0, maxFret - 7) * 0.45 + Math.max(0, maxFret - 12) * 1.1;
+      const openHighMismatch = (openNotes.length && maxFret > 3) ? (maxFret - 2) * 2.0 : 0.0;
 
       const strings = voicing.map(p => p.string).sort((a, b) => a - b);
       const stringHoles = strings.length >= 2 ? ((strings[strings.length - 1] - strings[0] + 1) - strings.length) : 0;
-      return spanCost + heightCost + openHighMismatch + stringHoles * 0.3 + fretted.length * 0.1;
+      return spanCost + heightCost + openHighMismatch + stringHoles * 1.1 + fretted.length * 0.1;
     }
 
     function transitionCost(vA, vB) {
@@ -1404,10 +1450,13 @@
       const anchorA = getAnchorFret(vA);
       const anchorB = getAnchorFret(vB);
 
-      if (anchorA === 0 || anchorB === 0) {
-        cost += Math.max(0.0, Math.max(anchorA, anchorB) - 2) * 1.2;
+      if (anchorA === 0 && anchorB === 0) {
+        cost += 0.0;
+      } else if (anchorA === 0 || anchorB === 0) {
+        cost += Math.max(0.0, Math.max(anchorA, anchorB) - 2) * 2.2 + 0.6;
       } else {
-        cost += Math.abs(anchorA - anchorB) * 1.5;
+        const jump = Math.abs(anchorA - anchorB);
+        cost += jump * 1.8 + Math.pow(Math.max(0, jump - 2), 1.5) * 1.2;
       }
 
       const fretsA = vA.filter(p => p.fret > 0).map(p => p.fret);
@@ -1415,7 +1464,15 @@
       if (fretsA.length && fretsB.length) {
         const cA = fretsA.reduce((a, b) => a + b, 0) / fretsA.length;
         const cB = fretsB.reduce((a, b) => a + b, 0) / fretsB.length;
-        cost += Math.abs(cA - cB) * 0.5;
+        cost += Math.abs(cA - cB) * 0.6;
+      }
+
+      const strA = vA.map(p => p.string);
+      const strB = vB.map(p => p.string);
+      if (strA.length && strB.length) {
+        const sA = strA.reduce((a, b) => a + b, 0) / strA.length;
+        const sB = strB.reduce((a, b) => a + b, 0) / strB.length;
+        cost += Math.abs(sA - sB) * 0.25;
       }
 
       const setA = new Set(vA.map(p => `${p.string}:${p.fret}`));
@@ -1627,16 +1684,19 @@
         if (!filteredSlices.length) {
           filteredSlices.push({
             timeSec: s.timeSec,
-            pitches: simplifyChordPitches(s.pitches, profile.maxNotesPerChord)
+            pitches: simplifyChordPitches(s.pitches, profile.maxNotesPerChord),
+            label: s.label || ''
           });
         } else {
           const prev = filteredSlices[filteredSlices.length - 1];
           if (s.timeSec - prev.timeSec < profile.minStepIntervalSec) {
             prev.pitches = simplifyChordPitches([...prev.pitches, ...s.pitches], profile.maxNotesPerChord);
+            if (!prev.label && s.label) prev.label = s.label;
           } else {
             filteredSlices.push({
               timeSec: s.timeSec,
-              pitches: simplifyChordPitches(s.pitches, profile.maxNotesPerChord)
+              pitches: simplifyChordPitches(s.pitches, profile.maxNotesPerChord),
+              label: s.label || ''
             });
           }
         }
@@ -1677,7 +1737,7 @@
             };
           });
 
-        const label = positions.map(p => p.pitch).join('+');
+        const label = s.label || positions.map(p => p.pitch).join('+');
         return {
           step: idx,
           label: label,
@@ -2003,6 +2063,8 @@
           const prof = DIFFICULTY_PROFILES[currentDifficulty];
           const slices = parseMidiArrayBuffer(lastRawMidiBuffer, prof.minStepIntervalSec, prof.maxNotesPerChord);
           activeSequence = solveSlicesToSequence(slices, currentSourceTitle);
+        } else if (lastAudioModesSlices && lastAudioModesSlices[currentAudioMode]) {
+          activeSequence = solveSlicesToSequence(lastAudioModesSlices[currentAudioMode], currentSourceTitle);
         } else if (lastRawPitchesList) {
           activeSequence = solveSlicesToSequence(lastRawPitchesList, currentSourceTitle);
         }
@@ -2024,6 +2086,47 @@
       const lower = name.toLowerCase();
       document.getElementById('loadedFileName').textContent = name;
 
+      const audioExts = ['.mp3', '.wav', '.m4a', '.ogg', '.flac'];
+      const isAudio = audioExts.some(ext => lower.endsWith(ext));
+
+      if (isAudio) {
+        showToast(`🧠 Démixage IA Demucs v4 (GPU) + Beat Tracking de "${name}" en cours...`);
+        const formData = new FormData();
+        formData.append('audio', file);
+
+        const baseUrl = window.location.origin && window.location.origin.startsWith('http')
+          ? ''
+          : 'http://localhost:8000';
+        const url = `${baseUrl}/api/transcribe?difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}`;
+        fetch(url, {
+          method: 'POST',
+          body: formData
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || `Erreur serveur ${res.status}`);
+            }
+            return res.json();
+          })
+          .then((parsed) => {
+            lastRawMidiBuffer = null;
+            lastAudioModesSlices = parsed.modes_slices || null;
+            lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
+            currentSourceTitle = parsed.project || name;
+            activeSequence = parsed;
+            currentStepIdx = 0;
+            buildInteractiveTab();
+            renderSequenceStep(true);
+            showToast(`🎸 "${name}" séparé (Demucs GPU) & arrangé en mode ${currentAudioMode.toUpperCase()} (${parsed.num_steps} étapes) !`);
+          })
+          .catch((err) => {
+            console.warn(err);
+            showToast(`💡 Audio : Lancez 'python server.py' dans le terminal (ou utilisez 'python main.py "${name}"').`);
+          });
+        return;
+      }
+
       if (lower.endsWith('.json')) {
         const reader = new FileReader();
         reader.onload = (evt) => {
@@ -2033,7 +2136,8 @@
               throw new Error('Structure JSON invalide.');
             }
             lastRawMidiBuffer = null;
-            lastRawPitchesList = null;
+            lastAudioModesSlices = parsed.modes_slices || null;
+            lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
             currentSourceTitle = parsed.project || name;
             activeSequence = parsed;
             currentStepIdx = 0;
@@ -2051,6 +2155,7 @@
           try {
             const t0 = performance.now();
             lastRawMidiBuffer = evt.target.result;
+            lastAudioModesSlices = null;
             lastRawPitchesList = null;
             currentSourceTitle = name;
             recomputeCurrentArrangement(true);
@@ -2146,8 +2251,25 @@
     });
 
     // ============================================================================
-    // 6. ÉVÉNEMENTS DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
+    // 6. ÉVÉNEMENTS DE MODE, DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
     // ============================================================================
+    const MODE_LABELS = {
+      full: '🎼 Arrangement Complet (Accords + Riffs)',
+      chords: '🎸 Accords & Rythmique (Grille calée sur les temps)',
+      lead: '⚡ Solo / Riffs (Stem guitare isolé Demucs)'
+    };
+
+    document.querySelectorAll('#modeGroup .diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#modeGroup .diff-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentAudioMode = btn.dataset.mode;
+        currentStepIdx = 0;
+        recomputeCurrentArrangement(true);
+        showToast(`🎸 Mode actif : ${MODE_LABELS[currentAudioMode] || currentAudioMode}`);
+      });
+    });
+
     document.querySelectorAll('#difficultyGroup .diff-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#difficultyGroup .diff-btn').forEach(b => b.classList.remove('active'));
@@ -2213,6 +2335,7 @@
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
       lastRawMidiBuffer = null;
+      lastAudioModesSlices = null;
       lastRawPitchesList = MARIO_RAW_SLICES;
       currentSourceTitle = 'Super Mario Bros';
       currentStepIdx = 0;
@@ -2224,6 +2347,7 @@
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
       lastRawMidiBuffer = null;
+      lastAudioModesSlices = null;
       lastRawPitchesList = DEMO_RAW_SLICES;
       currentSourceTitle = 'Progression C → Am → F → G';
       currentStepIdx = 0;
