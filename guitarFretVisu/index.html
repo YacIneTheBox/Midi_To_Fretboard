@@ -3,994 +3,732 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Biomechanical Fretboard Arranger — Studio Workstation</title>
+  <title>Fretboard Arranger</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --canvas-obsidian: #0d0f12;
-      --surface-slate: #15181e;
-      --surface-elevated: #1d222a;
-      --surface-hover: #262c36;
-      --border-hairline: #2a313d;
-      --wood-ebony: #1c1512;
-      --wood-grain: #251c17;
-      --nut-bone: #e6dec8;
-      --fret-nickel: #736d65;
-      --text-primary: #f3f5f8;
-      --text-secondary: #949eae;
-      --text-muted: #5e6776;
-      --amber-phosphor: #f59e0b;
-      --amber-glow: rgba(245, 158, 11, 0.25);
-      --melody-cyan: #38bdf8;
-      --emerald-ok: #10b981;
-      --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      /* Palette : encre violette, prune, lavande, orchidée */
+      --ink: #120d1f;
+      --plum: #1a1330;
+      --plum-2: #231a40;
+      --plum-3: #2d2250;
+      --line: #36295c;
+      --line-soft: #281f47;
+      --text: #f2eefc;
+      --text-2: #aca2cc;
+      --text-3: #7a709f;
+      --violet: #8b5cf6;
+      --violet-strong: #7c3aed;
+      --lavender: #c4b5fd;
+      --orchid: #f0abfc;
+      --font-ui: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background-color: var(--canvas-obsidian);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
+      background:
+        radial-gradient(1000px 520px at 50% -12%, rgba(139, 92, 246, 0.20), transparent 62%),
+        var(--ink);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      line-height: 1.45;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
       overflow-x: hidden;
     }
 
-    /* Full-window Drag & Drop Overlay */
+    button, select, input { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--lavender);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+
+    /* ---------- Fenêtre de dépôt ---------- */
     .drop-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(13, 15, 18, 0.88);
-      backdrop-filter: blur(6px);
-      z-index: 999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s ease;
+      position: fixed; inset: 0; z-index: 999;
+      background: rgba(18, 13, 31, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.16s ease;
     }
-
-    .drop-overlay.active {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
+    .drop-overlay.active { opacity: 1; pointer-events: auto; }
     .drop-box {
-      border: 2px dashed var(--amber-phosphor);
-      background: var(--surface-slate);
-      padding: 48px 64px;
-      border-radius: 16px;
+      border: 2px dashed var(--violet);
+      background: var(--plum);
+      padding: 56px 72px;
+      border-radius: 28px;
       text-align: center;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 30px 80px rgba(8, 3, 20, 0.7);
     }
+    .drop-box h2 { font-size: 1.6rem; font-weight: 600; margin-bottom: 8px; }
+    .drop-box p { color: var(--text-2); }
 
-    .drop-box h2 {
-      font-size: 1.5rem;
-      margin-bottom: 8px;
-      color: var(--amber-phosphor);
-    }
-
-    .drop-box p {
-      color: var(--text-secondary);
-      font-size: 0.95rem;
-    }
-
-    /* Top Studio Header & Dropzone Bar */
-    .studio-header {
-      background: var(--surface-slate);
-      border-bottom: 1px solid var(--border-hairline);
-      padding: 14px 28px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-badge {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--amber-phosphor), #d97706);
-      color: #000;
-      font-weight: 700;
-      font-family: var(--font-mono);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.05rem;
-    }
-
-    .brand-title h1 {
-      font-size: 1.08rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .brand-title span {
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-      display: block;
-    }
-
-    /* Interactive MIDI Dropzone Pill */
-    .midi-dropzone {
-      flex: 1;
-      max-width: 480px;
-      min-width: 260px;
-      border: 1.5px dashed #3b4454;
-      background: var(--canvas-obsidian);
-      border-radius: 10px;
-      padding: 8px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .midi-dropzone:hover, .midi-dropzone.dragover {
-      border-color: var(--amber-phosphor);
-      background: rgba(245, 158, 11, 0.06);
-    }
-
-    .dropzone-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      overflow: hidden;
-    }
-
-    .dropzone-icon {
-      font-size: 1.2rem;
-      flex-shrink: 0;
-    }
-
-    .dropzone-text {
-      font-size: 0.82rem;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .dropzone-text small {
-      display: block;
-      font-size: 0.71rem;
-      color: var(--text-secondary);
-    }
-
-    .preset-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Studio Buttons & Selects */
-    .btn, .studio-select {
-      background: var(--surface-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border-hairline);
-      padding: 7px 12px;
-      border-radius: 7px;
-      font-family: var(--font-sans);
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.14s ease;
-      white-space: nowrap;
-    }
-
-    .btn:hover:not(:disabled), .studio-select:hover {
-      background: var(--surface-hover);
-      border-color: #434d5e;
-    }
-
-    .btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .btn-amber {
-      background: var(--amber-phosphor);
-      color: #0b0d10;
-      border-color: var(--amber-phosphor);
-      font-weight: 700;
-    }
-
-    .btn-amber:hover:not(:disabled) {
-      background: #fbbf24;
-      border-color: #fbbf24;
-    }
-
-    .btn-emerald {
-      background: rgba(16, 185, 129, 0.15);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.35);
-    }
-
-    .btn-emerald:hover:not(:disabled) {
-      background: rgba(16, 185, 129, 0.25);
-    }
-
-    .btn.active-preset {
-      border-color: var(--amber-phosphor);
-      color: var(--amber-phosphor);
-    }
-
-    /* Difficulty Segmented Control */
-    .segmented-difficulty {
-      display: inline-flex;
-      background: var(--canvas-obsidian);
-      border: 1px solid var(--border-hairline);
-      border-radius: 7px;
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .diff-btn {
-      background: transparent;
-      color: var(--text-secondary);
-      border: none;
-      padding: 5px 10px;
-      border-radius: 5px;
-      font-family: var(--font-sans);
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.12s ease;
-    }
-
-    .diff-btn:hover {
-      color: var(--text-primary);
-    }
-
-    .diff-btn.active {
-      background: var(--amber-phosphor);
-      color: #0b0d10;
-      font-weight: 700;
-    }
-
-    /* Main Workspace Container */
-    .workspace {
-      width: 100%;
-      max-width: 1440px;
+    /* ---------- Barre du haut ---------- */
+    .topbar {
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 18px 28px 36px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+      padding: 22px 32px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(145deg, var(--violet), #5b21b6);
+      display: grid; place-items: center;
+      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
+    }
+    .brand-name { font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .source-chip {
+      display: flex; align-items: center; gap: 8px;
+      max-width: 280px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--plum);
+      border: 1px solid var(--line-soft);
+      color: var(--text-2);
+      font-size: 0.86rem;
+    }
+    .source-chip svg { flex-shrink: 0; color: var(--lavender); }
+    .source-chip span {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text);
     }
 
-    /* Transport & Guitar Setup Deck */
-    .transport-deck {
-      background: var(--surface-slate);
-      border: 1px solid var(--border-hairline);
+    /* ---------- Boutons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.88rem; font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+      list-style: none;
+    }
+    .btn::-webkit-details-marker { display: none; }
+    .btn:hover { background: var(--plum-2); border-color: #4b3b82; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--violet-strong);
+      border-color: var(--violet-strong);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--violet); border-color: var(--violet); }
+    .btn-soft { background: var(--plum-2); border-color: transparent; }
+    .btn-soft:hover { background: var(--plum-3); }
+    .btn.active-preset { border-color: var(--violet); background: rgba(139, 92, 246, 0.16); color: var(--lavender); }
+
+    /* ---------- Menus déroulants ---------- */
+    details.menu { position: relative; }
+    details.menu > summary { cursor: pointer; }
+    details.menu[open] > summary { background: var(--plum-2); border-color: #4b3b82; }
+    .menu-panel {
+      position: absolute; right: 0; top: calc(100% + 10px); z-index: 60;
+      min-width: 250px;
+      padding: 10px;
+      background: var(--plum-2);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(6, 2, 16, 0.65);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .menu-panel.menu-wide { min-width: 350px; padding: 16px; gap: 14px; }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
       border-radius: 12px;
-      padding: 12px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .transport-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .step-counter {
-      font-family: var(--font-mono);
-      background: var(--canvas-obsidian);
-      border: 1px solid var(--border-hairline);
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      min-width: 185px;
-    }
-
-    .step-counter strong {
-      color: var(--amber-phosphor);
-    }
-
-    .audio-settings {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .control-pill {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      background: var(--canvas-obsidian);
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border-hairline);
-    }
-
-    .control-pill input[type="range"] {
-      accent-color: var(--amber-phosphor);
-      width: 72px;
+      border: none; background: transparent;
+      color: var(--text); font-size: 0.9rem; text-align: left;
       cursor: pointer;
     }
-
-    /* Fretboard Section */
-    .fretboard-card {
-      background: var(--surface-slate);
-      border: 1px solid var(--border-hairline);
-      border-radius: 12px;
-      padding: 16px 20px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    .menu-item:hover, .menu-item.active-preset { background: var(--plum-3); }
+    .menu-item small { display: block; color: var(--text-2); font-size: 0.78rem; }
+    .menu-item.btn {
+      justify-content: flex-start; border: none; border-radius: 12px;
+      padding: 10px 12px; font-weight: 500; white-space: normal;
+    }
+    .menu-item.btn.active-preset { background: var(--plum-3); color: var(--text); }
+    .menu-item.btn.active-preset span::before {
+      content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px;
+      border-radius: 50%; background: var(--violet); vertical-align: middle;
     }
 
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      font-size: 0.9rem; color: var(--text);
+    }
+    .setting-row > span:first-child { color: var(--text-2); }
+    .studio-select {
+      background: var(--plum);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .setting-row input[type="range"] { accent-color: var(--violet); width: 120px; cursor: pointer; }
+    #speedValue { font-family: var(--font-mono); font-size: 0.82rem; min-width: 38px; text-align: right; }
+
+    .switch { position: relative; display: inline-block; width: 40px; height: 24px; cursor: pointer; }
+    .switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .switch i {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: var(--plum); border: 1px solid var(--line);
+      transition: background 0.14s ease;
+    }
+    .switch i::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--text-2);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .switch input:checked + i { background: var(--violet-strong); border-color: var(--violet-strong); }
+    .switch input:checked + i::after { transform: translateX(16px); background: #fff; }
+    .switch input:focus-visible + i { outline: 2px solid var(--lavender); outline-offset: 2px; }
+
+    /* ---------- Bandeau de traitement ---------- */
+    .busy {
+      max-width: 1240px; margin: 6px auto 0;
+      padding: 0 32px;
+    }
+    .busy[hidden] { display: none; }
+    .busy-inner {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(139, 92, 246, 0.14);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      color: var(--lavender);
+      font-size: 0.9rem;
+    }
+    .spinner {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid rgba(196, 181, 253, 0.3);
+      border-top-color: var(--lavender);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Mise en page ---------- */
+    .workspace {
+      max-width: 1240px; margin: 0 auto;
+      padding: 12px 32px 56px;
+      display: flex; flex-direction: column; gap: 22px;
     }
 
-    .section-title {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+    /* ---------- Scène : accord + manche ---------- */
+    .stage {
+      background: var(--plum);
+      border: 1px solid var(--line-soft);
+      border-radius: 28px;
+      padding: 28px 30px 22px;
+      display: flex; flex-direction: column; gap: 22px;
+      box-shadow: 0 30px 80px rgba(6, 2, 16, 0.45);
+    }
+    .stage-top {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 24px; flex-wrap: wrap;
+    }
+    .now { min-width: 0; flex: 1 1 300px; }
+    .now-context { display: block; min-height: 1.3em; color: var(--lavender); font-size: 0.92rem; }
+    .now-chord {
+      font-size: clamp(2.3rem, 5.4vw, 4.2rem);
+      font-weight: 700; line-height: 1.02; letter-spacing: -0.035em;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .now-meta { margin-top: 6px; color: var(--text-2); font-size: 0.9rem; }
+
+    .transport { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid var(--line);
+      background: transparent; color: var(--text);
+      display: grid; place-items: center; cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .icon-btn:hover { background: var(--plum-2); border-color: #4b3b82; }
+    .play-btn {
+      min-width: 128px; height: 52px; padding: 0 26px;
+      border-radius: 999px; border: none;
+      background: var(--violet-strong); color: #fff;
+      font-size: 1rem; font-weight: 600; cursor: pointer;
+      box-shadow: 0 10px 28px rgba(124, 58, 237, 0.45);
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+    .play-btn:hover { background: var(--violet); }
+    .play-btn:active { transform: translateY(1px); }
+
+    .progress {
+      height: 6px; border-radius: 999px;
+      background: var(--plum-3); cursor: pointer; overflow: hidden;
+    }
+    .progress > div {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--violet-strong), var(--orchid));
+      border-radius: 999px;
+      transition: width 0.18s ease;
     }
 
-    .legend {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      flex-wrap: wrap;
+    .fretboard-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px 24px; flex-wrap: wrap;
+      font-size: 0.86rem; color: var(--text-2);
     }
+    .fretboard-head .where { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    #handPositionBadge { color: var(--lavender); font-weight: 500; }
+    .legend { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-melody { background: var(--orchid); }
+    .dot-harmony { background: var(--violet); }
 
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    .fretboard-scroll {
-      overflow-x: auto;
-      padding-bottom: 6px;
-    }
+    .fretboard-scroll { overflow-x: auto; padding-bottom: 6px; margin: 0 -4px; }
+    .fretboard-scroll, .tab-scroll-wrapper { scrollbar-width: thin; scrollbar-color: var(--plum-3) transparent; }
+    .fretboard-scroll::-webkit-scrollbar { height: 8px; }
+    .fretboard-scroll::-webkit-scrollbar-thumb { background: var(--plum-3); border-radius: 999px; }
 
     .fretboard {
       display: grid;
-      grid-template-columns: 86px 54px repeat(19, minmax(46px, 1fr));
-      min-width: 1080px;
-      background: linear-gradient(180deg, var(--wood-ebony) 0%, var(--wood-grain) 50%, var(--wood-ebony) 100%);
-      border-radius: 8px;
-      border: 3px solid #100c0a;
+      grid-template-columns: 62px 52px repeat(19, minmax(44px, 1fr));
+      min-width: 1010px;
+      margin: 0 4px;
       position: relative;
+      background: linear-gradient(180deg, #150f28 0%, #1d1637 50%, #150f28 100%);
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      overflow: hidden;
       user-select: none;
-      box-shadow: inset 0 2px 12px rgba(0,0,0,0.65);
+      box-shadow: inset 0 2px 14px rgba(5, 2, 14, 0.6);
     }
 
     .fret-header {
-      background: #12151a;
-      color: var(--text-muted);
+      color: var(--text-3);
       font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 600;
+      font-size: 0.72rem; font-weight: 500;
       text-align: center;
-      padding: 7px 0;
-      border-bottom: 1px solid var(--border-hairline);
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line-soft);
     }
-
-    .fret-header.inlay-fret {
-      color: var(--text-primary);
-    }
-
+    .fret-header.inlay-fret { color: var(--text-2); }
     .fret-header.active-hand-zone {
-      background: rgba(245, 158, 11, 0.16);
-      color: var(--amber-phosphor);
-      border-bottom: 2px solid var(--amber-phosphor);
+      background: rgba(139, 92, 246, 0.22);
+      color: var(--lavender);
+      border-bottom: 2px solid var(--violet);
     }
 
     .string-label {
-      background: #12151a;
-      color: var(--text-secondary);
+      color: var(--text-2);
       font-family: var(--font-mono);
-      font-weight: 600;
-      font-size: 0.75rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 10px;
-      border-right: 1px solid var(--border-hairline);
-      height: 46px;
+      font-weight: 700; font-size: 0.76rem;
+      display: flex; align-items: center; justify-content: center;
+      height: 44px;
+      border-right: 1px solid var(--line-soft);
+      background: rgba(10, 6, 22, 0.35);
     }
-
-    .string-status-dot {
-      font-size: 0.74rem;
-      font-weight: 700;
-      width: 16px;
-      text-align: center;
-    }
-
-    .string-status-dot.open {
-      color: var(--emerald-ok);
-    }
-
-    .string-status-dot.muted {
-      color: var(--text-muted);
-    }
+    .string-status-dot { display: none; }
 
     .fret-cell {
       position: relative;
-      height: 46px;
-      border-right: 2.5px solid var(--fret-nickel);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      height: 44px;
+      border-right: 2px solid #43366f;
+      display: flex; align-items: center; justify-content: center;
       cursor: pointer;
     }
-
-    .fret-cell.in-hand-span {
-      background: rgba(245, 158, 11, 0.05);
-    }
-
+    .fret-cell.in-hand-span { background: rgba(139, 92, 246, 0.08); }
     .fret-cell.open-fret {
-      background: rgba(15, 12, 10, 0.65);
-      border-right: 7px solid var(--nut-bone);
+      background: rgba(8, 4, 18, 0.5);
+      border-right: 6px solid #d6ccf7;
     }
-
     .fret-cell::before {
       content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
+      position: absolute; left: 0; right: 0; top: 50%;
       transform: translateY(-50%);
       height: var(--string-thickness, 2px);
-      background: linear-gradient(to bottom, #e2d4b5, #8b7955);
+      background: linear-gradient(to bottom, #ece8fb, #8e84b8);
       z-index: 1;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.75);
-      transition: background 0.12s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      transition: background 0.12s ease, box-shadow 0.12s ease;
     }
-
     .fret-cell.string-ringing::before {
-      background: linear-gradient(to bottom, #fde68a, #f59e0b);
-      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+      background: linear-gradient(to bottom, #fbe8ff, var(--orchid));
+      box-shadow: 0 0 10px rgba(240, 171, 252, 0.8);
     }
-
     .fret-cell:hover .note-marker:not(.highlighted) {
-      opacity: 0.65;
-      transform: scale(0.88);
-      background: var(--surface-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--text-secondary);
+      opacity: 0.7; transform: scale(0.88);
+      background: var(--plum-3); color: var(--text);
+      border: 1px solid var(--text-3);
     }
 
     .note-marker {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      width: 33px; height: 33px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      line-height: 1.05;
+      font-size: 0.66rem; font-weight: 700; line-height: 1.05;
       z-index: 2;
-      opacity: 0;
-      transform: scale(0.6);
-      transition: all 0.12s ease;
+      opacity: 0; transform: scale(0.6);
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
       position: relative;
     }
-
-    .note-marker .finger-sub {
-      font-size: 0.58rem;
-      opacity: 0.88;
-      font-weight: 700;
-    }
+    .note-marker .finger-sub { font-size: 0.56rem; font-weight: 500; opacity: 0.85; }
 
     .fretboard.show-ghosts .note-marker {
-      opacity: 0.25;
-      transform: scale(0.8);
-      background: #101216;
-      color: #b0b8c5;
-      border: 1px solid #454d59;
+      opacity: 0.3; transform: scale(0.8);
+      background: #110b22; color: #b4abd6; border: 1px solid #4a3d78;
     }
-
     .note-marker.highlighted {
-      opacity: 1 !important;
-      transform: scale(1) !important;
-      background: var(--amber-phosphor);
-      color: #0b0d10;
-      border: 2px solid #fff;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 10px var(--amber-glow);
+      opacity: 1 !important; transform: scale(1) !important;
+      background: var(--violet-strong); color: #fff;
+      border: 2px solid #ddd6fe;
+      box-shadow: 0 4px 14px rgba(5, 2, 14, 0.7), 0 0 14px rgba(139, 92, 246, 0.55);
     }
-
     .note-marker.highlighted.is-melody {
-      background: var(--melody-cyan);
-      color: #06131f;
+      background: var(--orchid); color: #2b0a3d;
       border-color: #fff;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 12px rgba(56, 189, 248, 0.45);
+      box-shadow: 0 4px 14px rgba(5, 2, 14, 0.7), 0 0 16px rgba(240, 171, 252, 0.55);
     }
-
     .note-marker.plucked {
-      transform: scale(1.22) !important;
-      box-shadow: 0 0 20px #fde047, 0 0 8px #fff !important;
+      transform: scale(1.2) !important;
+      box-shadow: 0 0 22px var(--orchid), 0 0 8px #fff !important;
     }
-
     .inlay-dot {
-      position: absolute;
-      width: 11px;
-      height: 11px;
-      background: rgba(235, 226, 205, 0.22);
-      border-radius: 50%;
-      z-index: 0;
-      pointer-events: none;
+      position: absolute; width: 10px; height: 10px;
+      background: rgba(214, 204, 247, 0.18);
+      border-radius: 50%; z-index: 0; pointer-events: none;
     }
 
-    /* Interactive 6-String Tablature Score */
-    .tab-card {
-      background: var(--surface-slate);
-      border: 1px solid var(--border-hairline);
-      border-radius: 12px;
-      padding: 16px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    /* ---------- Réglages principaux : style de jeu & niveau ---------- */
+    .controls { display: flex; gap: 14px 40px; flex-wrap: wrap; align-items: flex-start; padding: 0 6px; }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field-label { color: var(--text-2); font-size: 0.86rem; }
+    .field-hint { color: var(--text-3); font-size: 0.8rem; max-width: 340px; min-height: 2.4em; }
+
+    .segmented {
+      display: inline-flex; padding: 4px; gap: 2px;
+      background: var(--plum);
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
     }
+    .diff-btn {
+      border: none; background: transparent; color: var(--text-2);
+      padding: 8px 18px; border-radius: 999px;
+      font-size: 0.9rem; font-weight: 500; cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .diff-btn:hover { color: var(--text); }
+    .diff-btn.active { background: var(--violet-strong); color: #fff; font-weight: 600; }
+    .segmented.is-inactive { opacity: 0.45; }
+
+    /* ---------- Panneaux ---------- */
+    .panel {
+      background: var(--plum);
+      border: 1px solid var(--line-soft);
+      border-radius: 22px;
+      padding: 22px 24px;
+    }
+    .panel-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .panel-head h3 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; }
+    .panel-head .hint { color: var(--text-3); font-size: 0.84rem; margin-left: auto; }
+    #songMetaInfo { color: var(--text-2); font-size: 0.86rem; }
 
     .tab-scroll-wrapper {
       overflow-x: auto;
-      background: var(--canvas-obsidian);
-      border: 1px solid var(--border-hairline);
-      border-radius: 8px;
-      padding: 12px 14px;
+      background: var(--ink);
+      border: 1px solid var(--line-soft);
+      border-radius: 16px;
+      padding: 14px 16px;
     }
-
-    .tab-grid {
-      display: inline-flex;
-      align-items: stretch;
-      min-width: 100%;
-      font-family: var(--font-mono);
-    }
-
+    .tab-scroll-wrapper::-webkit-scrollbar { height: 8px; }
+    .tab-scroll-wrapper::-webkit-scrollbar-thumb { background: var(--plum-3); border-radius: 999px; }
+    .tab-grid { display: inline-flex; align-items: stretch; min-width: 100%; font-family: var(--font-mono); }
     .tab-string-headers {
-      display: flex;
-      flex-direction: column;
-      padding-right: 10px;
-      border-right: 2px solid var(--border-hairline);
-      margin-right: 6px;
+      display: flex; flex-direction: column;
+      padding-right: 10px; margin-right: 6px;
+      border-right: 2px solid var(--line);
       user-select: none;
     }
-
     .tab-string-name {
-      height: 24px;
-      display: flex;
-      align-items: center;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--amber-phosphor);
+      height: 26px; display: flex; align-items: center;
+      font-size: 0.8rem; font-weight: 700; color: var(--lavender);
     }
-
     .tab-label-spacer {
-      height: 28px;
-      margin-top: 6px;
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
+      height: 28px; margin-top: 6px;
+      font-family: var(--font-ui); font-size: 0.74rem; color: var(--text-3);
+      display: flex; align-items: center;
     }
-
     .tab-column {
-      display: flex;
-      flex-direction: column;
-      min-width: 64px;
-      padding: 4px 6px;
-      border-radius: 6px;
-      cursor: pointer;
+      display: flex; flex-direction: column;
+      min-width: 62px; padding: 4px 6px;
+      border-radius: 12px; cursor: pointer;
       transition: background 0.12s ease;
-      position: relative;
     }
-
-    .tab-column:hover {
-      background: rgba(255, 255, 255, 0.04);
-    }
-
+    .tab-column:hover { background: rgba(196, 181, 253, 0.06); }
     .tab-column.active {
-      background: rgba(245, 158, 11, 0.14);
-      outline: 1px solid rgba(245, 158, 11, 0.5);
+      background: rgba(139, 92, 246, 0.18);
+      outline: 1px solid rgba(139, 92, 246, 0.6);
     }
-
     .tab-cell {
-      height: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      font-size: 0.82rem;
-      color: var(--text-primary);
+      height: 26px; display: flex; align-items: center; justify-content: center;
+      position: relative; font-size: 0.84rem; color: var(--text);
     }
-
     .tab-cell::before {
-      content: "";
-      position: absolute;
-      left: -6px;
-      right: -6px;
-      top: 50%;
-      height: 1px;
-      background: #272d38;
-      z-index: 0;
+      content: ""; position: absolute; left: -6px; right: -6px; top: 50%;
+      height: 1px; background: #2f2552; z-index: 0;
     }
-
     .tab-fret-num {
-      position: relative;
-      z-index: 1;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--canvas-obsidian);
-      font-weight: 700;
+      position: relative; z-index: 1;
+      padding: 1px 6px; border-radius: 6px;
+      background: var(--ink); font-weight: 700;
     }
-
-    .tab-column.active .tab-fret-num {
-      background: var(--amber-phosphor);
-      color: #0b0d10;
-    }
-
-    .tab-column.active .tab-fret-num.is-melody {
-      background: var(--melody-cyan);
-      color: #06131f;
-    }
-
+    .tab-column.active .tab-fret-num { background: var(--violet-strong); color: #fff; }
+    .tab-column.active .tab-fret-num.is-melody { background: var(--orchid); color: #2b0a3d; }
     .tab-col-footer {
-      height: 28px;
-      margin-top: 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.68rem;
-      color: var(--text-secondary);
-      border-top: 1px solid #222731;
-      padding-top: 4px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      height: 28px; margin-top: 6px; padding-top: 4px;
+      border-top: 1px solid var(--line-soft);
+      display: block; text-align: center; line-height: 24px;
+      font-family: var(--font-ui); font-size: 0.74rem; color: var(--text-3);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       max-width: 72px;
     }
+    .tab-column.active .tab-col-footer { color: var(--lavender); font-weight: 600; }
 
-    .tab-column.active .tab-col-footer {
-      color: var(--amber-phosphor);
-      font-weight: 700;
+    /* ---------- Détails repliables ---------- */
+    .details-panel > summary {
+      list-style: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 1.02rem; font-weight: 600;
     }
-
-    /* Bottom Inspector & Secondary Tools */
-    .bottom-grid {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 18px;
-      align-items: start;
+    .details-panel > summary::-webkit-details-marker { display: none; }
+    .details-panel > summary::after {
+      content: ""; width: 9px; height: 9px;
+      border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2);
+      transform: rotate(45deg); transition: transform 0.16s ease; margin-right: 4px;
     }
+    .details-panel[open] > summary::after { transform: rotate(-135deg); }
+    .details-body { margin-top: 18px; display: flex; flex-direction: column; gap: 22px; }
 
-    @media (max-width: 980px) {
-      .bottom-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .inspector-card {
-      background: var(--surface-slate);
-      border: 1px solid var(--border-hairline);
-      border-radius: 12px;
-      padding: 16px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .metrics-group {
-      display: flex;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-
+    .metrics-group { display: flex; gap: 14px; flex-wrap: wrap; }
     .metric-box {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      flex: 1 1 150px;
+      padding: 12px 16px; border-radius: 14px;
+      background: var(--plum-2);
+      display: flex; flex-direction: column; gap: 2px;
     }
+    .metric-label { font-size: 0.8rem; color: var(--text-2); }
+    .metric-val { font-size: 1.02rem; font-weight: 600; }
 
-    .metric-label {
-      font-size: 0.72rem;
-      color: var(--text-secondary);
-    }
-
-    .metric-val {
-      font-family: var(--font-mono);
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .coords-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    .detail-title { font-size: 0.9rem; color: var(--text-2); margin-bottom: 10px; font-weight: 500; }
+    .coords-list { display: flex; flex-wrap: wrap; gap: 8px; }
     .coord-badge {
-      background: var(--canvas-obsidian);
-      padding: 6px 11px;
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      border: 1px solid var(--border-hairline);
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--plum-2); border: 1px solid transparent;
+      font-size: 0.84rem; color: var(--text-2); cursor: pointer;
       transition: border-color 0.12s ease;
     }
+    .coord-badge:hover { border-color: var(--violet); }
+    .coord-badge strong { color: var(--text); font-family: var(--font-mono); }
+    .finger-key { font-size: 0.82rem; color: var(--text-3); }
 
-    .coord-badge:hover {
-      border-color: var(--amber-phosphor);
-    }
-
-    .coord-badge strong {
-      color: var(--amber-phosphor);
-    }
-
-    .explorer-details {
-      background: var(--surface-slate);
-      border: 1px solid var(--border-hairline);
-      border-radius: 12px;
-      padding: 12px 18px;
-    }
-
-    .explorer-details summary {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .explorer-body {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border-hairline);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .note-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
+    .explorer-body { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+    .note-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
     .note-btn {
-      background: var(--canvas-obsidian);
-      color: var(--text-primary);
-      border: 1px solid var(--border-hairline);
-      border-radius: 5px;
-      padding: 5px 10px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
+      min-width: 42px; padding: 7px 10px;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: transparent; color: var(--text);
+      font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; cursor: pointer;
     }
+    .note-btn:hover { background: var(--plum-2); }
+    .note-btn.active { background: var(--violet-strong); border-color: var(--violet-strong); color: #fff; }
+    .inline-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 0.86rem; cursor: pointer; }
+    .inline-check input { accent-color: var(--violet); }
 
-    .note-btn.active {
-      background: var(--amber-phosphor);
-      color: #000;
-      border-color: var(--amber-phosphor);
-    }
-
+    /* ---------- Notification ---------- */
     .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--amber-phosphor);
-      color: var(--text-primary);
-      padding: 12px 18px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
-      transform: translateY(80px);
-      opacity: 0;
-      transition: all 0.22s ease;
+      position: fixed; bottom: 26px; left: 50%;
+      transform: translate(-50%, 90px);
+      background: var(--plum-3);
+      border: 1px solid var(--violet);
+      color: var(--text);
+      padding: 12px 20px; border-radius: 999px;
+      font-size: 0.9rem;
+      max-width: min(92vw, 640px);
+      box-shadow: 0 18px 48px rgba(6, 2, 16, 0.7);
+      opacity: 0; pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
       z-index: 1000;
     }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-    .toast.show {
-      transform: translateY(0);
-      opacity: 1;
+    /* ---------- Responsive ---------- */
+    @media (max-width: 720px) {
+      .topbar, .workspace, .busy { padding-left: 16px; padding-right: 16px; }
+      .stage { padding: 20px 16px 16px; border-radius: 22px; }
+      .transport { width: 100%; justify-content: space-between; }
+      .play-btn { flex: 1; }
+      .source-chip { max-width: 100%; }
+      .menu-panel { right: auto; left: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Full-window Drag & Drop Overlay -->
+  <!-- Dépôt de fichier sur toute la fenêtre -->
   <div class="drop-overlay" id="dropOverlay">
     <div class="drop-box">
-      <h2>📥 Déposez votre fichier Audio ou MIDI</h2>
-      <p>Glissez un fichier <strong>.MP3, .WAV</strong>, .MID ou .JSON pour une transcription & arrangement automatique</p>
+      <h2>Déposez votre fichier</h2>
+      <p>MP3, WAV, MIDI ou JSON : la tablature est créée automatiquement.</p>
     </div>
   </div>
 
-  <!-- Top Studio Bar -->
-  <header class="studio-header">
+  <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">BF</div>
-      <div class="brand-title">
-        <h1>Biomechanical Fretboard Arranger</h1>
-        <span>Transcription Audio (MP3/WAV) • Solveur Viterbi • Doigtés (1–4) • Synthé Guitare</span>
-      </div>
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="14" cy="12" r="2.6" fill="#fff" stroke="none"/>
+        </svg>
+      </span>
+      <span class="brand-name">Fretboard Arranger</span>
     </div>
 
-    <!-- Drag & Drop MIDI / Audio / JSON Zone -->
-    <label class="midi-dropzone" id="midiDropzone">
-      <div class="dropzone-left">
-        <span class="dropzone-icon">🎙️</span>
-        <div class="dropzone-text">
-          <strong id="loadedFileName">Glisser un fichier .mp3, .wav, .mid ou .json</strong>
-          <small>Transcription neuronale & résolution Viterbi selon le niveau choisi</small>
-        </div>
+    <div class="topbar-actions">
+      <div class="source-chip" title="Morceau chargé">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span id="loadedFileName">Super Mario Bros</span>
       </div>
-      <span class="btn" style="padding: 4px 10px; font-size: 0.74rem;">Parcourir…</span>
-      <input type="file" id="universalFileInput" accept=".mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,.json" style="display: none;">
-    </label>
 
-    <!-- Presets & Exports -->
-    <div class="preset-group">
-      <button class="btn active-preset" id="loadMarioBtn">🍄 Super Mario</button>
-      <button class="btn" id="loadDemoSeqBtn">🎸 C → Am → F → G</button>
-      <button class="btn" id="downloadJsonBtn" title="Exporter au format JSON">💾 JSON</button>
-      <button class="btn" id="downloadXmlBtn" title="Exporter pour MuseScore / Guitar Pro (.musicxml)">🎼 MusicXML</button>
+      <label class="btn btn-primary" for="universalFileInput">Importer un fichier</label>
+      <input type="file" id="universalFileInput" class="sr-only" accept=".mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,.json">
+
+      <details class="menu" id="samplesMenu">
+        <summary class="btn">Exemples</summary>
+        <div class="menu-panel preset-group">
+          <button class="menu-item btn active-preset" id="loadMarioBtn">
+            <span>Super Mario Bros<small>Mélodie à 3 voix</small></span>
+          </button>
+          <button class="menu-item btn" id="loadDemoSeqBtn">
+            <span>Do, La mineur, Fa, Sol<small>Progression d'accords</small></span>
+          </button>
+        </div>
+      </details>
+
+      <details class="menu" id="exportMenu">
+        <summary class="btn">Exporter</summary>
+        <div class="menu-panel">
+          <button class="menu-item" id="downloadJsonBtn"><span>Fichier JSON<small>Pour réimporter dans l'application</small></span></button>
+          <button class="menu-item" id="downloadXmlBtn"><span>Fichier MusicXML<small>Pour MuseScore ou Guitar Pro</small></span></button>
+        </div>
+      </details>
+
+      <details class="menu" id="settingsMenu">
+        <summary class="btn btn-soft">Réglages</summary>
+        <div class="menu-panel menu-wide">
+          <label class="setting-row">
+            <span>Accordage</span>
+            <select class="studio-select" id="tuningSelect">
+              <option value="standard">Standard (E A D G B e)</option>
+              <option value="drop_d">Drop D (D A D G B e)</option>
+              <option value="dadgad">DADGAD (D A D G A d)</option>
+              <option value="open_g">Open G (D G D G B d)</option>
+              <option value="half_step_down">Eb (un demi-ton plus bas)</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Capodastre</span>
+            <select class="studio-select" id="capoSelect">
+              <option value="0">Aucun</option>
+              <option value="1">Case 1</option>
+              <option value="2">Case 2</option>
+              <option value="3">Case 3</option>
+              <option value="4">Case 4</option>
+              <option value="5">Case 5</option>
+              <option value="7">Case 7</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Vitesse de lecture</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.1" value="1.0">
+              <strong id="speedValue">1.0x</strong>
+            </span>
+          </label>
+          <label class="setting-row">
+            <span>Son de la guitare</span>
+            <span class="switch"><input type="checkbox" id="soundToggle" checked><i></i></span>
+          </label>
+          <label class="setting-row">
+            <span>Afficher toutes les notes</span>
+            <span class="switch"><input type="checkbox" id="showAllToggle"><i></i></span>
+          </label>
+        </div>
+      </details>
     </div>
   </header>
 
+  <div class="busy" id="busyBanner" hidden role="status" aria-live="polite">
+    <div class="busy-inner"><span class="spinner"></span><span id="busyText"></span></div>
+  </div>
+
   <main class="workspace">
 
-    <!-- Transport, Difficulty & Guitar Setup Bar -->
-    <section class="transport-deck">
-      <div class="transport-controls">
-        <button class="btn" id="prevStepBtn" title="Accord précédent (Flèche Gauche)">◀ Préc</button>
-        <button class="btn btn-amber" id="playSeqBtn" title="Lire / Pause (Barre Espace)">▶ Lire la Tablature</button>
-        <button class="btn" id="nextStepBtn" title="Accord suivant (Flèche Droite)">Suiv ▶</button>
-        <button class="btn btn-emerald" id="strumBtn" title="Faire sonner l'accord affiché">🔊 Gratter</button>
-        <div class="step-counter" id="stepCounter">
-          Étape <strong>1 / 24</strong> — <strong>D3+F#4+E5</strong>
+    <!-- Scène : accord en cours, lecture et manche -->
+    <section class="stage" aria-label="Accord en cours">
+      <div class="stage-top">
+        <div class="now" id="stepCounter">
+          <span class="now-context" id="chordContext"></span>
+          <h2 class="now-chord" id="chordName">–</h2>
+          <p class="now-meta" id="stepMeta"></p>
+        </div>
+
+        <div class="transport">
+          <button class="icon-btn" id="prevStepBtn" aria-label="Étape précédente" title="Étape précédente (flèche gauche)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+          </button>
+          <button class="play-btn" id="playSeqBtn" title="Lecture / pause (barre espace)">▶ Lire</button>
+          <button class="icon-btn" id="nextStepBtn" aria-label="Étape suivante" title="Étape suivante (flèche droite)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg>
+          </button>
+          <button class="btn btn-soft" id="strumBtn" title="Faire sonner l'accord affiché">Gratter</button>
         </div>
       </div>
 
-      <!-- Mode, Difficulty & Guitar Tuning Controls -->
-      <div class="audio-settings">
-        <div class="control-pill" title="Choisissez le type de partition guitare (Démixage IA Demucs 6-stems)">
-          <span>Mode :</span>
-          <div class="segmented-difficulty" id="modeGroup">
-            <button class="diff-btn active" data-mode="full" title="Accords sur les temps forts + Riffs/Solos intercalés">🎼 Complet</button>
-            <button class="diff-btn" data-mode="chords" title="Grille d'accords authentiques calée sur les temps">🎸 Accords</button>
-            <button class="diff-btn" data-mode="lead" title="Phrasés de guitare solo & riffs mélodiques isolés">⚡ Solo / Riffs</button>
-          </div>
-        </div>
+      <div class="progress" id="progressTrack" role="progressbar" aria-label="Progression dans le morceau"><div id="progressFill"></div></div>
 
-        <div class="control-pill" title="Réduit le nombre de notes/seconde et simplifie les accords trop denses">
-          <span>Difficulté :</span>
-          <div class="segmented-difficulty" id="difficultyGroup">
-            <button class="diff-btn" data-diff="easy">Facile</button>
-            <button class="diff-btn active" data-diff="medium">Normal</button>
-            <button class="diff-btn" data-diff="hard">Expert</button>
-          </div>
-        </div>
-
-        <div class="control-pill">
-          <span>Accordage :</span>
-          <select class="studio-select" id="tuningSelect" style="padding: 3px 8px; font-size: 0.76rem;">
-            <option value="standard">Standard (E A D G B e)</option>
-            <option value="drop_d">Drop D (D A D G B e)</option>
-            <option value="dadgad">DADGAD (D A D G A d)</option>
-            <option value="open_g">Open G (D G D G B d)</option>
-            <option value="half_step_down">Eb (-1/2 ton)</option>
-          </select>
-        </div>
-
-        <div class="control-pill">
-          <span>Capo :</span>
-          <select class="studio-select" id="capoSelect" style="padding: 3px 8px; font-size: 0.76rem;">
-            <option value="0">0 (Aucun)</option>
-            <option value="1">Case 1</option>
-            <option value="2">Case 2</option>
-            <option value="3">Case 3</option>
-            <option value="4">Case 4</option>
-            <option value="5">Case 5</option>
-            <option value="7">Case 7</option>
-          </select>
-        </div>
-
-        <div class="control-pill">
-          <span>Vitesse :</span>
-          <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.1" value="1.0">
-          <strong id="speedValue" style="font-family: var(--font-mono); color: var(--text-primary);">1.0x</strong>
-        </div>
-
-        <label class="control-pill" style="cursor: pointer;">
-          <input type="checkbox" id="soundToggle" checked>
-          <span>Son</span>
-        </label>
-      </div>
-    </section>
-
-    <!-- 19-Fret Luthier Fretboard -->
-    <section class="fretboard-card">
-      <div class="section-header">
-        <div class="section-title">
-          <span id="fretboardTitleLabel">MANCHE 19 CASES — ACCORDAGE STANDARD</span>
-          <span id="handPositionBadge" style="font-family: var(--font-mono); color: var(--amber-phosphor); font-size: 0.78rem;"></span>
+      <div class="fretboard-head">
+        <div class="where">
+          <span id="fretboardTitleLabel">Accordage standard</span>
+          <span id="handPositionBadge"></span>
         </div>
         <div class="legend">
-          <div class="legend-item">
-            <span class="legend-dot" style="background: var(--melody-cyan);"></span>
-            <span>Mélodie (voix aiguë)</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot" style="background: var(--amber-phosphor);"></span>
-            <span>Basse / Harmonie</span>
-          </div>
-          <div class="legend-item">
-            <span>🖐️ <strong>D1</strong>=Index · <strong>D2</strong>=Majeur · <strong>D3</strong>=Annulaire · <strong>D4</strong>=Auriculaire</span>
-          </div>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 5px;">
-            <input type="checkbox" id="showAllToggle">
-            <span>Notes fantômes</span>
-          </label>
+          <span class="legend-item"><span class="legend-dot dot-melody"></span>Mélodie</span>
+          <span class="legend-item"><span class="legend-dot dot-harmony"></span>Harmonie</span>
+          <span class="finger-key" title="D1 index, D2 majeur, D3 annulaire, D4 auriculaire">Doigts : D1 à D4</span>
         </div>
       </div>
 
@@ -999,61 +737,70 @@
       </div>
     </section>
 
-    <!-- Synchronized 6-String Interactive Guitar Tablature -->
-    <section class="tab-card">
-      <div class="section-header">
-        <div class="section-title">
-          <span>PARTITION TABLATURE INTERACTIVE (6 CORDES)</span>
-          <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">Cliquez sur une colonne pour afficher et écouter l'accord</span>
+    <!-- Choix principaux -->
+    <section class="controls" aria-label="Réglages de l'arrangement">
+      <div class="field">
+        <span class="field-label">Style de jeu</span>
+        <div class="segmented" id="modeGroup">
+          <button class="diff-btn active" data-mode="full">Complet</button>
+          <button class="diff-btn" data-mode="chords">Accords</button>
+          <button class="diff-btn" data-mode="lead">Solo</button>
         </div>
-        <span id="songMetaInfo" style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary);"></span>
+        <p class="field-hint" id="modeHint"></p>
       </div>
+      <div class="field">
+        <span class="field-label">Niveau</span>
+        <div class="segmented" id="difficultyGroup">
+          <button class="diff-btn" data-diff="easy">Facile</button>
+          <button class="diff-btn active" data-diff="medium">Normal</button>
+          <button class="diff-btn" data-diff="hard">Expert</button>
+        </div>
+        <p class="field-hint" id="diffHint"></p>
+      </div>
+    </section>
 
+    <!-- Tablature -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Tablature</h3>
+        <span id="songMetaInfo"></span>
+        <span class="hint">Cliquez sur une colonne pour l'écouter</span>
+      </div>
       <div class="tab-scroll-wrapper" id="tabScrollWrapper">
         <div class="tab-grid" id="tabGrid"></div>
       </div>
     </section>
 
-    <!-- Bottom Inspector & Note Explorer -->
-    <div class="bottom-grid">
-      <section class="inspector-card">
+    <!-- Détails -->
+    <details class="panel details-panel">
+      <summary>Détails de la position</summary>
+      <div class="details-body">
         <div class="metrics-group">
-          <div class="metric-box">
-            <span class="metric-label">Ancre de la main</span>
-            <span class="metric-val" id="metricAnchor">Case 11</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Écartement doigts (Span)</span>
-            <span class="metric-val" id="metricSpan">1 case</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Densité / Mode</span>
-            <span class="metric-val" id="metricDiff">Normal</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Temps MIDI</span>
-            <span class="metric-val" id="metricTime">0.00s</span>
-          </div>
+          <div class="metric-box"><span class="metric-label">Position de la main</span><span class="metric-val" id="metricAnchor">–</span></div>
+          <div class="metric-box"><span class="metric-label">Écartement des doigts</span><span class="metric-val" id="metricSpan">–</span></div>
+          <div class="metric-box"><span class="metric-label">Niveau</span><span class="metric-val" id="metricDiff">–</span></div>
+          <div class="metric-box"><span class="metric-label">Instant dans le morceau</span><span class="metric-val" id="metricTime">–</span></div>
         </div>
 
-        <div class="coords-list" id="coordsList"></div>
-      </section>
-
-      <details class="explorer-details">
-        <summary>🔎 Explorateur manuel de notes (C, C#, D…)</summary>
-        <div class="explorer-body">
-          <div class="note-buttons" id="noteButtons"></div>
-          <label style="font-size: 0.76rem; color: var(--text-secondary); display: flex; align-items: center; gap: 5px; cursor: pointer;">
-            <input type="checkbox" id="multiSelectToggle"> Multi
-          </label>
-          <button class="btn" id="clearBtn" style="padding: 4px 9px; font-size: 0.75rem;">Réinitialiser</button>
+        <div>
+          <p class="detail-title">Notes à jouer (cliquez pour écouter)</p>
+          <div class="coords-list" id="coordsList"></div>
         </div>
-      </details>
-    </div>
+
+        <div>
+          <p class="detail-title">Explorer une note sur le manche</p>
+          <div class="explorer-body">
+            <div class="note-buttons" id="noteButtons"></div>
+            <label class="inline-check"><input type="checkbox" id="multiSelectToggle"> Plusieurs notes</label>
+            <button class="btn" id="clearBtn">Réinitialiser</button>
+          </div>
+        </div>
+      </div>
+    </details>
 
   </main>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -1089,7 +836,13 @@
     };
 
     const FINGER_SHORT = { 0: 'Vide', 1: 'D1', 2: 'D2', 3: 'D3', 4: 'D4' };
-    const FINGER_FULL  = { 0: 'Corde à vide (0)', 1: 'Index (1)', 2: 'Majeur (2)', 3: 'Annulaire (3)', 4: 'Auriculaire (4)' };
+    const FINGER_FULL  = { 0: 'à vide', 1: 'index', 2: 'majeur', 3: 'annulaire', 4: 'auriculaire' };
+    const LEVEL_NAMES = { easy: 'Facile', medium: 'Normal', hard: 'Expert' };
+
+    function formatTime(sec) {
+      const t = Math.max(0, Number(sec) || 0);
+      return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    }
 
     let currentTuningKey = 'standard';
     let currentCapo = 0;
@@ -1114,7 +867,7 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 3200);
+      setTimeout(() => el.classList.remove('show'), 4200);
     }
 
     // ============================================================================
@@ -1802,7 +1555,10 @@
 
     const fretboardEl = document.getElementById('fretboard');
     const tabGridEl = document.getElementById('tabGrid');
-    const stepCounterEl = document.getElementById('stepCounter');
+    const chordNameEl = document.getElementById('chordName');
+    const chordContextEl = document.getElementById('chordContext');
+    const stepMetaEl = document.getElementById('stepMeta');
+    const progressFillEl = document.getElementById('progressFill');
     const coordsListEl = document.getElementById('coordsList');
     const handPositionBadge = document.getElementById('handPositionBadge');
     const songMetaInfo = document.getElementById('songMetaInfo');
@@ -1817,7 +1573,7 @@
 
       const cornerCell = document.createElement('div');
       cornerCell.className = 'fret-header';
-      cornerCell.textContent = currentCapo > 0 ? `CAPO ${currentCapo}` : 'CORDE';
+      cornerCell.textContent = currentCapo > 0 ? `Capo ${currentCapo}` : '';
       fretboardEl.appendChild(cornerCell);
 
       for (let fret = 0; fret <= TOTAL_FRETS; fret++) {
@@ -1825,7 +1581,7 @@
         const isInlay = [3, 5, 7, 9, 12, 15, 17, 19].includes(fret);
         header.className = 'fret-header' + (isInlay ? ' inlay-fret' : '');
         header.dataset.headerFret = fret;
-        header.textContent = fret === 0 ? '0 (Vide)' : fret;
+        header.textContent = fret === 0 ? '0' : fret;
         fretboardEl.appendChild(header);
       }
 
@@ -1838,7 +1594,7 @@
 
         const label = document.createElement('div');
         label.className = 'string-label';
-        label.innerHTML = `<span>${gStr} · ${openPitchName}</span><span class="string-status-dot muted" id="strStatus_${gStr}">×</span>`;
+        label.innerHTML = `<span title="Corde ${gStr}">${openPitchName}</span><span class="string-status-dot muted" id="strStatus_${gStr}">×</span>`;
         fretboardEl.appendChild(label);
 
         for (let fret = 0; fret <= TOTAL_FRETS; fret++) {
@@ -1883,9 +1639,10 @@
         }
       }
 
-      const capoTxt = currentCapo > 0 ? ` • CAPODASTRE CASE ${currentCapo}` : '';
-      document.getElementById('fretboardTitleLabel').textContent =
-        `MANCHE 19 CASES — ACCORDAGE ${currentTuningKey.toUpperCase()}${capoTxt}`;
+      const tuningSel = document.getElementById('tuningSelect');
+      const tuningName = tuningSel.options[tuningSel.selectedIndex].text.replace(/\s*\(.*\)/, '');
+      const capoTxt = currentCapo > 0 ? `, capodastre case ${currentCapo}` : '';
+      document.getElementById('fretboardTitleLabel').textContent = `Accordage ${tuningName}${capoTxt}`;
     }
 
     function buildInteractiveTab() {
@@ -1946,10 +1703,8 @@
         tabGridEl.appendChild(col);
       });
 
-      const costStr = activeSequence.total_biomechanical_cost !== undefined
-        ? `Coût Viterbi : ${activeSequence.total_biomechanical_cost}`
-        : '';
-      songMetaInfo.textContent = `${activeSequence.project || 'Séquence'} (${activeSequence.sequence.length} accords) • ${costStr}`;
+      songMetaInfo.textContent = `${activeSequence.sequence.length} étapes`;
+      document.getElementById('loadedFileName').textContent = currentSourceTitle;
     }
 
     function renderSequenceStep(playAudio = true) {
@@ -2033,15 +1788,35 @@
         strumVoicing(stepObj.positions);
       }
 
-      stepCounterEl.innerHTML = `Étape <strong>${currentStepIdx + 1} / ${activeSequence.sequence.length}</strong> — <strong>${stepObj.label}</strong>`;
-      handPositionBadge.textContent = minFret > 0
-        ? `[Zone main : Cases ${minFret}–${Math.max(maxFret, minFret + 3)}]`
-        : `[Position sillet (0)]`;
+      const totalSteps = activeSequence.sequence.length;
+      const rawLabel = stepObj.label || '';
+      let chordTitle = rawLabel;
+      let chordContext = '';
+      if (rawLabel.includes(' · ')) {
+        const [ctx, notes] = rawLabel.split(' · ');
+        chordContext = `Sur l'accord ${ctx}`;
+        chordTitle = notes;
+      }
+      chordNameEl.textContent = chordTitle || '–';
+      chordNameEl.title = chordTitle;
+      chordContextEl.textContent = chordContext;
+      stepMetaEl.textContent = `Étape ${currentStepIdx + 1} sur ${totalSteps}, à ${formatTime(stepObj.time_sec)}`;
+      progressFillEl.style.width = `${totalSteps > 1 ? (currentStepIdx / (totalSteps - 1)) * 100 : 100}%`;
 
-      metricAnchor.textContent = minFret > 0 ? `Case ${minFret}` : 'Cordes à vide (0)';
+      handPositionBadge.textContent = minFret > 0
+        ? `Main sur les cases ${minFret} à ${Math.max(maxFret, minFret + 3)}`
+        : 'Cordes à vide';
+
+      const fretScroller = document.querySelector('.fretboard-scroll');
+      const anchorHeader = document.querySelector(`.fret-header[data-header-fret="${minFret > 0 ? minFret : 0}"]`);
+      if (fretScroller && anchorHeader) {
+        fretScroller.scrollTo({ left: Math.max(0, anchorHeader.offsetLeft - 140), behavior: 'smooth' });
+      }
+
+      metricAnchor.textContent = minFret > 0 ? `Case ${minFret}` : 'Cordes à vide';
       metricSpan.textContent = `${span} case${span > 1 ? 's' : ''}`;
-      metricDiff.textContent = currentDifficulty === 'easy' ? 'Facile (2 notes)' : (currentDifficulty === 'medium' ? 'Normal (4 notes)' : 'Expert (6 notes)');
-      metricTime.textContent = `${Number(stepObj.time_sec).toFixed(2)}s`;
+      metricDiff.textContent = LEVEL_NAMES[currentDifficulty] || currentDifficulty;
+      metricTime.textContent = formatTime(stepObj.time_sec);
 
       coordsListEl.innerHTML = stepObj.positions
         .slice()
@@ -2049,7 +1824,7 @@
         .map(p => {
           const fTxt = FINGER_FULL[p.finger || 0];
           return `<span class="coord-badge" onclick="pluckGuitarString(${p.guitar_string}, ${p.fret})">
-            <strong>${p.pitch}</strong> · Corde ${p.guitar_string} Case ${p.fret} · ${fTxt} 🔊
+            <strong>${p.pitch}</strong>corde ${p.guitar_string}, case ${p.fret}, ${fTxt}
           </span>`;
         })
         .join('');
@@ -2058,6 +1833,7 @@
     function recomputeCurrentArrangement(playFirstStep = false) {
       stopPlayback();
       initFretboard();
+      updateHints();
       try {
         if (lastRawMidiBuffer) {
           const prof = DIFFICULTY_PROFILES[currentDifficulty];
@@ -2079,6 +1855,61 @@
     // ============================================================================
     // 5. GESTION DU GLISSER-DÉPOSER (.MID / .MIDI / .JSON) & EXPORTS
     // ============================================================================
+    let lastAudioFile = null;
+
+    function setBusy(message) {
+      const banner = document.getElementById('busyBanner');
+      if (message) {
+        document.getElementById('busyText').textContent = message;
+        banner.hidden = false;
+      } else {
+        banner.hidden = true;
+      }
+    }
+
+    function uploadAudio(file) {
+      const name = file.name;
+      setBusy(`Analyse de « ${name} » : séparation des instruments, tempo et accords. Quelques secondes à quelques dizaines de secondes.`);
+      const formData = new FormData();
+      formData.append('audio', file);
+
+      const baseUrl = window.location.origin && window.location.origin.startsWith('http')
+        ? ''
+        : 'http://localhost:8000';
+      const url = `${baseUrl}/api/transcribe?difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}`;
+
+      return fetch(url, { method: 'POST', body: formData })
+        .then(async (res) => {
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || `Erreur serveur ${res.status}`);
+          }
+          return res.json();
+        })
+        .then((parsed) => {
+          lastRawMidiBuffer = null;
+          lastAudioModesSlices = parsed.modes_slices || null;
+          lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
+          currentSourceTitle = parsed.project || name;
+          activeSequence = parsed;
+          currentStepIdx = 0;
+          updateHints();
+          buildInteractiveTab();
+          renderSequenceStep(true);
+          showToast(`« ${name} » est prête : ${parsed.num_steps} étapes.`);
+        })
+        .catch((err) => {
+          console.warn(err);
+          if (err instanceof TypeError) {
+            showToast("Le serveur ne répond pas. Lancez « python server.py » puis rechargez la page.");
+          } else {
+            const firstLine = String(err.message).split('\n').filter(Boolean).pop() || 'erreur inconnue';
+            showToast(`L'analyse a échoué : ${firstLine.slice(0, 160)}`);
+          }
+        })
+        .finally(() => setBusy(null));
+    }
+
     function handleIncomingFile(file) {
       if (!file) return;
       stopPlayback();
@@ -2090,42 +1921,12 @@
       const isAudio = audioExts.some(ext => lower.endsWith(ext));
 
       if (isAudio) {
-        showToast(`🧠 Démixage IA Demucs v4 (GPU) + Beat Tracking de "${name}" en cours...`);
-        const formData = new FormData();
-        formData.append('audio', file);
-
-        const baseUrl = window.location.origin && window.location.origin.startsWith('http')
-          ? ''
-          : 'http://localhost:8000';
-        const url = `${baseUrl}/api/transcribe?difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}`;
-        fetch(url, {
-          method: 'POST',
-          body: formData
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              const err = await res.json().catch(() => ({}));
-              throw new Error(err.error || `Erreur serveur ${res.status}`);
-            }
-            return res.json();
-          })
-          .then((parsed) => {
-            lastRawMidiBuffer = null;
-            lastAudioModesSlices = parsed.modes_slices || null;
-            lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
-            currentSourceTitle = parsed.project || name;
-            activeSequence = parsed;
-            currentStepIdx = 0;
-            buildInteractiveTab();
-            renderSequenceStep(true);
-            showToast(`🎸 "${name}" séparé (Demucs GPU) & arrangé en mode ${currentAudioMode.toUpperCase()} (${parsed.num_steps} étapes) !`);
-          })
-          .catch((err) => {
-            console.warn(err);
-            showToast(`💡 Audio : Lancez 'python server.py' dans le terminal (ou utilisez 'python main.py "${name}"').`);
-          });
+        lastAudioFile = file;
+        uploadAudio(file);
         return;
       }
+
+      lastAudioFile = null;
 
       if (lower.endsWith('.json')) {
         const reader = new FileReader();
@@ -2200,6 +2001,7 @@
     document.getElementById('universalFileInput').addEventListener('change', (e) => {
       if (e.target.files && e.target.files.length > 0) {
         handleIncomingFile(e.target.files[0]);
+        e.target.value = '';
       }
     });
 
@@ -2253,11 +2055,26 @@
     // ============================================================================
     // 6. ÉVÉNEMENTS DE MODE, DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
     // ============================================================================
-    const MODE_LABELS = {
-      full: '🎼 Arrangement Complet (Accords + Riffs)',
-      chords: '🎸 Accords & Rythmique (Grille calée sur les temps)',
-      lead: '⚡ Solo / Riffs (Stem guitare isolé Demucs)'
+    const MODE_LABELS = { full: 'Complet', chords: 'Accords', lead: 'Solo' };
+    const MODE_HINTS = {
+      full: "Les accords du morceau, avec les riffs de guitare entre deux.",
+      chords: "Seulement la grille d'accords, calée sur le tempo.",
+      lead: "Les phrases mélodiques et les solos de la guitare."
     };
+    const DIFF_HINTS = {
+      easy: "2 notes au maximum et un rythme calme, pour jouer sans forcer.",
+      medium: "Jusqu'à 3 notes à la fois, au rythme du morceau.",
+      hard: "Toutes les notes détectées, jusqu'à 6 cordes."
+    };
+
+    function updateHints() {
+      const isAudioSource = Boolean(lastAudioModesSlices);
+      document.getElementById('modeGroup').classList.toggle('is-inactive', !isAudioSource);
+      document.getElementById('modeHint').textContent = isAudioSource
+        ? MODE_HINTS[currentAudioMode]
+        : 'Disponible quand vous importez un fichier audio.';
+      document.getElementById('diffHint').textContent = DIFF_HINTS[currentDifficulty] || '';
+    }
 
     document.querySelectorAll('#modeGroup .diff-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2266,7 +2083,7 @@
         currentAudioMode = btn.dataset.mode;
         currentStepIdx = 0;
         recomputeCurrentArrangement(true);
-        showToast(`🎸 Mode actif : ${MODE_LABELS[currentAudioMode] || currentAudioMode}`);
+        showToast(`Style de jeu : ${MODE_LABELS[currentAudioMode] || currentAudioMode}`);
       });
     });
 
@@ -2275,8 +2092,12 @@
         document.querySelectorAll('#difficultyGroup .diff-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         currentDifficulty = btn.dataset.diff;
+        if (lastAudioFile) {
+          uploadAudio(lastAudioFile);
+          return;
+        }
         recomputeCurrentArrangement(true);
-        showToast(`🎯 Mode de difficulté : ${DIFFICULTY_PROFILES[currentDifficulty].label}`);
+        showToast(`Niveau : ${LEVEL_NAMES[currentDifficulty]}`);
       });
     });
 
@@ -2302,7 +2123,7 @@
         clearTimeout(playTimeoutId);
         playTimeoutId = null;
       }
-      playSeqBtn.textContent = '▶ Lire la Tablature';
+      playSeqBtn.textContent = '▶ Lire';
     }
 
     function scheduleNextStep() {
@@ -2336,6 +2157,7 @@
       e.currentTarget.classList.add('active-preset');
       lastRawMidiBuffer = null;
       lastAudioModesSlices = null;
+      lastAudioFile = null;
       lastRawPitchesList = MARIO_RAW_SLICES;
       currentSourceTitle = 'Super Mario Bros';
       currentStepIdx = 0;
@@ -2348,6 +2170,7 @@
       e.currentTarget.classList.add('active-preset');
       lastRawMidiBuffer = null;
       lastAudioModesSlices = null;
+      lastAudioFile = null;
       lastRawPitchesList = DEMO_RAW_SLICES;
       currentSourceTitle = 'Progression C → Am → F → G';
       currentStepIdx = 0;
@@ -2394,7 +2217,9 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'SUMMARY') return;
+      if (tag === 'BUTTON' && e.code === 'Space') return;
       if (e.code === 'Space') {
         e.preventDefault();
         playSeqBtn.click();
@@ -2447,6 +2272,34 @@
     lastRawPitchesList = MARIO_RAW_SLICES;
     currentSourceTitle = 'Super Mario Bros';
     recomputeCurrentArrangement(false);
+
+    // ============================================================================
+    // 7. MENUS DÉROULANTS & BARRE DE PROGRESSION
+    // ============================================================================
+    const menus = Array.from(document.querySelectorAll('details.menu'));
+    menus.forEach(m => m.addEventListener('toggle', () => {
+      if (m.open) menus.forEach(o => { if (o !== m) o.open = false; });
+    }));
+    document.addEventListener('click', (e) => {
+      menus.forEach(m => { if (m.open && !m.contains(e.target)) m.open = false; });
+      const item = e.target.closest('.menu-item');
+      if (item) {
+        const parent = item.closest('details.menu');
+        if (parent) parent.open = false;
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') menus.forEach(m => { m.open = false; });
+    });
+
+    document.getElementById('progressTrack').addEventListener('click', (e) => {
+      if (!activeSequence || !activeSequence.sequence.length) return;
+      stopPlayback();
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      currentStepIdx = Math.round(ratio * (activeSequence.sequence.length - 1));
+      renderSequenceStep(true);
+    });
   </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "project": "Biomechanical Fretboard Arranger",
-  "num_steps": 58,
-  "difficulty": "medium",
+  "num_steps": 287,
+  "difficulty": "hard",
   "capo": 0,
   "tuning": [
     40,
@@ -11,58 +11,42 @@
     59,
     64
   ],
-  "total_biomechanical_cost": 86.75,
+  "total_biomechanical_cost": 688.224,
   "sequence": [
     {
       "step": 0,
-      "label": "A",
-      "time_sec": 1.138,
+      "label": "Am · E3",
+      "time_sec": 4.001,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
           "fret": 2,
-          "finger": 1,
+          "finger": 2,
           "midi": 52,
           "pitch": "E3"
-        },
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
         }
       ]
     },
     {
       "step": 1,
-      "label": "A · E4",
-      "time_sec": 1.695,
+      "label": "Am · B3",
+      "time_sec": 4.384,
       "positions": [
         {
-          "python_string": 5,
-          "guitar_string": 1,
+          "python_string": 4,
+          "guitar_string": 2,
           "fret": 0,
           "finger": 0,
-          "midi": 64,
-          "pitch": "E4"
+          "midi": 59,
+          "pitch": "B3"
         }
       ]
     },
     {
       "step": 2,
-      "label": "A · C4",
-      "time_sec": 2.079,
+      "label": "Am · C4",
+      "time_sec": 4.894,
       "positions": [
         {
           "python_string": 4,
@@ -76,193 +60,24 @@
     },
     {
       "step": 3,
-      "label": "D",
-      "time_sec": 2.647,
+      "label": "Am · A3",
+      "time_sec": 5.276,
       "positions": [
         {
           "python_string": 3,
           "guitar_string": 3,
           "fret": 2,
-          "finger": 1,
+          "finger": 2,
           "midi": 57,
           "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 3,
-          "finger": 3,
-          "midi": 62,
-          "pitch": "D4"
-        },
-        {
-          "python_string": 5,
-          "guitar_string": 1,
-          "fret": 2,
-          "finger": 2,
-          "midi": 66,
-          "pitch": "F#4"
         }
       ]
     },
     {
       "step": 4,
-      "label": "A",
-      "time_sec": 3.367,
+      "label": "Am · B3",
+      "time_sec": 5.531,
       "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 1,
-          "midi": 52,
-          "pitch": "E3"
-        },
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
-        }
-      ]
-    },
-    {
-      "step": 5,
-      "label": "D",
-      "time_sec": 4.087,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 1,
-          "midi": 57,
-          "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 3,
-          "finger": 3,
-          "midi": 62,
-          "pitch": "D4"
-        },
-        {
-          "python_string": 5,
-          "guitar_string": 1,
-          "fret": 2,
-          "finger": 2,
-          "midi": 66,
-          "pitch": "F#4"
-        }
-      ]
-    },
-    {
-      "step": 6,
-      "label": "D · F4",
-      "time_sec": 4.633,
-      "positions": [
-        {
-          "python_string": 5,
-          "guitar_string": 1,
-          "fret": 1,
-          "finger": 1,
-          "midi": 65,
-          "pitch": "F4"
-        }
-      ]
-    },
-    {
-      "step": 7,
-      "label": "D · A3",
-      "time_sec": 4.992,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
-        }
-      ]
-    },
-    {
-      "step": 8,
-      "label": "D · E3",
-      "time_sec": 5.724,
-      "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        }
-      ]
-    },
-    {
-      "step": 9,
-      "label": "D · F3",
-      "time_sec": 6.083,
-      "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 3,
-          "finger": 3,
-          "midi": 53,
-          "pitch": "F3"
-        }
-      ]
-    },
-    {
-      "step": 10,
-      "label": "D · A3",
-      "time_sec": 6.455,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
-        }
-      ]
-    },
-    {
-      "step": 11,
-      "label": "E",
-      "time_sec": 6.989,
-      "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        },
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        },
         {
           "python_string": 4,
           "guitar_string": 2,
@@ -274,24 +89,129 @@
       ]
     },
     {
-      "step": 12,
-      "label": "E · G#3",
-      "time_sec": 7.546,
+      "step": 5,
+      "label": "Am · G3",
+      "time_sec": 5.786,
       "positions": [
         {
           "python_string": 3,
           "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "label": "Am · E3",
+      "time_sec": 6.041,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "label": "Am · B3",
+      "time_sec": 6.296,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "label": "Am · C4",
+      "time_sec": 6.551,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
           "fret": 1,
           "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "label": "Am · A3",
+      "time_sec": 6.806,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "label": "Am · B3",
+      "time_sec": 6.934,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 11,
+      "label": "Am · G3",
+      "time_sec": 7.316,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 12,
+      "label": "Am · E3",
+      "time_sec": 7.571,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
         }
       ]
     },
     {
       "step": 13,
-      "label": "E · B3",
-      "time_sec": 7.918,
+      "label": "Am · B3",
+      "time_sec": 7.826,
       "positions": [
         {
           "python_string": 4,
@@ -305,54 +225,17 @@
     },
     {
       "step": 14,
-      "label": "E · G#3",
-      "time_sec": 8.278,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        }
-      ]
-    },
-    {
-      "step": 15,
-      "label": "E · E3",
-      "time_sec": 8.986,
-      "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        }
-      ]
-    },
-    {
-      "step": 16,
-      "label": "E · G#3",
-      "time_sec": 9.357,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        }
-      ]
-    },
-    {
-      "step": 17,
       "label": "Am",
-      "time_sec": 9.892,
+      "time_sec": 8.081,
       "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 0,
+          "finger": 0,
+          "midi": 45,
+          "pitch": "A2"
+        },
         {
           "python_string": 2,
           "guitar_string": 4,
@@ -380,40 +263,132 @@
       ]
     },
     {
-      "step": 18,
-      "label": "Am · E4",
-      "time_sec": 10.46,
+      "step": 15,
+      "label": "Am · A3",
+      "time_sec": 8.336,
       "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 16,
+      "label": "Am · B3",
+      "time_sec": 8.463,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 17,
+      "label": "Am · G3",
+      "time_sec": 8.846,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 18,
+      "label": "D",
+      "time_sec": 9.102,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 1,
+          "midi": 57,
+          "pitch": "A3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        },
         {
           "python_string": 5,
           "guitar_string": 1,
-          "fret": 0,
-          "finger": 0,
-          "midi": 64,
-          "pitch": "E4"
+          "fret": 2,
+          "finger": 2,
+          "midi": 66,
+          "pitch": "F#4"
         }
       ]
     },
     {
       "step": 19,
-      "label": "Am · C4",
-      "time_sec": 10.82,
+      "label": "D · G3",
+      "time_sec": 9.462,
       "positions": [
         {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 1,
-          "finger": 1,
-          "midi": 60,
-          "pitch": "C4"
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
         }
       ]
     },
     {
       "step": 20,
-      "label": "E",
-      "time_sec": 11.355,
+      "label": "D · A3",
+      "time_sec": 9.718,
       "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 21,
+      "label": "Em",
+      "time_sec": 10.101,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
         {
           "python_string": 2,
           "guitar_string": 4,
@@ -425,10 +400,10 @@
         {
           "python_string": 3,
           "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
         },
         {
           "python_string": 4,
@@ -441,61 +416,53 @@
       ]
     },
     {
-      "step": 21,
-      "label": "E · G#3",
-      "time_sec": 12.26,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        }
-      ]
-    },
-    {
       "step": 22,
-      "label": "D",
-      "time_sec": 12.817,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 1,
-          "midi": 57,
-          "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 3,
-          "finger": 3,
-          "midi": 62,
-          "pitch": "D4"
-        },
-        {
-          "python_string": 5,
-          "guitar_string": 1,
-          "fret": 2,
-          "finger": 2,
-          "midi": 66,
-          "pitch": "F#4"
-        }
-      ]
-    },
-    {
-      "step": 23,
-      "label": "A",
-      "time_sec": 13.56,
+      "label": "Em · E3",
+      "time_sec": 10.635,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
           "fret": 2,
-          "finger": 1,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 23,
+      "label": "Em · B3",
+      "time_sec": 10.768,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 24,
+      "label": "Am",
+      "time_sec": 11.169,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 0,
+          "finger": 0,
+          "midi": 45,
+          "pitch": "A2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
           "midi": 52,
           "pitch": "E3"
         },
@@ -503,54 +470,24 @@
           "python_string": 3,
           "guitar_string": 3,
           "fret": 2,
-          "finger": 2,
+          "finger": 3,
           "midi": 57,
           "pitch": "A3"
         },
         {
           "python_string": 4,
           "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
-        }
-      ]
-    },
-    {
-      "step": 24,
-      "label": "A · A2",
-      "time_sec": 14.083,
-      "positions": [
-        {
-          "python_string": 1,
-          "guitar_string": 5,
-          "fret": 0,
-          "finger": 0,
-          "midi": 45,
-          "pitch": "A2"
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
         }
       ]
     },
     {
       "step": 25,
-      "label": "A · B2",
-      "time_sec": 14.443,
-      "positions": [
-        {
-          "python_string": 1,
-          "guitar_string": 5,
-          "fret": 2,
-          "finger": 2,
-          "midi": 47,
-          "pitch": "B2"
-        }
-      ]
-    },
-    {
-      "step": 26,
-      "label": "A · A3",
-      "time_sec": 14.803,
+      "label": "Am · A3",
+      "time_sec": 11.425,
       "positions": [
         {
           "python_string": 3,
@@ -563,9 +500,39 @@
       ]
     },
     {
+      "step": 26,
+      "label": "Am · B3",
+      "time_sec": 11.68,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
       "step": 27,
-      "label": "A · A2",
-      "time_sec": 15.163,
+      "label": "Am · G3",
+      "time_sec": 11.935,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 28,
+      "label": "Am",
+      "time_sec": 12.19,
       "positions": [
         {
           "python_string": 1,
@@ -574,59 +541,52 @@
           "finger": 0,
           "midi": 45,
           "pitch": "A2"
-        }
-      ]
-    },
-    {
-      "step": 28,
-      "label": "D",
-      "time_sec": 15.697,
-      "positions": [
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
         {
           "python_string": 3,
           "guitar_string": 3,
           "fret": 2,
-          "finger": 1,
+          "finger": 3,
           "midi": 57,
           "pitch": "A3"
         },
         {
           "python_string": 4,
           "guitar_string": 2,
-          "fret": 3,
-          "finger": 3,
-          "midi": 62,
-          "pitch": "D4"
-        },
-        {
-          "python_string": 5,
-          "guitar_string": 1,
-          "fret": 2,
-          "finger": 2,
-          "midi": 66,
-          "pitch": "F#4"
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
         }
       ]
     },
     {
       "step": 29,
-      "label": "D · F4",
-      "time_sec": 16.266,
+      "label": "Am · C4",
+      "time_sec": 12.725,
       "positions": [
         {
-          "python_string": 5,
-          "guitar_string": 1,
+          "python_string": 4,
+          "guitar_string": 2,
           "fret": 1,
           "finger": 1,
-          "midi": 65,
-          "pitch": "F4"
+          "midi": 60,
+          "pitch": "C4"
         }
       ]
     },
     {
       "step": 30,
-      "label": "D · A3",
-      "time_sec": 16.626,
+      "label": "Am · A3",
+      "time_sec": 12.968,
       "positions": [
         {
           "python_string": 3,
@@ -640,14 +600,106 @@
     },
     {
       "step": 31,
-      "label": "A",
-      "time_sec": 17.183,
+      "label": "Em",
+      "time_sec": 13.212,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 32,
+      "label": "Em · G3",
+      "time_sec": 13.468,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 33,
+      "label": "Em · E3",
+      "time_sec": 13.723,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
           "fret": 2,
-          "finger": 1,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 34,
+      "label": "Em · B3",
+      "time_sec": 13.851,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 35,
+      "label": "Am",
+      "time_sec": 14.234,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 0,
+          "finger": 0,
+          "midi": 45,
+          "pitch": "A2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
           "midi": 52,
           "pitch": "E3"
         },
@@ -655,25 +707,3249 @@
           "python_string": 3,
           "guitar_string": 3,
           "fret": 2,
-          "finger": 2,
+          "finger": 3,
           "midi": 57,
           "pitch": "A3"
         },
         {
           "python_string": 4,
           "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
         }
       ]
     },
     {
-      "step": 32,
-      "label": "D",
-      "time_sec": 17.879,
+      "step": 36,
+      "label": "Am · A3",
+      "time_sec": 14.477,
       "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 37,
+      "label": "Am · B3",
+      "time_sec": 14.593,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 38,
+      "label": "Em",
+      "time_sec": 15.232,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 39,
+      "label": "Em · F#3",
+      "time_sec": 15.488,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 40,
+      "label": "Em · G3",
+      "time_sec": 15.743,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 41,
+      "label": "Em · B3",
+      "time_sec": 15.998,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 42,
+      "label": "G",
+      "time_sec": 16.254,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 43,
+      "label": "G · B2",
+      "time_sec": 16.666,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 44,
+      "label": "B",
+      "time_sec": 17.276,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 2,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 3,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 4,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 45,
+      "label": "B · A3",
+      "time_sec": 17.531,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 46,
+      "label": "B · B3",
+      "time_sec": 17.786,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 47,
+      "label": "B · F#3",
+      "time_sec": 18.041,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 48,
+      "label": "B · B2",
+      "time_sec": 18.169,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 49,
+      "label": "B · B3",
+      "time_sec": 18.553,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 50,
+      "label": "B · C4",
+      "time_sec": 18.808,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 51,
+      "label": "B · A3",
+      "time_sec": 19.063,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 52,
+      "label": "B · B3",
+      "time_sec": 19.319,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 53,
+      "label": "B · F#3",
+      "time_sec": 19.447,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 54,
+      "label": "B · B2",
+      "time_sec": 19.83,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 55,
+      "label": "B · F#3",
+      "time_sec": 20.085,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 56,
+      "label": "Am",
+      "time_sec": 20.341,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 5,
+          "finger": 1,
+          "midi": 45,
+          "pitch": "A2"
+        },
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 7,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 7,
+          "finger": 3,
+          "midi": 57,
+          "pitch": "A3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 5,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 57,
+      "label": "Am · C4",
+      "time_sec": 20.852,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 5,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 58,
+      "label": "Am · D4",
+      "time_sec": 21.107,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 59,
+      "label": "Am · B3",
+      "time_sec": 21.234,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 60,
+      "label": "Am · C4",
+      "time_sec": 21.617,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 61,
+      "label": "Am · A3",
+      "time_sec": 21.745,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 62,
+      "label": "Am · B3",
+      "time_sec": 22.001,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 63,
+      "label": "B",
+      "time_sec": 22.384,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 2,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 3,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 4,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 64,
+      "label": "B · B2",
+      "time_sec": 22.767,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 65,
+      "label": "B · B3",
+      "time_sec": 23.023,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 66,
+      "label": "B · C4",
+      "time_sec": 23.406,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 67,
+      "label": "B · A3",
+      "time_sec": 23.534,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 68,
+      "label": "B · B3",
+      "time_sec": 23.917,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 69,
+      "label": "B · F#3",
+      "time_sec": 24.05,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 70,
+      "label": "B",
+      "time_sec": 24.451,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 2,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 3,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 4,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 71,
+      "label": "B · B3",
+      "time_sec": 24.694,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 72,
+      "label": "B · C4",
+      "time_sec": 24.938,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 73,
+      "label": "B · A3",
+      "time_sec": 25.072,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 74,
+      "label": "B · B3",
+      "time_sec": 25.344,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 75,
+      "label": "B · F#3",
+      "time_sec": 25.6,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 76,
+      "label": "B · B2",
+      "time_sec": 25.855,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 77,
+      "label": "B · A3",
+      "time_sec": 26.111,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 78,
+      "label": "Bm",
+      "time_sec": 26.494,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 3,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 4,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 2,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 79,
+      "label": "Bm · C4",
+      "time_sec": 26.749,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 80,
+      "label": "Bm · D4",
+      "time_sec": 27.005,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 81,
+      "label": "Bm · B3",
+      "time_sec": 27.133,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 82,
+      "label": "Am",
+      "time_sec": 27.516,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 0,
+          "finger": 0,
+          "midi": 45,
+          "pitch": "A2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 3,
+          "midi": 57,
+          "pitch": "A3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 83,
+      "label": "Am · B3",
+      "time_sec": 27.922,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 84,
+      "label": "Am · G3",
+      "time_sec": 28.306,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 85,
+      "label": "Em",
+      "time_sec": 28.561,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 86,
+      "label": "Em · F#3",
+      "time_sec": 28.816,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 87,
+      "label": "Em · E3",
+      "time_sec": 29.071,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 88,
+      "label": "Em · B3",
+      "time_sec": 29.35,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 89,
+      "label": "Em · C4",
+      "time_sec": 29.629,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 90,
+      "label": "Em · A3",
+      "time_sec": 29.885,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 91,
+      "label": "Em · B3",
+      "time_sec": 30.14,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 92,
+      "label": "Em · G3",
+      "time_sec": 30.273,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 93,
+      "label": "Em · E3",
+      "time_sec": 30.674,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 94,
+      "label": "Em · B3",
+      "time_sec": 30.813,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 95,
+      "label": "Em · C4",
+      "time_sec": 31.231,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 96,
+      "label": "Em · A3",
+      "time_sec": 31.486,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 97,
+      "label": "Em · B3",
+      "time_sec": 31.742,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 98,
+      "label": "Em · G3",
+      "time_sec": 31.87,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 99,
+      "label": "Em · E3",
+      "time_sec": 32.253,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 100,
+      "label": "Em",
+      "time_sec": 32.81,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 101,
+      "label": "Em · A3",
+      "time_sec": 33.066,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 102,
+      "label": "Em · B3",
+      "time_sec": 33.321,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 103,
+      "label": "Em · G3",
+      "time_sec": 33.588,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 104,
+      "label": "Em · A3",
+      "time_sec": 33.855,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 105,
+      "label": "Em · F#3",
+      "time_sec": 33.989,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 106,
+      "label": "Em · G3",
+      "time_sec": 34.389,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 107,
+      "label": "Em · A3",
+      "time_sec": 34.645,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 108,
+      "label": "Em · F#3",
+      "time_sec": 34.9,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 109,
+      "label": "Em · G3",
+      "time_sec": 35.167,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 110,
+      "label": "Em · E3",
+      "time_sec": 35.434,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 111,
+      "label": "Em · B3",
+      "time_sec": 35.712,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 112,
+      "label": "Em · C4",
+      "time_sec": 35.991,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 113,
+      "label": "Em · A3",
+      "time_sec": 36.246,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 114,
+      "label": "Em · B3",
+      "time_sec": 36.502,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 115,
+      "label": "Em · G3",
+      "time_sec": 36.769,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 116,
+      "label": "Em",
+      "time_sec": 37.036,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 117,
+      "label": "Em · C4",
+      "time_sec": 37.593,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 118,
+      "label": "Em · A3",
+      "time_sec": 37.849,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 119,
+      "label": "Em · B3",
+      "time_sec": 38.104,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 120,
+      "label": "Em · G3",
+      "time_sec": 38.359,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 121,
+      "label": "Em · E3",
+      "time_sec": 38.476,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 122,
+      "label": "Em · B3",
+      "time_sec": 38.894,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 123,
+      "label": "Em · C4",
+      "time_sec": 39.172,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 124,
+      "label": "Em · A3",
+      "time_sec": 39.427,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 125,
+      "label": "Em · B3",
+      "time_sec": 39.683,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 126,
+      "label": "Em · G3",
+      "time_sec": 39.939,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 127,
+      "label": "Em · A3",
+      "time_sec": 40.194,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 128,
+      "label": "Em · F#3",
+      "time_sec": 40.45,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 129,
+      "label": "Em · G3",
+      "time_sec": 40.705,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 130,
+      "label": "Em · E3",
+      "time_sec": 40.96,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 131,
+      "label": "Em",
+      "time_sec": 41.215,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 132,
+      "label": "Em · C3",
+      "time_sec": 41.482,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        }
+      ]
+    },
+    {
+      "step": 133,
+      "label": "Em · F#3",
+      "time_sec": 41.749,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 134,
+      "label": "Em · B3",
+      "time_sec": 42.062,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 135,
+      "label": "B",
+      "time_sec": 42.376,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 7,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 1,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 136,
+      "label": "B · F#3",
+      "time_sec": 43.212,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 137,
+      "label": "B · B3",
+      "time_sec": 43.334,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 138,
+      "label": "B · F#3",
+      "time_sec": 43.491,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 139,
+      "label": "B · B3",
+      "time_sec": 43.805,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 140,
+      "label": "B · C4",
+      "time_sec": 44.118,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 5,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 141,
+      "label": "B · B3",
+      "time_sec": 44.252,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 142,
+      "label": "B · F#3",
+      "time_sec": 44.931,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 143,
+      "label": "B · B3",
+      "time_sec": 45.064,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 144,
+      "label": "B · F#3",
+      "time_sec": 45.209,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 145,
+      "label": "B · B2",
+      "time_sec": 45.534,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 146,
+      "label": "Bm",
+      "time_sec": 45.79,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 3,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 4,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 2,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 147,
+      "label": "Bm · C4",
+      "time_sec": 46.301,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 148,
+      "label": "Bm · B3",
+      "time_sec": 46.428,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 149,
+      "label": "Am",
+      "time_sec": 46.811,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 0,
+          "finger": 0,
+          "midi": 45,
+          "pitch": "A2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 3,
+          "midi": 57,
+          "pitch": "A3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 150,
+      "label": "Am · A3",
+      "time_sec": 47.322,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 151,
+      "label": "Am · B3",
+      "time_sec": 47.462,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 152,
+      "label": "G",
+      "time_sec": 47.88,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 153,
+      "label": "G · F#3",
+      "time_sec": 48.159,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 154,
+      "label": "G · F#3",
+      "time_sec": 48.582,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 155,
+      "label": "B",
+      "time_sec": 49.017,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 7,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 1,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 156,
+      "label": "B · B3",
+      "time_sec": 49.551,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 157,
+      "label": "B",
+      "time_sec": 50.085,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 7,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 1,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 158,
+      "label": "B · B3",
+      "time_sec": 50.398,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 159,
+      "label": "B · C4",
+      "time_sec": 50.712,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 5,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 160,
+      "label": "B · B3",
+      "time_sec": 50.852,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 161,
+      "label": "B · F#3",
+      "time_sec": 51.409,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 162,
+      "label": "B · B3",
+      "time_sec": 51.688,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 163,
+      "label": "B · B2",
+      "time_sec": 51.827,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 164,
+      "label": "B · F#3",
+      "time_sec": 52.105,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 165,
+      "label": "Bm",
+      "time_sec": 52.384,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 3,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 4,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 2,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 166,
+      "label": "Bm · B3",
+      "time_sec": 52.895,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 167,
+      "label": "Bm · D4",
+      "time_sec": 53.162,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 168,
+      "label": "Am",
+      "time_sec": 53.429,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 0,
+          "finger": 0,
+          "midi": 45,
+          "pitch": "A2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 3,
+          "midi": 57,
+          "pitch": "A3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 169,
+      "label": "Am · C4",
+      "time_sec": 53.707,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 170,
+      "label": "Am · A3",
+      "time_sec": 53.846,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 171,
+      "label": "Am · B3",
+      "time_sec": 54.125,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 172,
+      "label": "Em",
+      "time_sec": 54.544,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 173,
+      "label": "Em · B3",
+      "time_sec": 54.799,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 174,
+      "label": "Em · E3",
+      "time_sec": 55.055,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 175,
+      "label": "Em · B3",
+      "time_sec": 55.334,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 176,
+      "label": "Em · C4",
+      "time_sec": 55.473,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 177,
+      "label": "Em · A3",
+      "time_sec": 55.891,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 178,
+      "label": "Em · B3",
+      "time_sec": 56.035,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 179,
+      "label": "Em · G3",
+      "time_sec": 56.436,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 180,
+      "label": "Em · B3",
+      "time_sec": 56.703,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 181,
+      "label": "Em · C4",
+      "time_sec": 57.12,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 182,
+      "label": "Em · A3",
+      "time_sec": 57.539,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 183,
+      "label": "Em · B3",
+      "time_sec": 57.69,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 184,
+      "label": "Em · G3",
+      "time_sec": 58.073,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 185,
+      "label": "Em · E3",
+      "time_sec": 58.329,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 186,
+      "label": "Em",
+      "time_sec": 58.863,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 187,
+      "label": "Em · G3",
+      "time_sec": 59.687,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 188,
+      "label": "Em · A3",
+      "time_sec": 59.954,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 189,
+      "label": "Em · F#3",
+      "time_sec": 60.093,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 190,
+      "label": "Em · B3",
+      "time_sec": 60.244,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 191,
+      "label": "Em · A3",
+      "time_sec": 60.778,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 192,
+      "label": "C",
+      "time_sec": 61.045,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 193,
+      "label": "C · B3",
+      "time_sec": 61.302,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 194,
+      "label": "C · G3",
+      "time_sec": 61.603,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 195,
+      "label": "C · C4",
+      "time_sec": 61.904,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 196,
+      "label": "C · D4",
+      "time_sec": 62.206,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 197,
+      "label": "C · B3",
+      "time_sec": 62.328,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 198,
+      "label": "C · G4",
+      "time_sec": 62.439,
+      "positions": [
+        {
+          "python_string": 5,
+          "guitar_string": 1,
+          "fret": 3,
+          "finger": 3,
+          "midi": 67,
+          "pitch": "G4"
+        }
+      ]
+    },
+    {
+      "step": 199,
+      "label": "C · C4",
+      "time_sec": 62.694,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 200,
+      "label": "C · G3",
+      "time_sec": 62.95,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 201,
+      "label": "C",
+      "time_sec": 63.205,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 202,
+      "label": "C · C4",
+      "time_sec": 63.483,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 203,
+      "label": "C · D4",
+      "time_sec": 63.762,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 204,
+      "label": "C · B3",
+      "time_sec": 64.029,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 205,
+      "label": "C · C4",
+      "time_sec": 64.296,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 206,
+      "label": "C · G3",
+      "time_sec": 64.424,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 207,
+      "label": "C · C4",
+      "time_sec": 65.085,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 208,
+      "label": "C · D4",
+      "time_sec": 65.364,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 209,
+      "label": "C · B3",
+      "time_sec": 65.62,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 210,
+      "label": "C · C4",
+      "time_sec": 65.875,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 211,
+      "label": "C · G3",
+      "time_sec": 66.003,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 212,
+      "label": "D",
+      "time_sec": 66.386,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
         {
           "python_string": 3,
           "guitar_string": 3,
@@ -701,18 +3977,40 @@
       ]
     },
     {
-      "step": 33,
-      "label": "A",
-      "time_sec": 18.576,
+      "step": 213,
+      "label": "D · F#3",
+      "time_sec": 66.653,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
-          "fret": 2,
+          "fret": 4,
           "finger": 1,
-          "midi": 52,
-          "pitch": "E3"
-        },
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 214,
+      "label": "D · G3",
+      "time_sec": 66.92,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 215,
+      "label": "D · A3",
+      "time_sec": 67.175,
+      "positions": [
         {
           "python_string": 3,
           "guitar_string": 3,
@@ -720,143 +4018,160 @@
           "finger": 2,
           "midi": 57,
           "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 216,
+      "label": "Em",
+      "time_sec": 67.431,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
         },
         {
           "python_string": 4,
           "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
         }
       ]
     },
     {
-      "step": 34,
-      "label": "A · E3",
-      "time_sec": 19.121,
+      "step": 217,
+      "label": "Em · F#3",
+      "time_sec": 67.709,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
         }
       ]
     },
     {
-      "step": 35,
-      "label": "A · A3",
-      "time_sec": 19.482,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
-        }
-      ]
-    },
-    {
-      "step": 36,
-      "label": "A · E3",
-      "time_sec": 19.864,
-      "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        }
-      ]
-    },
-    {
-      "step": 37,
-      "label": "A · A3",
-      "time_sec": 20.236,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
-        }
-      ]
-    },
-    {
-      "step": 38,
-      "label": "A · E4",
-      "time_sec": 20.584,
+      "step": 218,
+      "label": "Em · F#4",
+      "time_sec": 68.29,
       "positions": [
         {
           "python_string": 5,
           "guitar_string": 1,
-          "fret": 0,
-          "finger": 0,
-          "midi": 64,
-          "pitch": "E4"
-        }
-      ]
-    },
-    {
-      "step": 39,
-      "label": "A · A3",
-      "time_sec": 20.956,
-      "positions": [
-        {
-          "python_string": 3,
-          "guitar_string": 3,
           "fret": 2,
           "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
+          "midi": 66,
+          "pitch": "F#4"
         }
       ]
     },
     {
-      "step": 40,
-      "label": "A",
-      "time_sec": 21.502,
+      "step": 219,
+      "label": "Bm",
+      "time_sec": 68.545,
       "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
         {
           "python_string": 2,
           "guitar_string": 4,
-          "fret": 2,
-          "finger": 1,
-          "midi": 52,
-          "pitch": "E3"
+          "fret": 4,
+          "finger": 3,
+          "midi": 54,
+          "pitch": "F#3"
         },
         {
           "python_string": 3,
           "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
+          "fret": 4,
+          "finger": 4,
+          "midi": 59,
+          "pitch": "B3"
         },
         {
           "python_string": 4,
           "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
+          "fret": 3,
+          "finger": 2,
+          "midi": 62,
+          "pitch": "D4"
         }
       ]
     },
     {
-      "step": 41,
-      "label": "E",
-      "time_sec": 22.245,
+      "step": 220,
+      "label": "Bm · B3",
+      "time_sec": 68.8,
       "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 221,
+      "label": "Bm · F#3",
+      "time_sec": 69.184,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 222,
+      "label": "C",
+      "time_sec": 69.567,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        },
         {
           "python_string": 2,
           "guitar_string": 4,
@@ -868,10 +4183,79 @@
         {
           "python_string": 3,
           "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
           "fret": 1,
           "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 223,
+      "label": "C · D4",
+      "time_sec": 70.101,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 224,
+      "label": "C · B3",
+      "time_sec": 70.234,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 225,
+      "label": "G",
+      "time_sec": 70.635,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
         },
         {
           "python_string": 4,
@@ -884,10 +4268,102 @@
       ]
     },
     {
-      "step": 42,
-      "label": "E · E3",
-      "time_sec": 22.802,
+      "step": 226,
+      "label": "G · B2",
+      "time_sec": 71.169,
       "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        }
+      ]
+    },
+    {
+      "step": 227,
+      "label": "B",
+      "time_sec": 71.703,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 2,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 3,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 4,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 228,
+      "label": "B · B3",
+      "time_sec": 72.214,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 229,
+      "label": "B · F#3",
+      "time_sec": 72.493,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 230,
+      "label": "C",
+      "time_sec": 72.771,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        },
         {
           "python_string": 2,
           "guitar_string": 4,
@@ -895,67 +4371,243 @@
           "finger": 2,
           "midi": 52,
           "pitch": "E3"
-        }
-      ]
-    },
-    {
-      "step": 43,
-      "label": "E · G#3",
-      "time_sec": 23.162,
-      "positions": [
+        },
         {
           "python_string": 3,
           "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
           "fret": 1,
           "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
+          "midi": 60,
+          "pitch": "C4"
         }
       ]
     },
     {
-      "step": 44,
-      "label": "E · E4",
-      "time_sec": 23.545,
+      "step": 231,
+      "label": "C · G4",
+      "time_sec": 73.074,
       "positions": [
         {
           "python_string": 5,
           "guitar_string": 1,
-          "fret": 0,
-          "finger": 0,
-          "midi": 64,
-          "pitch": "E4"
+          "fret": 3,
+          "finger": 3,
+          "midi": 67,
+          "pitch": "G4"
         }
       ]
     },
     {
-      "step": 45,
-      "label": "E · G#3",
-      "time_sec": 23.905,
+      "step": 232,
+      "label": "C · D4",
+      "time_sec": 73.329,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 3,
+          "finger": 3,
+          "midi": 62,
+          "pitch": "D4"
+        }
+      ]
+    },
+    {
+      "step": 233,
+      "label": "C · B3",
+      "time_sec": 73.584,
       "positions": [
         {
           "python_string": 3,
           "guitar_string": 3,
-          "fret": 1,
+          "fret": 4,
           "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
+          "midi": 59,
+          "pitch": "B3"
         }
       ]
     },
     {
-      "step": 46,
-      "label": "A",
-      "time_sec": 24.451,
+      "step": 234,
+      "label": "C · C4",
+      "time_sec": 73.839,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 5,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 235,
+      "label": "C · G3",
+      "time_sec": 73.978,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
-          "fret": 2,
+          "fret": 5,
           "finger": 1,
-          "midi": 52,
-          "pitch": "E3"
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 236,
+      "label": "C · F#3",
+      "time_sec": 74.397,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 237,
+      "label": "G",
+      "time_sec": 74.861,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
         },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 238,
+      "label": "G · C4",
+      "time_sec": 75.106,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 239,
+      "label": "G · B3",
+      "time_sec": 75.471,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 240,
+      "label": "G",
+      "time_sec": 75.836,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 241,
+      "label": "G · G3",
+      "time_sec": 76.191,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 242,
+      "label": "G · A3",
+      "time_sec": 76.591,
+      "positions": [
         {
           "python_string": 3,
           "guitar_string": 3,
@@ -963,61 +4615,44 @@
           "finger": 2,
           "midi": 57,
           "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
         }
       ]
     },
     {
-      "step": 47,
-      "label": "E",
-      "time_sec": 25.194,
+      "step": 243,
+      "label": "G · F#3",
+      "time_sec": 76.858,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        },
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 244,
+      "label": "G · G3",
+      "time_sec": 77.102,
+      "positions": [
         {
           "python_string": 3,
           "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
           "fret": 0,
           "finger": 0,
-          "midi": 59,
-          "pitch": "B3"
+          "midi": 55,
+          "pitch": "G3"
         }
       ]
     },
     {
-      "step": 48,
-      "label": "A",
-      "time_sec": 25.937,
+      "step": 245,
+      "label": "G · A3",
+      "time_sec": 77.369,
       "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 1,
-          "midi": 52,
-          "pitch": "E3"
-        },
         {
           "python_string": 3,
           "guitar_string": 3,
@@ -1025,61 +4660,113 @@
           "finger": 2,
           "midi": 57,
           "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
         }
       ]
     },
     {
-      "step": 49,
-      "label": "E",
-      "time_sec": 26.68,
+      "step": 246,
+      "label": "G · B3",
+      "time_sec": 77.502,
       "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        },
         {
           "python_string": 3,
           "guitar_string": 3,
-          "fret": 1,
+          "fret": 4,
           "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 0,
-          "finger": 0,
           "midi": 59,
           "pitch": "B3"
         }
       ]
     },
     {
-      "step": 50,
-      "label": "A",
-      "time_sec": 27.4,
+      "step": 247,
+      "label": "G · F#3",
+      "time_sec": 77.636,
       "positions": [
         {
           "python_string": 2,
           "guitar_string": 4,
-          "fret": 2,
+          "fret": 4,
           "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 248,
+      "label": "Em",
+      "time_sec": 77.903,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 7,
+          "finger": 3,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 7,
+          "finger": 4,
           "midi": 52,
           "pitch": "E3"
         },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 5,
+          "finger": 2,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 249,
+      "label": "Em · F#3",
+      "time_sec": 78.437,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 250,
+      "label": "Em · G3",
+      "time_sec": 78.681,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 251,
+      "label": "Em · A3",
+      "time_sec": 78.948,
+      "positions": [
         {
           "python_string": 3,
           "guitar_string": 3,
@@ -1087,144 +4774,181 @@
           "finger": 2,
           "midi": 57,
           "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 252,
+      "label": "Em · B3",
+      "time_sec": 79.25,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 253,
+      "label": "Em · G3",
+      "time_sec": 79.482,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 254,
+      "label": "Em",
+      "time_sec": 79.946,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
         },
         {
           "python_string": 4,
           "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 255,
+      "label": "Em · G3",
+      "time_sec": 80.387,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 256,
+      "label": "Em · E3",
+      "time_sec": 80.509,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
           "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 257,
+      "label": "G",
+      "time_sec": 80.875,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 258,
+      "label": "G · C3",
+      "time_sec": 81.13,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
           "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
+          "midi": 48,
+          "pitch": "C3"
         }
       ]
     },
     {
-      "step": 51,
-      "label": "E",
-      "time_sec": 28.119,
+      "step": 259,
+      "label": "G · B2",
+      "time_sec": 81.386,
       "positions": [
         {
-          "python_string": 2,
-          "guitar_string": 4,
+          "python_string": 1,
+          "guitar_string": 5,
           "fret": 2,
           "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        },
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 0,
-          "finger": 0,
-          "midi": 59,
-          "pitch": "B3"
+          "midi": 47,
+          "pitch": "B2"
         }
       ]
     },
     {
-      "step": 52,
-      "label": "A",
-      "time_sec": 28.862,
-      "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 1,
-          "midi": 52,
-          "pitch": "E3"
-        },
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 2,
-          "finger": 2,
-          "midi": 57,
-          "pitch": "A3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 2,
-          "finger": 3,
-          "midi": 61,
-          "pitch": "C#4"
-        }
-      ]
-    },
-    {
-      "step": 53,
-      "label": "E",
-      "time_sec": 29.675,
-      "positions": [
-        {
-          "python_string": 2,
-          "guitar_string": 4,
-          "fret": 2,
-          "finger": 2,
-          "midi": 52,
-          "pitch": "E3"
-        },
-        {
-          "python_string": 3,
-          "guitar_string": 3,
-          "fret": 1,
-          "finger": 1,
-          "midi": 56,
-          "pitch": "G#3"
-        },
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 0,
-          "finger": 0,
-          "midi": 59,
-          "pitch": "B3"
-        }
-      ]
-    },
-    {
-      "step": 54,
-      "label": "E · B3",
-      "time_sec": 30.047,
-      "positions": [
-        {
-          "python_string": 4,
-          "guitar_string": 2,
-          "fret": 0,
-          "finger": 0,
-          "midi": 59,
-          "pitch": "B3"
-        }
-      ]
-    },
-    {
-      "step": 55,
-      "label": "E · E4",
-      "time_sec": 30.395,
-      "positions": [
-        {
-          "python_string": 5,
-          "guitar_string": 1,
-          "fret": 0,
-          "finger": 0,
-          "midi": 64,
-          "pitch": "E4"
-        }
-      ]
-    },
-    {
-      "step": 56,
-      "label": "E · A2",
-      "time_sec": 30.743,
+      "step": 260,
+      "label": "Am",
+      "time_sec": 81.874,
       "positions": [
         {
           "python_string": 1,
@@ -1233,21 +4957,516 @@
           "finger": 0,
           "midi": 45,
           "pitch": "A2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 3,
+          "midi": 57,
+          "pitch": "A3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
         }
       ]
     },
     {
-      "step": 57,
-      "label": "E · A2",
-      "time_sec": 32.831,
+      "step": 261,
+      "label": "Am · C4",
+      "time_sec": 82.233,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 262,
+      "label": "Am · A3",
+      "time_sec": 82.361,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 263,
+      "label": "Em",
+      "time_sec": 82.872,
       "positions": [
         {
           "python_string": 1,
           "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
           "fret": 0,
           "finger": 0,
-          "midi": 45,
-          "pitch": "A2"
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 264,
+      "label": "Em · G3",
+      "time_sec": 83.15,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 265,
+      "label": "Em · A3",
+      "time_sec": 83.301,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 266,
+      "label": "Em · F#3",
+      "time_sec": 83.557,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 267,
+      "label": "Em",
+      "time_sec": 83.94,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 7,
+          "finger": 3,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 7,
+          "finger": 4,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 5,
+          "finger": 2,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 268,
+      "label": "Em · F#3",
+      "time_sec": 84.451,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 269,
+      "label": "Em · B3",
+      "time_sec": 84.596,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 270,
+      "label": "Em · G3",
+      "time_sec": 84.741,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 271,
+      "label": "Em · E3",
+      "time_sec": 85.031,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 272,
+      "label": "Em · F#3",
+      "time_sec": 85.171,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 273,
+      "label": "Em · G3",
+      "time_sec": 85.467,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 274,
+      "label": "Em · A3",
+      "time_sec": 85.711,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 275,
+      "label": "Em · F#3",
+      "time_sec": 85.936,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 276,
+      "label": "Em · G3",
+      "time_sec": 86.215,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    },
+    {
+      "step": 277,
+      "label": "Em · E3",
+      "time_sec": 86.634,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        }
+      ]
+    },
+    {
+      "step": 278,
+      "label": "Em · F#3",
+      "time_sec": 86.761,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 1,
+          "midi": 54,
+          "pitch": "F#3"
+        }
+      ]
+    },
+    {
+      "step": 279,
+      "label": "C",
+      "time_sec": 87.144,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 280,
+      "label": "C · D3",
+      "time_sec": 87.679,
+      "positions": [
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 0,
+          "finger": 0,
+          "midi": 50,
+          "pitch": "D3"
+        }
+      ]
+    },
+    {
+      "step": 281,
+      "label": "C · B3",
+      "time_sec": 87.824,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 0,
+          "finger": 0,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 282,
+      "label": "C · C3",
+      "time_sec": 87.969,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        }
+      ]
+    },
+    {
+      "step": 283,
+      "label": "B",
+      "time_sec": 88.259,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 1,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 4,
+          "finger": 2,
+          "midi": 54,
+          "pitch": "F#3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 3,
+          "midi": 59,
+          "pitch": "B3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 4,
+          "midi": 63,
+          "pitch": "D#4"
+        }
+      ]
+    },
+    {
+      "step": 284,
+      "label": "B · B3",
+      "time_sec": 88.84,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 4,
+          "finger": 1,
+          "midi": 59,
+          "pitch": "B3"
+        }
+      ]
+    },
+    {
+      "step": 285,
+      "label": "B · C4",
+      "time_sec": 88.979,
+      "positions": [
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 5,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 286,
+      "label": "B · D#4",
+      "time_sec": 89.119,
+      "positions": [
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 4,
+          "finger": 1,
+          "midi": 63,
+          "pitch": "D#4"
         }
       ]
     }
