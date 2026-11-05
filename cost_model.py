@@ -1,4 +1,5 @@
 from fretboard import FretPosition
+from fingering import assign_fingers
 
 
 def get_anchor_fret(voicing: tuple[FretPosition, ...]) -> int:
@@ -26,14 +27,11 @@ def transition_cost(
     anchor_A = get_anchor_fret(voicing_A)
     anchor_B = get_anchor_fret(voicing_B)
 
-    # Si l'un des accords est entièrement à vide (anchor == 0), le déplacement de la main
-    # est faible tant que l'autre accord reste en bas du manche (cases 1..3)
     if anchor_A == 0 or anchor_B == 0:
         max_anchor = max(anchor_A, anchor_B)
         cost += max(0.0, max_anchor - 2) * 1.2
     else:
         jump = abs(anchor_A - anchor_B)
-        # Pénalité progressive sur les grands démanchés
         cost += jump * 1.5
 
     # --- 2. Distance moyenne des doigts ---
@@ -47,6 +45,15 @@ def transition_cost(
     # --- 3. La conservation des doigts (Le pivot) ---
     nb_commun = len(set(voicing_A) & set(voicing_B))
     cost -= nb_commun * 1.0
+
+    # --- 4. Continuité anatomique doigt par doigt (1..4) ---
+    fingers_A = assign_fingers(voicing_A)
+    fingers_B = assign_fingers(voicing_B)
+
+    # Bonus supplémentaire si le MÊME doigt reste posé sur la même corde/case
+    for pos, f_a in fingers_A.items():
+        if f_a > 0 and fingers_B.get(pos) == f_a:
+            cost -= 0.25
 
     return cost
 

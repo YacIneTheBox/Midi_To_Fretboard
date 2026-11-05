@@ -2,12 +2,15 @@ import itertools
 import os
 import tempfile
 import unittest
-from fretboard import Fretboard, FretPosition
-from constraints import is_playable, generate_valid_voicings
+import xml.etree.ElementTree as ET
+from fretboard import Fretboard, FretPosition, TUNING_PRESETS
+from constraints import is_playable, generate_valid_voicings, simplify_chord_pitches
 from cost_model import transition_cost, static_voicing_cost
+from fingering import assign_fingers
 from solver import solve, solve_with_details
 from midi_parser import create_sample_midi, parse_midi_file
 from tab_exporter import format_ascii_tab, export_to_json
+from musicxml_exporter import export_to_musicxml
 
 
 class TestConstraints(unittest.TestCase):
@@ -41,7 +44,6 @@ class TestConstraints(unittest.TestCase):
         self.assertFalse(is_playable(impossible_barre))
 
     def test_barre_blocking_higher_open_string_rejected(self):
-        # 5 notes frettées avec un barré commençant corde 0 case 1, mais corde 5 à vide (0)
         blocked_open = (
             FretPosition(0, 1),
             FretPosition(1, 3),
@@ -51,6 +53,51 @@ class TestConstraints(unittest.TestCase):
             FretPosition(5, 0),
         )
         self.assertFalse(is_playable(blocked_open))
+
+    def test_difficulty_easy_limits_notes_per_chord(self):
+        fb = Fretboard()
+        voicings = generate_valid_voicings([48, 52, 55, 60, 64], fb, difficulty="easy")
+        self.assertTrue(len(voicings) > 0)
+        for v in voicings:
+            self.assertLessEqual(len(v), 2)
+
+
+class TestFingeringAndTunings(unittest.TestCase):
+    def test_open_c_major_fingering(self):
+        c_open = (
+            FretPosition(1, 3),
+            FretPosition(2, 2),
+            FretPosition(3, 0),
+            FretPosition(4, 1),
+            FretPosition(5, 0),
+        )
+        f_map = assign_fingers(c_open)
+        self.assertEqual(f_map[FretPosition(4, 1)], 1)  # Index
+        self.assertEqual(f_map[FretPosition(2, 2)], 2)  # Majeur
+        self.assertEqual(f_map[FretPosition(1, 3)], 3)  # Annulaire
+        self.assertEqual(f_map[FretPosition(3, 0)], 0)  # Vide
+
+    def test_f_barre_fingering(self):
+        f_barre = (
+            FretPosition(0, 1),
+            FretPosition(1, 3),
+            FretPosition(2, 3),
+            FretPosition(3, 2),
+            FretPosition(4, 1),
+            FretPosition(5, 1),
+        )
+        f_map = assign_fingers(f_barre)
+        self.assertEqual(f_map[FretPosition(0, 1)], 1)
+        self.assertEqual(f_map[FretPosition(4, 1)], 1)
+        self.assertEqual(f_map[FretPosition(5, 1)], 1)
+        self.assertEqual(f_map[FretPosition(3, 2)], 2)
+
+    def test_drop_d_and_capo(self):
+        fb_drop_d = Fretboard(tuning="drop_d")
+        self.assertIn(FretPosition(0, 0), fb_drop_d.get_positions(38))
+
+        fb_capo2 = Fretboard(tuning="standard", capo=2)
+        self.assertIn(FretPosition(0, 0), fb_capo2.get_positions(42))
 
 
 class TestViterbiSolver(unittest.TestCase):
@@ -86,10 +133,10 @@ class TestViterbiSolver(unittest.TestCase):
 
     def test_viterbi_matches_brute_force_global_optimum(self):
         chords_midi = [
-            [48, 52, 55],  # C
-            [45, 52, 57],  # Am
-            [50, 53, 57],  # Dm
-            [43, 47, 55],  # G
+            [48, 52, 55],
+            [45, 52, 57],
+            [50, 53, 57],
+            [43, 47, 55],
         ]
 
         song_candidates = [
@@ -112,7 +159,7 @@ class TestViterbiSolver(unittest.TestCase):
 
 
 class TestPhase4MidiAndExporter(unittest.TestCase):
-    def test_midi_roundtrip_and_export(self):
+    def test_midi_roundtrip_and_exports_json_and_musicxml(self):
         chords = [
             [48, 52, 55, 60, 64],
             [45, 52, 57, 60, 64],
@@ -120,16 +167,17 @@ class TestPhase4MidiAndExporter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             mid_file = os.path.join(tmpdir, "test.mid")
             json_file = os.path.join(tmpdir, "out.json")
+            xml_file = os.path.join(tmpdir, "out.musicxml")
 
             create_sample_midi(mid_file, chords)
-            slices = parse_midi_file(mid_file)
+            slices = parse_midi_file(mid_file, difficulty="hard")
 
             self.assertEqual(len(slices), 2)
             self.assertEqual(slices[0].pitches, chords[0])
             self.assertEqual(slices[1].pitches, chords[1])
 
             fb = Fretboard()
-            candidates = [generate_valid_voicings(s.pitches, fb) for s in slices]
+            candidates = [generate_valid_voicings(s.pitches, fb, difficulty="hard") for s in slices]
             solved = solve(candidates)
 
             tab = format_ascii_tab(solved, labels=["C", "Am"])
@@ -138,7 +186,13 @@ class TestPhase4MidiAndExporter(unittest.TestCase):
 
             payload = export_to_json(solved, json_file, labels=["C", "Am"])
             self.assertEqual(payload["num_steps"], 2)
-            self.assertTrue(os.path.exists(json_file))
+            self.assertIn("finger", payload["sequence"][0]["positions"][0])
+
+            xml_str = export_to_musicxml(solved, xml_file)
+            root = ET.fromstring(xml_str)
+            self.assertEqual(root.tag, "score-partwise")
+            self.assertTrue(len(root.findall(".//fret")) > 0)
+            self.assertTrue(len(root.findall(".//fingering")) > 0)
 
 
 if __name__ == "__main__":

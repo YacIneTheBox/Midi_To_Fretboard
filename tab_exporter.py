@@ -1,6 +1,7 @@
 import json
 from fretboard import FretPosition, STANDARD_TUNING
 from converteur import midi_to_note
+from fingering import assign_fingers
 
 Voicing = tuple[FretPosition, ...]
 
@@ -17,7 +18,7 @@ def format_ascii_tab(
     if not voicings:
         return "(Tablature vide)"
 
-    string_names = ["e", "B", "G", "D", "A", "E"]  # De la corde 5 (1ère, aiguë) à 0 (6ème, grave)
+    string_names = ["e", "B", "G", "D", "A", "E"]
     blocks: list[str] = []
 
     for start_idx in range(0, len(voicings), chords_per_row):
@@ -59,17 +60,19 @@ def voicing_to_dict(
 ) -> dict:
     """
     Convertit un Voicing Python en dictionnaire structuré prêt pour l'export JSON
-    et le visualiseur web (`guitarFretVisu/index.html`).
+    et le visualiseur web (`guitarFretVisu/index.html`), incluant les doigtés (1..4).
     """
+    finger_map = assign_fingers(voicing)
     notes_data = []
     for pos in sorted(voicing, key=lambda p: p.string):
         midi_pitch = tuning[pos.string] + pos.fret
         pitch_name = midi_to_note(midi_pitch)
         notes_data.append(
             {
-                "python_string": pos.string,      # 0 = E2 (6th), 5 = E4 (1st)
-                "guitar_string": 6 - pos.string,  # 6 = 6th string (E2), 1 = 1st string (E4)
+                "python_string": pos.string,
+                "guitar_string": 6 - pos.string,
                 "fret": pos.fret,
+                "finger": finger_map.get(pos, 0),
                 "midi": midi_pitch,
                 "pitch": pitch_name,
             }
@@ -89,20 +92,35 @@ def export_to_json(
     labels: list[str] | None = None,
     times_sec: list[float] | None = None,
     total_cost: float | None = None,
+    tuning: tuple[int, ...] = STANDARD_TUNING,
+    capo: int = 0,
+    difficulty: str = "hard",
 ) -> dict:
     """
     Exporte la séquence de voicings résolue dans un fichier JSON compatible
     avec le visualiseur web.
     """
+    effective_tuning = tuple(p + capo for p in tuning)
     steps = []
     for idx, voicing in enumerate(voicings):
         lbl = labels[idx] if labels and idx < len(labels) else f"Accord {idx + 1}"
         t_sec = times_sec[idx] if times_sec and idx < len(times_sec) else float(idx)
-        steps.append(voicing_to_dict(voicing, step_index=idx, label=lbl, time_sec=t_sec))
+        steps.append(
+            voicing_to_dict(
+                voicing,
+                step_index=idx,
+                label=lbl,
+                time_sec=t_sec,
+                tuning=effective_tuning,
+            )
+        )
 
     payload = {
         "project": "Biomechanical Fretboard Arranger",
         "num_steps": len(steps),
+        "difficulty": difficulty,
+        "capo": capo,
+        "tuning": list(tuning),
         "total_biomechanical_cost": round(total_cost, 3) if total_cost is not None else None,
         "sequence": steps,
     }

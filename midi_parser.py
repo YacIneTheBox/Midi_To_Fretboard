@@ -1,5 +1,6 @@
 import struct
 from dataclasses import dataclass
+from constraints import DIFFICULTY_PROFILES, simplify_chord_pitches
 
 
 @dataclass(frozen=True)
@@ -58,13 +59,22 @@ def _ticks_to_seconds(
 
 def parse_midi_file(
     filepath: str,
-    time_window_sec: float = 0.035,
+    time_window_sec: float | None = None,
     ignore_drums: bool = True,
+    difficulty: str = "hard",
 ) -> list[TimeSlice]:
     """
     Lit un fichier MIDI standard (.mid/.midi, Format 0 ou Format 1 multi-pistes)
     et regroupe les notes jouées simultanément sous forme de liste de TimeSlice.
+
+    Si `difficulty` est 'easy' ou 'medium', réduit automatiquement la densité
+    de notes par seconde (via `min_step_interval_sec`) et conserve la mélodie
+    (Skyline) + la basse pour éviter les passages injouables trop rapides.
     """
+    profile = DIFFICULTY_PROFILES.get(difficulty, DIFFICULTY_PROFILES["hard"])
+    window = time_window_sec if time_window_sec is not None else profile["min_step_interval_sec"]
+    max_notes = profile["max_notes_per_chord"]
+
     with open(filepath, "rb") as f:
         data = f.read()
 
@@ -77,7 +87,6 @@ def parse_midi_file(
 
     ticks_per_beat = division if not (division & 0x8000) else 480
 
-    # Collecte en 2 passes : (tick, tempo_us) et (tick, pitch)
     tempo_changes: list[tuple[int, int]] = [(0, 500_000)]
     raw_note_events: list[tuple[int, int]] = []
 
@@ -105,7 +114,7 @@ def parse_midi_file(
 
             peek_byte = track_data[t_offset]
 
-            if peek_byte == 0xFF:  # Meta Event (ne modifie pas le running_status des canaux)
+            if peek_byte == 0xFF:  # Meta Event
                 t_offset += 1
                 if t_offset >= len(track_data):
                     break
@@ -114,7 +123,7 @@ def parse_midi_file(
                 meta_len, t_offset = _read_varlen(track_data, t_offset)
                 meta_bytes = track_data[t_offset : t_offset + meta_len]
                 t_offset += meta_len
-                if meta_type == 0x51 and len(meta_bytes) == 3:  # Set Tempo
+                if meta_type == 0x51 and len(meta_bytes) == 3:
                     tempo_us = (
                         (meta_bytes[0] << 16) | (meta_bytes[1] << 8) | meta_bytes[2]
                     )
@@ -143,7 +152,6 @@ def parse_midi_file(
                 pitch = track_data[t_offset]
                 velocity = track_data[t_offset + 1]
                 t_offset += 2
-                # Ignorer le canal 10 (index 9 = Percussions MIDI) si ignore_drums=True
                 if velocity > 0 and not (ignore_drums and channel == 9):
                     raw_note_events.append((current_tick, pitch))
             elif msg_type in (0x80, 0xA0, 0xB0, 0xE0):
@@ -158,26 +166,24 @@ def parse_midi_file(
 
     tempo_changes.sort(key=lambda x: x[0])
 
-    # Convertir les ticks en secondes et trier chronologiquement
     note_on_events: list[tuple[float, int]] = [
         (_ticks_to_seconds(tick, tempo_changes, ticks_per_beat), pitch)
         for tick, pitch in raw_note_events
     ]
     note_on_events.sort(key=lambda x: (x[0], x[1]))
 
-    # Regrouper les notes simultanées dans des tranches temporelles (TimeSlices)
     slices: list[TimeSlice] = []
     current_group_start = note_on_events[0][0]
     current_pitches: list[int] = [note_on_events[0][1]]
 
     for time_sec, pitch in note_on_events[1:]:
-        if time_sec - current_group_start <= time_window_sec:
+        if time_sec - current_group_start <= window:
             current_pitches.append(pitch)
         else:
             slices.append(
                 TimeSlice(
                     time_sec=round(current_group_start, 3),
-                    pitches=sorted(set(current_pitches)),
+                    pitches=simplify_chord_pitches(current_pitches, max_notes),
                 )
             )
             current_group_start = time_sec
@@ -186,7 +192,7 @@ def parse_midi_file(
     slices.append(
         TimeSlice(
             time_sec=round(current_group_start, 3),
-            pitches=sorted(set(current_pitches)),
+            pitches=simplify_chord_pitches(current_pitches, max_notes),
         )
     )
 
@@ -198,10 +204,7 @@ def create_sample_midi(
     chords_pitches: list[list[int]],
     ticks_per_beat: int = 480,
 ) -> None:
-    """
-    Génère un fichier MIDI standard (.mid) à partir d'une séquence d'accords
-    (1 accord par noire / beat) pour tester le pipeline complet de bout en bout.
-    """
+    """Génère un fichier MIDI standard (.mid) à partir d'une séquence d'accords."""
     track_events = bytearray()
 
     for chord in chords_pitches:

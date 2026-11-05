@@ -1,60 +1,63 @@
+import argparse
 import os
-from fretboard import Fretboard, FretPosition
-from constraints import generate_valid_voicings
+import sys
+from fretboard import Fretboard, FretPosition, TUNING_PRESETS
+from constraints import generate_valid_voicings, DIFFICULTY_PROFILES
 from cost_model import transition_cost, get_anchor_fret
+from fingering import assign_fingers
 from solver import solve_with_details
 from midi_parser import create_sample_midi, parse_midi_file
 from tab_exporter import format_ascii_tab, export_to_json
+from musicxml_exporter import export_to_musicxml
+from converteur import midi_to_note
 
 
 if __name__ == "__main__":
-    fb = Fretboard()
-
-    print("🎸 Test 1 : Accord de La mineur (A3, C4, E4)")
-    am_pitches = [57, 60, 64]
-    am_voicings = generate_valid_voicings(am_pitches, fb)
-
-    print(f"-> {len(am_voicings)} positions jouables trouvées :")
-    for v in am_voicings:
-        print("  ", v)
-
-    print("\n" + "=" * 78 + "\n")
-
-    print("🎸 Test 2 : Comparaison de coûts de transition (C -> Am)")
-    c_major = (
-        FretPosition(1, 3),
-        FretPosition(2, 2),
-        FretPosition(3, 0),
-        FretPosition(4, 1),
-        FretPosition(5, 0),
+    parser = argparse.ArgumentParser(
+        description="Biomechanical Fretboard Arranger — Convertisseur MIDI vers Tablature Guitare"
     )
-    am_open = (
-        FretPosition(1, 0),
-        FretPosition(2, 2),
-        FretPosition(3, 2),
-        FretPosition(4, 1),
-        FretPosition(5, 0),
+    parser.add_argument(
+        "midi_file",
+        nargs="?",
+        default=None,
+        help="Chemin du fichier MIDI (.mid/.midi) à arranger",
     )
-    am_barre = (
-        FretPosition(0, 5),
-        FretPosition(1, 7),
-        FretPosition(2, 7),
-        FretPosition(3, 5),
-        FretPosition(4, 5),
-        FretPosition(5, 5),
+    parser.add_argument(
+        "--difficulty",
+        "-d",
+        choices=list(DIFFICULTY_PROFILES.keys()),
+        default="medium",
+        help="Niveau de difficulté : easy (Débutant), medium (Intermédiaire), hard (Expert)",
+    )
+    parser.add_argument(
+        "--tuning",
+        "-t",
+        choices=list(TUNING_PRESETS.keys()),
+        default="standard",
+        help="Accordage de la guitare (standard, drop_d, dadgad, open_g, half_step_down)",
+    )
+    parser.add_argument(
+        "--capo",
+        "-c",
+        type=int,
+        default=0,
+        help="Case du capodastre (0 = sans capodastre)",
     )
 
-    print("C -> Am (Ouvert)  : Coût =", transition_cost(c_major, am_open))
-    print("C -> Am (Barré 5) : Coût =", transition_cost(c_major, am_barre))
+    args = parser.parse_args()
 
-    print("\n" + "=" * 78 + "\n")
+    fb = Fretboard(tuning=args.tuning, capo=args.capo)
+    profile = DIFFICULTY_PROFILES[args.difficulty]
 
-    print("🎸 Test 3 : Pipeline Complet (Fichier MIDI -> Viterbi -> Tablature ASCII & JSON)")
+    print(
+        f"🎸 Configuration : Accordage={args.tuning.upper()} | Capodastre={args.capo} | "
+        f"Difficulté={profile['label']} (max {profile['max_notes_per_chord']} notes/accord, "
+        f"fenêtre {profile['min_step_interval_sec']}s)"
+    )
+    print("=" * 82)
 
-    # Gestion dynamique du fichier MIDI (argument CLI ou fichier par défaut)
-    import sys
-    if len(sys.argv) > 1:
-        midi_path = sys.argv[1]
+    if args.midi_file:
+        midi_path = args.midi_file
     elif os.path.exists("testmar.mid"):
         midi_path = "testmar.mid"
     elif os.path.exists("testmar.midi"):
@@ -74,27 +77,25 @@ if __name__ == "__main__":
         print(f"❌ Erreur : Fichier MIDI introuvable à l'emplacement '{midi_path}'")
         sys.exit(1)
 
-    slices = parse_midi_file(midi_path)
-    print(f"📥 Fichier MIDI '{midi_path}' lu avec succès : {len(slices)} tranches temporelles extraites.")
+    slices = parse_midi_file(midi_path, difficulty=args.difficulty)
+    print(f"📥 Fichier MIDI '{midi_path}' lu : {len(slices)} tranches temporelles retenues.")
 
     if not slices:
         print("⚠️ Aucune note trouvée dans le fichier MIDI.")
         sys.exit(0)
 
-    # 2. Génération des candidats pour chaque tranche temporelle
     song_candidates = []
     chord_labels = []
     valid_times_sec = []
 
-    from converteur import midi_to_note
-
     for s in slices:
-        candidates = generate_valid_voicings(s.pitches, fb)
+        candidates = generate_valid_voicings(
+            s.pitches, fb, difficulty=args.difficulty
+        )
         lbl = "+".join(midi_to_note(p) for p in s.pitches)
         if not candidates:
             print(f"⚠️  t={s.time_sec:>5.2f}s : Aucun voicing jouable pour ({lbl}) -> ignoré")
             continue
-        print(f"  t={s.time_sec:>5.2f}s ({lbl:<14}) : {len(candidates)} voicings candidats valides")
         song_candidates.append(candidates)
         chord_labels.append(lbl)
         valid_times_sec.append(s.time_sec)
@@ -103,18 +104,21 @@ if __name__ == "__main__":
         print("❌ Aucun accord jouable n'a pu être extrait.")
         sys.exit(1)
 
-    # 3. Résolution optimale via Viterbi
     result = solve_with_details(song_candidates)
 
-    print(f"\n✅ Chemin optimal trouvé ({len(result.path)} tranches résolues, Coût biomécanique cumulé = {result.total_cost:.2f}) :\n")
+    print(
+        f"\n✅ Chemin optimal trouvé ({len(result.path)} accords, Coût biomécanique = {result.total_cost:.2f}) :\n"
+    )
     for lbl, voicing in zip(chord_labels, result.path):
-        print(f"  {lbl:<15} (ancre case {get_anchor_fret(voicing):>2}) : {voicing}")
+        f_map = assign_fingers(voicing)
+        details = ", ".join(
+            f"(corde {6 - p.string}, case {p.fret}, doigt {f_map[p]})" for p in voicing
+        )
+        print(f"  {lbl:<16} [ancre case {get_anchor_fret(voicing):>2}] : {details}")
 
-    # 4. Affichage de la Tablature ASCII
     print("\n📄 Tablature ASCII générée :\n")
     print(format_ascii_tab(result.path, chord_labels))
 
-    # 5. Export JSON pour le visualiseur Web
     json_path = "solved_progression.json"
     export_to_json(
         result.path,
@@ -122,5 +126,17 @@ if __name__ == "__main__":
         labels=chord_labels,
         times_sec=valid_times_sec,
         total_cost=result.total_cost,
+        tuning=fb.base_tuning,
+        capo=fb.capo,
+        difficulty=args.difficulty,
     )
-    print(f"\n💾 Séquence exportée vers '{json_path}' (importable dans guitarFretVisu/index.html).")
+
+    xml_path = "solved_progression.musicxml"
+    export_to_musicxml(
+        result.path,
+        xml_path,
+        title=f"Arrangement ({os.path.basename(midi_path)})",
+        tuning=fb.base_tuning,
+        capo=fb.capo,
+    )
+    print(f"\n💾 Exporté vers '{json_path}' (Web) et '{xml_path}' (MuseScore / Guitar Pro).")
