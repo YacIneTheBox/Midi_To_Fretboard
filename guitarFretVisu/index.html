@@ -3,223 +3,448 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Biomechanical Fretboard Arranger — Guitar Visualizer & Synth</title>
+  <title>Biomechanical Fretboard Arranger — Studio Workstation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #121418;
-      --panel: #1e2229;
-      --board: #2c1e16;
-      --nut: #e6dcc8;
-      --fret-wire: #8c929e;
-      --text: #f0f4f8;
-      --muted: #8b949e;
-      --highlight: #ff5722;
-      --accent: #10b981;
+      --canvas-obsidian: #0d0f12;
+      --surface-slate: #15181e;
+      --surface-elevated: #1d222a;
+      --surface-hover: #262c36;
+      --border-hairline: #2a313d;
+      --wood-ebony: #1c1512;
+      --wood-grain: #251c17;
+      --nut-bone: #e6dec8;
+      --fret-nickel: #736d65;
+      --text-primary: #f3f5f8;
+      --text-secondary: #949eae;
+      --text-muted: #5e6776;
+      --amber-phosphor: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.25);
+      --melody-cyan: #38bdf8;
+      --emerald-ok: #10b981;
+      --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, sans-serif;
     }
 
     body {
-      background-color: var(--bg);
-      color: var(--text);
-      padding: 24px;
+      background-color: var(--canvas-obsidian);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    h1 {
-      font-size: 1.5rem;
-      margin-bottom: 6px;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin-bottom: 20px;
-      text-align: center;
-    }
-
-    /* Controls Panel */
-    .controls {
-      background: var(--panel);
-      padding: 16px 20px;
-      border-radius: 10px;
-      width: 100%;
-      max-width: 1280px;
-      margin-bottom: 16px;
+    /* Full-window Drag & Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 15, 18, 0.88);
+      backdrop-filter: blur(6px);
+      z-index: 999;
       display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .drop-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drop-box {
+      border: 2px dashed var(--amber-phosphor);
+      background: var(--surface-slate);
+      padding: 48px 64px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    }
+
+    .drop-box h2 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      color: var(--amber-phosphor);
+    }
+
+    .drop-box p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    /* Top Studio Header & Dropzone Bar */
+    .studio-header {
+      background: var(--surface-slate);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 14px 28px;
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      border: 1px solid #2f3542;
-    }
-
-    .note-buttons {
-      display: flex;
+      gap: 20px;
       flex-wrap: wrap;
-      gap: 8px;
     }
 
-    .note-btn {
-      background: #2b303c;
-      color: var(--text);
-      border: 2px solid #3d4454;
-      border-radius: 6px;
-      padding: 8px 14px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      min-width: 48px;
-    }
-
-    .note-btn:hover {
-      border-color: #6c7589;
-    }
-
-    .note-btn.active {
-      background: var(--highlight);
-      border-color: #ff8a65;
-      color: #fff;
-      box-shadow: 0 0 10px rgba(255, 87, 34, 0.5);
-    }
-
-    .options {
+    .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--amber-phosphor), #d97706);
+      color: #000;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+    }
+
+    .brand-title h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title span {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    /* Interactive MIDI Dropzone Pill */
+    .midi-dropzone {
+      flex: 1;
+      max-width: 520px;
+      min-width: 280px;
+      border: 1.5px dashed #3b4454;
+      background: var(--canvas-obsidian);
+      border-radius: 10px;
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .midi-dropzone:hover, .midi-dropzone.dragover {
+      border-color: var(--amber-phosphor);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .dropzone-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .dropzone-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .dropzone-text {
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dropzone-text small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .preset-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .options label {
-      font-size: 0.85rem;
-      color: var(--muted);
-      display: flex;
+    /* Studio Buttons */
+    .btn {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      padding: 8px 13px;
+      border-radius: 7px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
     }
 
-    .action-btn {
-      background: #374151;
-      color: var(--text);
-      border: 1px solid #4b5563;
-      padding: 8px 13px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
-      transition: all 0.15s ease;
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: #434d5e;
     }
 
-    .action-btn:hover:not(:disabled) {
-      background: #4b5563;
-    }
-
-    .action-btn:disabled {
-      opacity: 0.45;
+    .btn:disabled {
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
-    .action-btn.primary {
-      background: var(--highlight);
-      border-color: #ff8a65;
-      color: #fff;
+    .btn-amber {
+      background: var(--amber-phosphor);
+      color: #0b0d10;
+      border-color: var(--amber-phosphor);
+      font-weight: 700;
     }
 
-    .action-btn.primary:hover:not(:disabled) {
-      background: #f4511e;
+    .btn-amber:hover:not(:disabled) {
+      background: #fbbf24;
+      border-color: #fbbf24;
     }
 
-    .action-btn.strum {
-      background: #059669;
-      border-color: #10b981;
-      color: #fff;
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
     }
 
-    .action-btn.strum:hover:not(:disabled) {
-      background: #047857;
+    .btn-emerald:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.25);
     }
 
-    /* Fretboard Container */
-    .fretboard-wrapper {
+    .btn.active-preset {
+      border-color: var(--amber-phosphor);
+      color: var(--amber-phosphor);
+    }
+
+    /* Main Workspace Container */
+    .workspace {
       width: 100%;
-      max-width: 1280px;
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 28px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Transport & Status Deck */
+    .transport-deck {
+      background: var(--surface-slate);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .transport-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      background: var(--canvas-obsidian);
+      border: 1px solid var(--border-hairline);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      min-width: 195px;
+    }
+
+    .step-counter strong {
+      color: var(--amber-phosphor);
+    }
+
+    .audio-settings {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .control-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: var(--canvas-obsidian);
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .control-pill input[type="range"] {
+      accent-color: var(--amber-phosphor);
+      width: 78px;
+      cursor: pointer;
+    }
+
+    /* Fretboard Section */
+    .fretboard-card {
+      background: var(--surface-slate);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 18px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .fretboard-scroll {
       overflow-x: auto;
-      background: var(--panel);
-      padding: 20px;
-      border-radius: 10px;
-      border: 1px solid #2f3542;
+      padding-bottom: 6px;
     }
 
     .fretboard {
       display: grid;
-      grid-template-columns: 74px 58px repeat(19, 1fr);
-      min-width: 1120px;
-      background: var(--board);
-      border-radius: 6px;
-      border: 3px solid #1a110b;
+      grid-template-columns: 82px 54px repeat(19, minmax(46px, 1fr));
+      min-width: 1060px;
+      background: linear-gradient(180deg, var(--wood-ebony) 0%, var(--wood-grain) 50%, var(--wood-ebony) 100%);
+      border-radius: 8px;
+      border: 3px solid #100c0a;
       position: relative;
       user-select: none;
+      box-shadow: inset 0 2px 12px rgba(0,0,0,0.65);
     }
 
-    /* Header row for fret numbers */
     .fret-header {
-      background: #181b20;
-      color: var(--muted);
-      font-size: 0.8rem;
+      background: #12151a;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
       font-weight: 600;
       text-align: center;
-      padding: 8px 0;
-      border-bottom: 2px solid #2f3542;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
-    /* String label column */
+    .fret-header.inlay-fret {
+      color: var(--text-primary);
+    }
+
+    .fret-header.active-hand-zone {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber-phosphor);
+      border-bottom: 2px solid var(--amber-phosphor);
+    }
+
     .string-label {
-      background: #181b20;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.8rem;
+      background: #12151a;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.76rem;
       display: flex;
       align-items: center;
-      justify-content: center;
-      border-right: 2px solid #2f3542;
-      height: 48px;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-right: 1px solid var(--border-hairline);
+      height: 44px;
     }
 
-    /* Fret cells */
+    .string-status-dot {
+      font-size: 0.72rem;
+      font-weight: 700;
+      width: 16px;
+      text-align: center;
+    }
+
+    .string-status-dot.open {
+      color: var(--emerald-ok);
+    }
+
+    .string-status-dot.muted {
+      color: var(--text-muted);
+    }
+
     .fret-cell {
       position: relative;
-      height: 48px;
-      border-right: 3px solid var(--fret-wire);
+      height: 44px;
+      border-right: 2.5px solid var(--fret-nickel);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
 
-    .fret-cell:hover .note-marker:not(.highlighted) {
-      opacity: 0.55;
-      transform: scale(0.85);
-      background: #374151;
-      color: #fff;
+    .fret-cell.in-hand-span {
+      background: rgba(245, 158, 11, 0.05);
     }
 
-    /* Open string column (Fret 0) + Nut */
     .fret-cell.open-fret {
-      background: #201a15;
-      border-right: 8px solid var(--nut);
+      background: rgba(15, 12, 10, 0.65);
+      border-right: 7px solid var(--nut-bone);
     }
 
-    /* Horizontal guitar string line */
+    /* Guitar string wire */
     .fret-cell::before {
       content: "";
       position: absolute;
@@ -228,222 +453,549 @@
       top: 50%;
       transform: translateY(-50%);
       height: var(--string-thickness, 2px);
-      background: linear-gradient(to bottom, #d4c49e, #8a7b56);
+      background: linear-gradient(to bottom, #e2d4b5, #8b7955);
       z-index: 1;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.75);
+      transition: background 0.12s ease;
     }
 
-    /* Note Marker Circle */
+    .fret-cell.string-ringing::before {
+      background: linear-gradient(to bottom, #fde68a, #f59e0b);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+    }
+
+    .fret-cell:hover .note-marker:not(.highlighted) {
+      opacity: 0.65;
+      transform: scale(0.88);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--text-secondary);
+    }
+
     .note-marker {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
       font-weight: 700;
       z-index: 2;
       opacity: 0;
       transform: scale(0.6);
       transition: all 0.12s ease;
-      letter-spacing: -0.3px;
     }
 
-    /* Faint ghost notes when "Show Ghost Notes" is enabled */
     .fretboard.show-ghosts .note-marker {
-      opacity: 0.35;
-      transform: scale(0.85);
-      background: #111;
-      color: #ccc;
-      border: 1px solid #555;
+      opacity: 0.25;
+      transform: scale(0.8);
+      background: #101216;
+      color: #b0b8c5;
+      border: 1px solid #454d59;
     }
 
-    /* Highlighted target note */
     .note-marker.highlighted {
       opacity: 1 !important;
       transform: scale(1) !important;
-      background: var(--highlight);
-      color: #fff;
+      background: var(--amber-phosphor);
+      color: #0b0d10;
       border: 2px solid #fff;
-      box-shadow: 0 0 12px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 10px var(--amber-glow);
     }
 
-    /* Pulse animation when a string is plucked */
+    .note-marker.highlighted.is-melody {
+      background: var(--melody-cyan);
+      color: #06131f;
+      border-color: #fff;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
     .note-marker.plucked {
       transform: scale(1.22) !important;
-      box-shadow: 0 0 18px #ffeb3b, 0 0 8px #fff !important;
+      box-shadow: 0 0 20px #fde047, 0 0 8px #fff !important;
     }
 
-    /* Fretboard Inlay Dots */
     .inlay-dot {
       position: absolute;
-      width: 12px;
-      height: 12px;
-      background: rgba(230, 220, 200, 0.28);
+      width: 11px;
+      height: 11px;
+      background: rgba(235, 226, 205, 0.22);
       border-radius: 50%;
       z-index: 0;
       pointer-events: none;
     }
 
-    /* Step Timeline Bar */
-    .timeline-bar {
+    /* Interactive 6-String Tablature Score */
+    .tab-card {
+      background: var(--surface-slate);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 16px 20px;
       display: flex;
-      gap: 6px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-scroll-wrapper {
       overflow-x: auto;
-      width: 100%;
-      padding-top: 10px;
-      border-top: 1px solid #2f3542;
+      background: var(--canvas-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 12px 14px;
     }
 
-    .step-pill {
-      background: #2b303c;
-      color: var(--muted);
-      border: 1px solid #3d4454;
-      border-radius: 5px;
-      padding: 5px 10px;
+    .tab-grid {
+      display: inline-flex;
+      align-items: stretch;
+      min-width: 100%;
+      font-family: var(--font-mono);
+    }
+
+    .tab-string-headers {
+      display: flex;
+      flex-direction: column;
+      padding-right: 10px;
+      border-right: 2px solid var(--border-hairline);
+      margin-right: 6px;
+      user-select: none;
+    }
+
+    .tab-string-name {
+      height: 24px;
+      display: flex;
+      align-items: center;
       font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--amber-phosphor);
+    }
+
+    .tab-label-spacer {
+      height: 28px;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+    }
+
+    .tab-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 64px;
+      padding: 4px 6px;
+      border-radius: 6px;
       cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.12s ease;
+      transition: background 0.12s ease;
+      position: relative;
     }
 
-    .step-pill:hover {
-      border-color: #8b949e;
-      color: #fff;
+    .tab-column:hover {
+      background: rgba(255, 255, 255, 0.04);
     }
 
-    .step-pill.active {
-      background: var(--highlight);
-      color: #fff;
-      border-color: #fff;
+    .tab-column.active {
+      background: rgba(245, 158, 11, 0.14);
+      outline: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    .tab-cell {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+    }
+
+    .tab-cell::before {
+      content: "";
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      top: 50%;
+      height: 1px;
+      background: #272d38;
+      z-index: 0;
+    }
+
+    .tab-fret-num {
+      position: relative;
+      z-index: 1;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--canvas-obsidian);
       font-weight: 700;
     }
 
-    /* Test Output Log */
-    .test-log {
-      margin-top: 16px;
-      width: 100%;
-      max-width: 1280px;
-      background: var(--panel);
-      padding: 16px 20px;
-      border-radius: 10px;
-      border: 1px solid #2f3542;
-      font-size: 0.9rem;
+    .tab-column.active .tab-fret-num {
+      background: var(--amber-phosphor);
+      color: #0b0d10;
     }
 
-    .test-log strong {
-      color: #ff8a65;
+    .tab-column.active .tab-fret-num.is-melody {
+      background: var(--melody-cyan);
+      color: #06131f;
+    }
+
+    .tab-col-footer {
+      height: 28px;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      border-top: 1px solid #222731;
+      padding-top: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 72px;
+    }
+
+    .tab-column.active .tab-col-footer {
+      color: var(--amber-phosphor);
+      font-weight: 700;
+    }
+
+    /* Bottom Inspector & Secondary Tools */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .inspector-card {
+      background: var(--surface-slate);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .metrics-group {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .metric-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
     }
 
     .coords-list {
-      margin-top: 10px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
     .coord-badge {
-      background: #2b303c;
-      padding: 6px 12px;
-      border-radius: 4px;
-      font-family: monospace;
-      font-size: 0.85rem;
-      border: 1px solid #3d4454;
+      background: var(--canvas-obsidian);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      border: 1px solid var(--border-hairline);
       cursor: pointer;
+      transition: border-color 0.12s ease;
     }
 
     .coord-badge:hover {
-      border-color: var(--highlight);
+      border-color: var(--amber-phosphor);
+    }
+
+    .coord-badge strong {
+      color: var(--amber-phosphor);
+    }
+
+    /* Collapsible Note Explorer Drawer */
+    .explorer-details {
+      background: var(--surface-slate);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px 18px;
+    }
+
+    .explorer-details summary {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .explorer-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .note-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .note-btn {
+      background: var(--canvas-obsidian);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .note-btn.active {
+      background: var(--amber-phosphor);
+      color: #000;
+      border-color: var(--amber-phosphor);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--amber-phosphor);
+      color: var(--text-primary);
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.22s ease;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
     }
   </style>
 </head>
 <body>
 
-  <h1>🎸 Biomechanical Fretboard Arranger — Visualiseur & Synthétiseur Guitare</h1>
-  <p class="subtitle">
-    Synthèse audio Karplus-Strong calculée directement à partir des positions <strong>(Corde, Case)</strong> proposées sur le manche (cliquez sur une case ou lancez le lecteur Viterbi)
-  </p>
-
-  <!-- Viterbi Sequence Player & Guitar Audio Synth Panel -->
-  <div class="controls" id="viterbiPanel" style="border-color: #ff5722;">
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <strong style="color: #ff8a65;">🎵 Séquence Viterbi :</strong>
-      <button class="action-btn primary" id="loadMarioBtn">🍄 Charger Mario (24 accords)</button>
-      <button class="action-btn" id="loadDemoSeqBtn">🎸 Charger Démo (C → Am → F → G)</button>
-      <label class="action-btn" style="margin: 0; cursor: pointer;">
-        📂 Importer solved_progression.json
-        <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
-      </label>
-    </div>
-
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <button class="action-btn" id="prevStepBtn">◀ Préc</button>
-      <button class="action-btn primary" id="playSeqBtn">▶ Jouer la Tablature</button>
-      <button class="action-btn" id="nextStepBtn">Suiv ▶</button>
-      <button class="action-btn strum" id="strumBtn">🔊 Gratter l'Accord</button>
-
-      <label style="font-size: 0.82rem; color: var(--muted); display: flex; align-items: center; gap: 6px;">
-        Vitesse:
-        <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.1" value="1.0" style="width: 80px;">
-        <span id="speedValue">1.0x</span>
-      </label>
-
-      <label style="font-size: 0.82rem; color: var(--muted); display: flex; align-items: center; gap: 5px;">
-        <input type="checkbox" id="soundToggle" checked>
-        Son Guitare
-      </label>
-    </div>
-
-    <div class="timeline-bar" id="timelineBar"></div>
-  </div>
-
-  <!-- Manual Note Explorer Panel -->
-  <div class="controls">
-    <div class="note-buttons" id="noteButtons"></div>
-
-    <div class="options">
-      <label>
-        <input type="color" id="colorPicker" value="#ff5722">
-        Couleur
-      </label>
-      <label>
-        <input type="checkbox" id="multiSelectToggle">
-        Multi-Notes
-      </label>
-      <label>
-        <input type="checkbox" id="showAllToggle">
-        Notes Fantômes
-      </label>
-      <button class="action-btn" id="clearBtn">Effacer</button>
+  <!-- Full-window Drag & Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">
+      <h2>📥 Déposez votre fichier .MID ou .JSON</h2>
+      <p>Analyse biomécanique & résolution par l'algorithme de Viterbi instantanée dans le navigateur</p>
     </div>
   </div>
 
-  <div class="fretboard-wrapper">
-    <div class="fretboard" id="fretboard"></div>
-  </div>
+  <!-- Top Studio Bar -->
+  <header class="studio-header">
+    <div class="brand">
+      <div class="brand-badge">BF</div>
+      <div class="brand-title">
+        <h1>Biomechanical Fretboard Arranger</h1>
+        <span>Solveur de Viterbi MIDI → Tablature Guitare & Synthétiseur Karplus-Strong</span>
+      </div>
+    </div>
 
-  <div class="test-log" id="testLog"></div>
+    <!-- Drag & Drop MIDI / JSON Zone -->
+    <label class="midi-dropzone" id="midiDropzone">
+      <div class="dropzone-left">
+        <span class="dropzone-icon">🎹</span>
+        <div class="dropzone-text">
+          <strong id="loadedFileName">Glisser un fichier .mid / .midi ou .json ici</strong>
+          <small>Analyse Viterbi automatique + Génération JSON & Tablature</small>
+        </div>
+      </div>
+      <span class="btn" style="padding: 5px 10px; font-size: 0.75rem;">Parcourir…</span>
+      <input type="file" id="universalFileInput" accept=".mid,.midi,.json" style="display: none;">
+    </label>
+
+    <!-- Quick Presets & Export -->
+    <div class="preset-group">
+      <button class="btn active-preset" id="loadMarioBtn">🍄 Super Mario</button>
+      <button class="btn" id="loadDemoSeqBtn">🎸 C → Am → F → G</button>
+      <button class="btn" id="downloadJsonBtn" title="Exporter la séquence résolue au format JSON">💾 Exporter JSON</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <!-- Transport & Playback Bar -->
+    <section class="transport-deck">
+      <div class="transport-controls">
+        <button class="btn" id="prevStepBtn" title="Accord précédent (Flèche Gauche)">◀ Préc</button>
+        <button class="btn btn-amber" id="playSeqBtn" title="Lire / Pause (Barre Espace)">▶ Lire la Tablature</button>
+        <button class="btn" id="nextStepBtn" title="Accord suivant (Flèche Droite)">Suiv ▶</button>
+        <button class="btn btn-emerald" id="strumBtn" title="Faire sonner l'accord affiché">🔊 Gratter l'accord</button>
+        <div class="step-counter" id="stepCounter">
+          Étape <strong>1 / 24</strong> — <strong>D3+F#4+E5</strong>
+        </div>
+      </div>
+
+      <div class="audio-settings">
+        <div class="control-pill">
+          <span>Tempo</span>
+          <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.1" value="1.0">
+          <strong id="speedValue" style="font-family: var(--font-mono); color: var(--text-primary);">1.0x</strong>
+        </div>
+
+        <label class="control-pill" style="cursor: pointer;">
+          <input type="checkbox" id="soundToggle" checked>
+          <span>Synthé Guitare Actif</span>
+        </label>
+
+        <label class="control-pill" style="cursor: pointer;">
+          <input type="checkbox" id="showAllToggle">
+          <span>Notes fantômes</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 19-Fret Luthier Fretboard -->
+    <section class="fretboard-card">
+      <div class="section-header">
+        <div class="section-title">
+          <span>MANCHE 19 CASES (ACCORDAGE STANDARD E2–E4)</span>
+          <span id="handPositionBadge" style="font-family: var(--font-mono); color: var(--amber-phosphor); font-size: 0.78rem;"></span>
+        </div>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-dot" style="background: var(--melody-cyan);"></span>
+            <span>Note mélodique (voix aiguë)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background: var(--amber-phosphor);"></span>
+            <span>Harmonie / Basse</span>
+          </div>
+          <div class="legend-item">
+            <span>💡 <em>Cliquez sur n'importe quelle case pour pincer la corde</em></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="fretboard-scroll">
+        <div class="fretboard" id="fretboard"></div>
+      </div>
+    </section>
+
+    <!-- Synchronized 6-String Interactive Guitar Tablature -->
+    <section class="tab-card">
+      <div class="section-header">
+        <div class="section-title">
+          <span>PARTITION TABLATURE INTERACTIVE (6 CORDES)</span>
+          <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">Cliquez sur une colonne pour afficher et écouter l'accord</span>
+        </div>
+        <span id="songMetaInfo" style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary);"></span>
+      </div>
+
+      <div class="tab-scroll-wrapper" id="tabScrollWrapper">
+        <div class="tab-grid" id="tabGrid"></div>
+      </div>
+    </section>
+
+    <!-- Bottom Inspector & Note Explorer -->
+    <div class="bottom-grid">
+      <section class="inspector-card">
+        <div class="metrics-group">
+          <div class="metric-box">
+            <span class="metric-label">Ancre de la main</span>
+            <span class="metric-val" id="metricAnchor">Case 11</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Écartement doigts (Span)</span>
+            <span class="metric-val" id="metricSpan">1 case</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Temps MIDI</span>
+            <span class="metric-val" id="metricTime">0.00s</span>
+          </div>
+        </div>
+
+        <div class="coords-list" id="coordsList"></div>
+      </section>
+
+      <details class="explorer-details">
+        <summary>🔎 Explorateur manuel de notes (C, C#, D…)</summary>
+        <div class="explorer-body">
+          <div class="note-buttons" id="noteButtons"></div>
+          <label style="font-size: 0.76rem; color: var(--text-secondary); display: flex; align-items: center; gap: 5px; cursor: pointer;">
+            <input type="checkbox" id="multiSelectToggle"> Multi
+          </label>
+          <button class="btn" id="clearBtn" style="padding: 4px 9px; font-size: 0.75rem;">Réinitialiser</button>
+        </div>
+      </details>
+    </div>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-    const TOTAL_FRETS = 19; // Identique à fretboard.py (0..19)
+    const TOTAL_FRETS = 19;
+    const STANDARD_TUNING = [40, 45, 50, 55, 59, 64]; // 0=E2 (6th) .. 5=E4 (1st)
 
-    // Accordage standard avec numéro MIDI exact de chaque corde à vide
     const STRINGS = [
-      { number: 1, label: '1st (E4)', openNote: 'E', openOctave: 4, openMidi: 64, thickness: '1.5px' },
-      { number: 2, label: '2nd (B3)', openNote: 'B', openOctave: 3, openMidi: 59, thickness: '2px' },
-      { number: 3, label: '3rd (G3)', openNote: 'G', openOctave: 3, openMidi: 55, thickness: '2.5px' },
-      { number: 4, label: '4th (D3)', openNote: 'D', openOctave: 3, openMidi: 50, thickness: '3px' },
-      { number: 5, label: '5th (A2)', openNote: 'A', openOctave: 2, openMidi: 45, thickness: '3.5px' },
-      { number: 6, label: '6th (E2)', openNote: 'E', openOctave: 2, openMidi: 40, thickness: '4.2px' }
+      { number: 1, pyString: 5, label: '1e E4', openNote: 'E', openOctave: 4, openMidi: 64, thickness: '1.4px' },
+      { number: 2, pyString: 4, label: '2B B3', openNote: 'B', openOctave: 3, openMidi: 59, thickness: '1.9px' },
+      { number: 3, pyString: 3, label: '3G G3', openNote: 'G', openOctave: 3, openMidi: 55, thickness: '2.4px' },
+      { number: 4, pyString: 2, label: '4D D3', openNote: 'D', openOctave: 3, openMidi: 50, thickness: '3.0px' },
+      { number: 5, pyString: 1, label: '5A A2', openNote: 'A', openOctave: 2, openMidi: 45, thickness: '3.6px' },
+      { number: 6, pyString: 0, label: '6E E2', openNote: 'E', openOctave: 2, openMidi: 40, thickness: '4.3px' }
     ];
 
     const OPEN_MIDI_BY_STRING = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
 
+    function midiToNoteName(midi) {
+      const octave = Math.floor(midi / 12) - 1;
+      return `${NOTES[midi % 12]}${octave}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
     // ============================================================================
-    // SYNTHÉTISEUR GUITARE WEB AUDIO (Modélisation physique Karplus-Strong)
-    // Calcule le son EXCLUSIVEMENT depuis (guitar_string, fret) sur le manche !
+    // 1. SYNTHÉTISEUR GUITARE KARPLUS-STRONG (Calculé depuis Corde + Case)
     // ============================================================================
     let audioCtx = null;
 
@@ -458,9 +1010,6 @@
       return audioCtx;
     }
 
-    /**
-     * Fait sonner une corde de guitare pincée à partir de son numéro de corde (1..6) et de sa case (0..19)
-     */
     function pluckGuitarString(guitarString, fret, delaySec = 0, durationSec = 1.8) {
       if (!document.getElementById('soundToggle').checked) return;
 
@@ -478,7 +1027,6 @@
       const buffer = ctx.createBuffer(1, totalSamples, sampleRate);
       const data = buffer.getChannelData(0);
 
-      // Impulsion initiale (attaque du médiator/doigt lissée pour un timbre chaud de guitare)
       const ring = new Float32Array(periodSamples);
       let prev = 0;
       for (let i = 0; i < periodSamples; i++) {
@@ -487,7 +1035,6 @@
         prev = ring[i];
       }
 
-      // Boucle à retard Karplus-Strong avec amortissement selon la corde
       const damping = 0.994 - (6 - guitarString) * 0.0005;
       let idx = 0;
       for (let i = 0; i < totalSamples; i++) {
@@ -501,10 +1048,9 @@
       const source = ctx.createBufferSource();
       source.buffer = buffer;
 
-      // Filtre de caisse de résonance guitare
       const bodyFilter = ctx.createBiquadFilter();
       bodyFilter.type = 'lowpass';
-      bodyFilter.frequency.value = 2800;
+      bodyFilter.frequency.value = 2900;
 
       const gainNode = ctx.createGain();
       const startTime = ctx.currentTime + delaySec;
@@ -514,40 +1060,430 @@
       source.connect(bodyFilter);
       bodyFilter.connect(gainNode);
       gainNode.connect(ctx.destination);
-
       source.start(startTime);
 
-      // Animation visuelle sur la pastille correspondante
       setTimeout(() => {
         const marker = document.querySelector(
           `.note-marker[data-string="${guitarString}"][data-fret="${fret}"]`
         );
         if (marker) {
           marker.classList.add('plucked');
-          setTimeout(() => marker.classList.remove('plucked'), 220);
+          const cell = marker.parentElement;
+          if (cell) cell.classList.add('string-ringing');
+          setTimeout(() => {
+            marker.classList.remove('plucked');
+            if (cell) cell.classList.remove('string-ringing');
+          }, 260);
         }
       }, delaySec * 1000);
     }
 
-    /**
-     * Gratte un accord complet (liste de positions {guitar_string, fret})
-     * de la corde la plus grave (6) vers la plus aiguë (1), comme un vrai guitariste.
-     */
     function strumVoicing(positions) {
       if (!positions || !positions.length) return;
-      // Trier de la corde 6 (grave) vers la corde 1 (aiguë)
       const sorted = positions.slice().sort((a, b) => b.guitar_string - a.guitar_string);
       sorted.forEach((pos, idx) => {
-        // 22ms de décalage entre chaque corde lors du gratté
-        pluckGuitarString(pos.guitar_string, pos.fret, idx * 0.022, 1.9);
+        pluckGuitarString(pos.guitar_string, pos.fret, idx * 0.022, 1.85);
       });
     }
 
     // ============================================================================
-    // SÉQUENCES PRÉ-CHARGÉES (Mario & C-Am-F-G) issues du solveur de Viterbi
+    // 2. MOTEUR COMPLET MIDI → CONTRAINTES BIOMÉCANIQUES → SOLVEUR VITERBI (JS)
+    // Permet de glisser-déposer n'importe quel fichier .mid directement dans la page !
+    // ============================================================================
+    const PITCH_TO_POSITIONS = {};
+    for (let s = 0; s < 6; s++) {
+      for (let f = 0; f <= TOTAL_FRETS; f++) {
+        const p = STANDARD_TUNING[s] + f;
+        if (!PITCH_TO_POSITIONS[p]) PITCH_TO_POSITIONS[p] = [];
+        PITCH_TO_POSITIONS[p].push({ string: s, fret: f });
+      }
+    }
+
+    function isPlayable(voicing, maxSpan = 4) {
+      const stringsUsed = new Set(voicing.map(p => p.string));
+      if (stringsUsed.size < voicing.length) return false;
+
+      const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
+      if (fretted.length < 2) return true;
+
+      const minFret = Math.min(...fretted);
+      const maxFret = Math.max(...fretted);
+      if (maxFret - minFret > maxSpan) return false;
+
+      if (fretted.length <= 4) return true;
+
+      const extraFingers = fretted.filter(f => f > minFret).length;
+      if (extraFingers > 3) return false;
+
+      const lowestBarreString = Math.min(...voicing.filter(p => p.fret === minFret).map(p => p.string));
+      for (const pos of voicing) {
+        if (pos.fret === 0 && pos.string > lowestBarreString) return false;
+      }
+      return true;
+    }
+
+    function cartesianProduct(arrays) {
+      return arrays.reduce(
+        (acc, curr) => acc.flatMap(d => curr.map(e => [...d, e])),
+        [[]]
+      );
+    }
+
+    function tryExactVoicings(uniquePitches) {
+      if (!uniquePitches.length || uniquePitches.length > 6) return [];
+      const posLists = uniquePitches.map(p => PITCH_TO_POSITIONS[p] || []);
+      if (posLists.some(l => l.length === 0)) return [];
+      return cartesianProduct(posLists).filter(v => isPlayable(v));
+    }
+
+    function foldPitch(p, minP = 40, maxP = 83) {
+      while (p < minP) p += 12;
+      while (p > maxP) p -= 12;
+      return p;
+    }
+
+    function generateValidVoicings(pitches) {
+      if (!pitches || !pitches.length) return [];
+      const unique = Array.from(new Set(pitches)).sort((a, b) => a - b);
+      const direct = tryExactVoicings(unique);
+
+      const folded = Array.from(new Set(unique.map(p => foldPitch(p, 40, 83)))).sort((a, b) => a - b);
+      const foldedVoicings = tryExactVoicings(folded);
+
+      const melody = folded[folded.length - 1];
+      let compactedVoicings = [];
+      if (folded.length >= 2 && (melody - folded[0] > 16)) {
+        const compacted = folded.slice(0, -1).map(p => {
+          while (melody - p > 16 && p + 12 < melody) p += 12;
+          return p;
+        });
+        compacted.push(melody);
+        const compUnique = Array.from(new Set(compacted)).sort((a, b) => a - b);
+        compactedVoicings = tryExactVoicings(compUnique);
+      }
+
+      const seen = new Set();
+      const combined = [];
+      for (const v of [...direct, ...foldedVoicings, ...compactedVoicings]) {
+        const key = v.map(p => `${p.string}:${p.fret}`).join(',');
+        if (!seen.has(key)) {
+          seen.add(key);
+          combined.push(v);
+        }
+      }
+      if (combined.length > 0) return combined;
+
+      // Réduction harmonique préservant toujours mélodie + basse
+      let bass = folded[0];
+      while (melody - bass > 19 && bass + 12 < melody) bass += 12;
+      const inner = folded.slice(1, -1).filter(p => p !== bass);
+
+      for (let k = Math.min(2, inner.length); k >= 0; k--) {
+        const subset = Array.from(new Set([bass, ...inner.slice(0, k), melody])).sort((a, b) => a - b);
+        const v = tryExactVoicings(subset);
+        if (v.length > 0) return v;
+      }
+
+      return tryExactVoicings([melody]);
+    }
+
+    function getAnchorFret(voicing) {
+      const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
+      return fretted.length ? Math.min(...fretted) : 0;
+    }
+
+    function staticVoicingCost(voicing) {
+      const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
+      const openNotes = voicing.filter(p => p.fret === 0);
+      if (!fretted.length) return 0.0;
+
+      const minFret = Math.min(...fretted);
+      const maxFret = Math.max(...fretted);
+      const span = fretted.length >= 2 ? (maxFret - minFret) : 0;
+      const spanCost = Math.pow(span, 1.3) * 0.6;
+      const heightCost = maxFret * 0.15 + Math.max(0, maxFret - 7) * 0.4;
+      const openHighMismatch = (openNotes.length && maxFret > 5) ? (maxFret - 4) * 1.2 : 0.0;
+
+      const strings = voicing.map(p => p.string).sort((a, b) => a - b);
+      const stringHoles = strings.length >= 2 ? ((strings[strings.length - 1] - strings[0] + 1) - strings.length) : 0;
+      return spanCost + heightCost + openHighMismatch + stringHoles * 0.3 + fretted.length * 0.1;
+    }
+
+    function transitionCost(vA, vB) {
+      let cost = 0.0;
+      const anchorA = getAnchorFret(vA);
+      const anchorB = getAnchorFret(vB);
+
+      if (anchorA === 0 || anchorB === 0) {
+        cost += Math.max(0.0, Math.max(anchorA, anchorB) - 2) * 1.2;
+      } else {
+        cost += Math.abs(anchorA - anchorB) * 1.5;
+      }
+
+      const fretsA = vA.filter(p => p.fret > 0).map(p => p.fret);
+      const fretsB = vB.filter(p => p.fret > 0).map(p => p.fret);
+      if (fretsA.length && fretsB.length) {
+        const cA = fretsA.reduce((a, b) => a + b, 0) / fretsA.length;
+        const cB = fretsB.reduce((a, b) => a + b, 0) / fretsB.length;
+        cost += Math.abs(cA - cB) * 0.5;
+      }
+
+      const setA = new Set(vA.map(p => `${p.string}:${p.fret}`));
+      let common = 0;
+      for (const p of vB) {
+        if (setA.has(`${p.string}:${p.fret}`)) common++;
+      }
+      cost -= common * 1.0;
+      return cost;
+    }
+
+    function solveViterbiJS(songCandidates) {
+      if (!songCandidates.length) return { path: [], totalCost: 0 };
+      const T = songCandidates.length;
+      const lattice = [];
+
+      lattice.push(songCandidates[0].map(v => ({
+        cost: staticVoicingCost(v),
+        prev: null
+      })));
+
+      for (let t = 1; t < T; t++) {
+        const prevCands = songCandidates[t - 1];
+        const currCands = songCandidates[t];
+        const prevNodes = lattice[t - 1];
+        const currNodes = [];
+
+        for (const currV of currCands) {
+          const sCost = staticVoicingCost(currV);
+          let bestCost = Infinity;
+          let bestPrev = 0;
+          for (let i = 0; i < prevCands.length; i++) {
+            const c = prevNodes[i].cost + transitionCost(prevCands[i], currV) + sCost;
+            if (c < bestCost) {
+              bestCost = c;
+              bestPrev = i;
+            }
+          }
+          currNodes.push({ cost: bestCost, prev: bestPrev });
+        }
+        lattice.push(currNodes);
+      }
+
+      const lastNodes = lattice[T - 1];
+      let bestFinalIdx = 0;
+      for (let j = 1; j < lastNodes.length; j++) {
+        if (lastNodes[j].cost < lastNodes[bestFinalIdx].cost) bestFinalIdx = j;
+      }
+
+      const totalCost = lastNodes[bestFinalIdx].cost;
+      const path = new Array(T);
+      let currIdx = bestFinalIdx;
+      for (let t = T - 1; t >= 0; t--) {
+        path[t] = songCandidates[t][currIdx];
+        currIdx = lattice[t][currIdx].prev;
+      }
+      return { path, totalCost };
+    }
+
+    // Lecteur binaire Standard MIDI File (.mid / .midi) en JavaScript
+    function parseMidiArrayBuffer(buffer, timeWindowSec = 0.035) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+
+      const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+      if (magic !== 'MThd') {
+        throw new Error('En-tête MIDI MThd invalide.');
+      }
+
+      const headerLen = view.getUint32(4, false);
+      const numTracks = view.getUint16(10, false);
+      const division = view.getUint16(12, false);
+      const ticksPerBeat = (division & 0x8000) ? 480 : division;
+
+      let offset = 8 + headerLen;
+      const tempoChanges = [{ tick: 0, tempoUs: 500000 }];
+      const rawEvents = [];
+
+      function readVarlen(pos) {
+        let value = 0;
+        while (pos < bytes.length) {
+          const b = bytes[pos++];
+          value = (value << 7) | (b & 0x7f);
+          if (!(b & 0x80)) break;
+        }
+        return [value, pos];
+      }
+
+      for (let trk = 0; trk < numTracks; trk++) {
+        if (offset + 8 > bytes.length) break;
+        const chunkType = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+        const chunkLen = view.getUint32(offset + 4, false);
+        const trackEnd = Math.min(bytes.length, offset + 8 + chunkLen);
+        let pos = offset + 8;
+        offset = trackEnd;
+
+        if (chunkType !== 'MTrk') continue;
+
+        let currentTick = 0;
+        let runningStatus = 0;
+
+        while (pos < trackEnd) {
+          const [delta, nextPos] = readVarlen(pos);
+          pos = nextPos;
+          currentTick += delta;
+          if (pos >= trackEnd) break;
+
+          const peek = bytes[pos];
+          if (peek === 0xff) {
+            pos++;
+            if (pos >= trackEnd) break;
+            const metaType = bytes[pos++];
+            const [metaLen, dataPos] = readVarlen(pos);
+            pos = dataPos;
+            if (metaType === 0x51 && metaLen === 3 && pos + 3 <= trackEnd) {
+              const tempoUs = (bytes[pos] << 16) | (bytes[pos + 1] << 8) | bytes[pos + 2];
+              tempoChanges.push({ tick: currentTick, tempoUs });
+            }
+            pos += metaLen;
+            continue;
+          }
+
+          if (peek === 0xf0 || peek === 0xf7) {
+            pos++;
+            const [sysexLen, dataPos] = readVarlen(pos);
+            pos = dataPos + sysexLen;
+            continue;
+          }
+
+          let status = runningStatus;
+          if (peek >= 0x80) {
+            status = peek;
+            runningStatus = status;
+            pos++;
+          }
+
+          const msgType = status & 0xf0;
+          const channel = status & 0x0f;
+
+          if (msgType === 0x90) {
+            const pitch = bytes[pos++];
+            const vel = bytes[pos++];
+            if (vel > 0 && channel !== 9) {
+              rawEvents.push({ tick: currentTick, pitch });
+            }
+          } else if (msgType === 0x80 || msgType === 0xa0 || msgType === 0xb0 || msgType === 0xe0) {
+            pos += 2;
+          } else if (msgType === 0xc0 || msgType === 0xd0) {
+            pos += 1;
+          } else {
+            break;
+          }
+        }
+      }
+
+      if (!rawEvents.length) return [];
+      tempoChanges.sort((a, b) => a.tick - b.tick);
+
+      function tickToSec(tick) {
+        let sec = 0;
+        let prevTick = 0;
+        let currTempo = 500000;
+        for (const tc of tempoChanges) {
+          if (tick <= tc.tick) break;
+          sec += ((tc.tick - prevTick) / ticksPerBeat) * (currTempo / 1000000);
+          prevTick = tc.tick;
+          currTempo = tc.tempoUs;
+        }
+        sec += ((tick - prevTick) / ticksPerBeat) * (currTempo / 1000000);
+        return sec;
+      }
+
+      const noteEvents = rawEvents
+        .map(e => ({ timeSec: tickToSec(e.tick), pitch: e.pitch }))
+        .sort((a, b) => a.timeSec - b.timeSec || a.pitch - b.pitch);
+
+      const slices = [];
+      let groupStart = noteEvents[0].timeSec;
+      let groupPitches = [noteEvents[0].pitch];
+
+      for (let i = 1; i < noteEvents.length; i++) {
+        const ev = noteEvents[i];
+        if (ev.timeSec - groupStart <= timeWindowSec) {
+          groupPitches.push(ev.pitch);
+        } else {
+          slices.push({
+            timeSec: Number(groupStart.toFixed(3)),
+            pitches: Array.from(new Set(groupPitches)).sort((a, b) => a - b)
+          });
+          groupStart = ev.timeSec;
+          groupPitches = [ev.pitch];
+        }
+      }
+      slices.push({
+        timeSec: Number(groupStart.toFixed(3)),
+        pitches: Array.from(new Set(groupPitches)).sort((a, b) => a - b)
+      });
+
+      return slices;
+    }
+
+    function arrangeMidiBufferToSequence(buffer, fileName) {
+      const slices = parseMidiArrayBuffer(buffer);
+      const songCandidates = [];
+      const validSlices = [];
+
+      for (const s of slices) {
+        const cands = generateValidVoicings(s.pitches);
+        if (cands.length > 0) {
+          songCandidates.push(cands);
+          validSlices.push(s);
+        }
+      }
+
+      if (!songCandidates.length) {
+        throw new Error('Aucun accord jouable trouvé dans ce fichier MIDI.');
+      }
+
+      const { path, totalCost } = solveViterbiJS(songCandidates);
+
+      const sequence = path.map((voicing, idx) => {
+        const s = validSlices[idx];
+        const label = s.pitches.map(midiToNoteName).join('+');
+        const positions = voicing
+          .slice()
+          .sort((a, b) => a.string - b.string)
+          .map(pos => {
+            const midi = STANDARD_TUNING[pos.string] + pos.fret;
+            return {
+              python_string: pos.string,
+              guitar_string: 6 - pos.string,
+              fret: pos.fret,
+              midi: midi,
+              pitch: midiToNoteName(midi)
+            };
+          });
+
+        return {
+          step: idx,
+          label: label,
+          time_sec: s.timeSec,
+          positions: positions
+        };
+      });
+
+      return {
+        project: `Arrangement Viterbi — ${fileName}`,
+        num_steps: sequence.length,
+        total_biomechanical_cost: Number(totalCost.toFixed(2)),
+        sequence: sequence
+      };
+    }
+
+    // ============================================================================
+    // 3. DONNÉES PRÉ-CHARGÉES (MARIO & C-Am-F-G)
     // ============================================================================
     const MARIO_SEQUENCE = {
-      project: "Biomechanical Fretboard Arranger — Super Mario Bros (Viterbi)",
+      project: "Super Mario Bros — Thème Principal (Viterbi)",
       num_steps: 24,
       total_biomechanical_cost: 165.03,
       sequence: [
@@ -579,12 +1515,12 @@
     };
 
     const DEMO_SEQUENCE = {
-      project: "Progression Classique (C → Am → F → G)",
+      project: "Progression Classique — C → Am → F → G",
       num_steps: 4,
       total_biomechanical_cost: 0.55,
       sequence: [
         {
-          step: 0, label: "C (Do Majeur)", time_sec: 0.0,
+          step: 0, label: "C", time_sec: 0.0,
           positions: [
             { guitar_string: 5, fret: 3, pitch: "C3" },
             { guitar_string: 4, fret: 2, pitch: "E3" },
@@ -594,7 +1530,7 @@
           ]
         },
         {
-          step: 1, label: "Am (La mineur)", time_sec: 0.8,
+          step: 1, label: "Am", time_sec: 0.8,
           positions: [
             { guitar_string: 5, fret: 0, pitch: "A2" },
             { guitar_string: 4, fret: 2, pitch: "E3" },
@@ -604,7 +1540,7 @@
           ]
         },
         {
-          step: 2, label: "F (Fa Majeur)", time_sec: 1.6,
+          step: 2, label: "F", time_sec: 1.6,
           positions: [
             { guitar_string: 6, fret: 1, pitch: "F2" },
             { guitar_string: 5, fret: 3, pitch: "C3" },
@@ -614,7 +1550,7 @@
           ]
         },
         {
-          step: 3, label: "G (Sol Majeur)", time_sec: 2.4,
+          step: 3, label: "G", time_sec: 2.4,
           positions: [
             { guitar_string: 6, fret: 3, pitch: "G2" },
             { guitar_string: 5, fret: 2, pitch: "B2" },
@@ -626,76 +1562,58 @@
       ]
     };
 
+    // ============================================================================
+    // 4. GESTION DE L'INTERFACE & RENDU DU MANCHE + TABLATURE 6 CORDES
+    // ============================================================================
     const selectedNotes = new Set();
     let activeSequence = MARIO_SEQUENCE;
     let currentStepIdx = 0;
     let playTimeoutId = null;
     let isPlaying = false;
 
-    const noteButtonsContainer = document.getElementById('noteButtons');
     const fretboardEl = document.getElementById('fretboard');
-    const testLogEl = document.getElementById('testLog');
-    const timelineBarEl = document.getElementById('timelineBar');
-    const colorPicker = document.getElementById('colorPicker');
-    const multiSelectToggle = document.getElementById('multiSelectToggle');
-    const showAllToggle = document.getElementById('showAllToggle');
-    const clearBtn = document.getElementById('clearBtn');
-
-    const loadMarioBtn = document.getElementById('loadMarioBtn');
-    const loadDemoSeqBtn = document.getElementById('loadDemoSeqBtn');
-    const jsonFileInput = document.getElementById('jsonFileInput');
-    const prevStepBtn = document.getElementById('prevStepBtn');
-    const playSeqBtn = document.getElementById('playSeqBtn');
-    const nextStepBtn = document.getElementById('nextStepBtn');
-    const strumBtn = document.getElementById('strumBtn');
-    const speedSlider = document.getElementById('speedSlider');
-    const speedValue = document.getElementById('speedValue');
-
-    function getPitchAtFret(openNote, openOctave, fret) {
-      const startIndex = NOTES.indexOf(openNote);
-      const totalOffset = startIndex + fret;
-      const note = NOTES[totalOffset % 12];
-      const octaveShift = Math.floor(totalOffset / 12);
-      const octave = openOctave + octaveShift;
-      return { note, octave, pitch: `${note}${octave}` };
-    }
-
-    function initButtons() {
-      NOTES.forEach(note => {
-        const btn = document.createElement('button');
-        btn.className = 'note-btn';
-        btn.textContent = note;
-        btn.dataset.note = note;
-        btn.addEventListener('click', () => handleNoteClick(note));
-        noteButtonsContainer.appendChild(btn);
-      });
-    }
+    const tabGridEl = document.getElementById('tabGrid');
+    const stepCounterEl = document.getElementById('stepCounter');
+    const coordsListEl = document.getElementById('coordsList');
+    const handPositionBadge = document.getElementById('handPositionBadge');
+    const songMetaInfo = document.getElementById('songMetaInfo');
+    const metricAnchor = document.getElementById('metricAnchor');
+    const metricSpan = document.getElementById('metricSpan');
+    const metricTime = document.getElementById('metricTime');
 
     function initFretboard() {
+      fretboardEl.innerHTML = '';
+
       const cornerCell = document.createElement('div');
       cornerCell.className = 'fret-header';
-      cornerCell.textContent = 'Corde';
+      cornerCell.textContent = 'CORDE';
       fretboardEl.appendChild(cornerCell);
 
       for (let fret = 0; fret <= TOTAL_FRETS; fret++) {
         const header = document.createElement('div');
-        header.className = 'fret-header';
-        header.textContent = fret === 0 ? 'Vide (0)' : fret;
+        const isInlay = [3, 5, 7, 9, 12, 15, 17, 19].includes(fret);
+        header.className = 'fret-header' + (isInlay ? ' inlay-fret' : '');
+        header.dataset.headerFret = fret;
+        header.textContent = fret === 0 ? '0 (Vide)' : fret;
         fretboardEl.appendChild(header);
       }
 
       STRINGS.forEach((str, rowIndex) => {
         const label = document.createElement('div');
         label.className = 'string-label';
-        label.textContent = str.label;
+        label.innerHTML = `<span>${str.label}</span><span class="string-status-dot muted" id="strStatus_${str.number}">×</span>`;
         fretboardEl.appendChild(label);
 
         for (let fret = 0; fret <= TOTAL_FRETS; fret++) {
           const cell = document.createElement('div');
           cell.className = 'fret-cell' + (fret === 0 ? ' open-fret' : '');
+          cell.dataset.cellString = str.number;
+          cell.dataset.cellFret = fret;
           cell.style.setProperty('--string-thickness', str.thickness);
 
-          const { note, pitch } = getPitchAtFret(str.openNote, str.openOctave, fret);
+          const midi = str.openMidi + fret;
+          const pitch = midiToNoteName(midi);
+          const note = NOTES[midi % 12];
 
           if ([3, 5, 7, 9, 15, 17, 19].includes(fret) && rowIndex === 2) {
             const dot = document.createElement('div');
@@ -715,10 +1633,10 @@
           marker.textContent = pitch;
           marker.dataset.note = note;
           marker.dataset.pitch = pitch;
+          marker.dataset.midi = midi;
           marker.dataset.string = str.number;
           marker.dataset.fret = fret;
 
-          // Cliquer sur n'importe quelle case du manche fait sonner cette corde/case !
           cell.addEventListener('click', () => {
             pluckGuitarString(str.number, fret, 0, 1.8);
           });
@@ -729,64 +1647,67 @@
       });
     }
 
-    function handleNoteClick(note) {
-      stopPlayback();
-      if (multiSelectToggle.checked) {
-        if (selectedNotes.has(note)) selectedNotes.delete(note);
-        else selectedNotes.add(note);
-      } else {
-        selectedNotes.clear();
-        selectedNotes.add(note);
-      }
-      updateManualUI();
-    }
-
-    function updateManualUI() {
-      document.querySelectorAll('.note-btn').forEach(btn => {
-        btn.classList.toggle('active', selectedNotes.has(btn.dataset.note));
-      });
-
-      const matches = [];
-      document.querySelectorAll('.note-marker').forEach(marker => {
-        const isMatch = selectedNotes.has(marker.dataset.note);
-        marker.classList.toggle('highlighted', isMatch);
-        if (isMatch) {
-          matches.push({
-            pitch: marker.dataset.pitch,
-            guitar_string: Number(marker.dataset.string),
-            fret: Number(marker.dataset.fret)
-          });
-        }
-      });
-
-      if (matches.length === 0) {
-        testLogEl.innerHTML = 'Cliquez sur une case du manche pour l\'entendre, ou utilisez le lecteur Viterbi ci-dessus.';
-      } else {
-        matches.sort((a, b) => b.guitar_string - a.guitar_string || a.fret - b.fret);
-        const badges = matches.map(m =>
-          `<span class="coord-badge" onclick="pluckGuitarString(${m.guitar_string}, ${m.fret})"><strong>${m.pitch}</strong>: Corde ${m.guitar_string}, Case ${m.fret} 🔊</span>`
-        ).join('');
-        testLogEl.innerHTML = `
-          <div>Note(s) sélectionnée(s): <strong>${Array.from(selectedNotes).join(', ')}</strong> — <strong>${matches.length}</strong> positions</div>
-          <div class="coords-list">${badges}</div>
-        `;
-      }
-    }
-
-    function buildTimeline() {
-      timelineBarEl.innerHTML = '';
+    function buildInteractiveTab() {
+      tabGridEl.innerHTML = '';
       if (!activeSequence || !activeSequence.sequence) return;
+
+      const headersCol = document.createElement('div');
+      headersCol.className = 'tab-string-headers';
+      ['e', 'B', 'G', 'D', 'A', 'E'].forEach(sName => {
+        const d = document.createElement('div');
+        d.className = 'tab-string-name';
+        d.textContent = sName;
+        headersCol.appendChild(d);
+      });
+      const spacer = document.createElement('div');
+      spacer.className = 'tab-label-spacer';
+      spacer.textContent = 'Accord';
+      headersCol.appendChild(spacer);
+      tabGridEl.appendChild(headersCol);
+
       activeSequence.sequence.forEach((stepObj, idx) => {
-        const pill = document.createElement('button');
-        pill.className = 'step-pill' + (idx === currentStepIdx ? ' active' : '');
-        pill.textContent = `${idx + 1}. ${stepObj.label}`;
-        pill.addEventListener('click', () => {
+        const col = document.createElement('div');
+        col.className = 'tab-column' + (idx === currentStepIdx ? ' active' : '');
+        col.dataset.stepIdx = idx;
+
+        const fretByGuitarString = {};
+        let highestString = 99;
+        stepObj.positions.forEach(p => {
+          fretByGuitarString[p.guitar_string] = p.fret;
+          if (p.guitar_string < highestString) highestString = p.guitar_string;
+        });
+
+        for (let gStr = 1; gStr <= 6; gStr++) {
+          const cell = document.createElement('div');
+          cell.className = 'tab-cell';
+          if (fretByGuitarString[gStr] !== undefined) {
+            const badge = document.createElement('span');
+            badge.className = 'tab-fret-num' + (gStr === highestString ? ' is-melody' : '');
+            badge.textContent = fretByGuitarString[gStr];
+            cell.appendChild(badge);
+          }
+          col.appendChild(cell);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'tab-col-footer';
+        footer.textContent = stepObj.label;
+        footer.title = `${idx + 1}. ${stepObj.label} (${stepObj.time_sec}s)`;
+        col.appendChild(footer);
+
+        col.addEventListener('click', () => {
           stopPlayback();
           currentStepIdx = idx;
           renderSequenceStep(true);
         });
-        timelineBarEl.appendChild(pill);
+
+        tabGridEl.appendChild(col);
       });
+
+      const costStr = activeSequence.total_biomechanical_cost !== undefined
+        ? `Coût Viterbi total : ${activeSequence.total_biomechanical_cost}`
+        : '';
+      songMetaInfo.textContent = `${activeSequence.project || 'Séquence'} (${activeSequence.sequence.length} accords) ${costStr ? '• ' + costStr : ''}`;
     }
 
     function renderSequenceStep(playAudio = true) {
@@ -795,43 +1716,203 @@
       document.querySelectorAll('.note-btn').forEach(btn => btn.classList.remove('active'));
 
       const stepObj = activeSequence.sequence[currentStepIdx];
-      const posSet = new Set(stepObj.positions.map(p => `${p.guitar_string}:${p.fret}`));
+      const posMap = new Map();
+      let melodyGuitarString = 99;
 
-      document.querySelectorAll('.note-marker').forEach(marker => {
-        const key = `${marker.dataset.string}:${marker.dataset.fret}`;
-        marker.classList.toggle('highlighted', posSet.has(key));
-      });
-
-      // Mise à jour de la timeline
-      document.querySelectorAll('.step-pill').forEach((pill, idx) => {
-        pill.classList.toggle('active', idx === currentStepIdx);
-        if (idx === currentStepIdx) {
-          pill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      stepObj.positions.forEach(p => {
+        posMap.set(`${p.guitar_string}:${p.fret}`, p);
+        if (p.guitar_string < melodyGuitarString) {
+          melodyGuitarString = p.guitar_string;
         }
       });
 
-      // Faire sonner les positions proposées sur le manche
+      // Calcul de l'ancre et de la zone de main (4 cases)
+      const fretted = stepObj.positions.filter(p => p.fret > 0).map(p => p.fret);
+      const minFret = fretted.length ? Math.min(...fretted) : 0;
+      const maxFret = fretted.length ? Math.max(...fretted) : 0;
+      const span = fretted.length >= 2 ? (maxFret - minFret) : 0;
+
+      // Mettre en évidence la zone de la main sur le manche
+      document.querySelectorAll('.fret-header[data-header-fret]').forEach(h => {
+        const f = Number(h.dataset.headerFret);
+        const inZone = minFret > 0 && f >= minFret && f <= Math.max(maxFret, minFret + 3);
+        h.classList.toggle('active-hand-zone', inZone);
+      });
+
+      document.querySelectorAll('.fret-cell[data-cell-fret]').forEach(c => {
+        const f = Number(c.dataset.cellFret);
+        const inZone = minFret > 0 && f >= minFret && f <= Math.max(maxFret, minFret + 3);
+        c.classList.toggle('in-hand-span', inZone);
+      });
+
+      // Indicateurs cordes jouées / cordes à vide / cordes étouffées (X)
+      const stringUsedMap = {};
+      stepObj.positions.forEach(p => { stringUsedMap[p.guitar_string] = p.fret; });
+      for (let s = 1; s <= 6; s++) {
+        const dotEl = document.getElementById(`strStatus_${s}`);
+        if (!dotEl) continue;
+        if (stringUsedMap[s] === undefined) {
+          dotEl.textContent = '×';
+          dotEl.className = 'string-status-dot muted';
+        } else if (stringUsedMap[s] === 0) {
+          dotEl.textContent = '○';
+          dotEl.className = 'string-status-dot open';
+        } else {
+          dotEl.textContent = '●';
+          dotEl.className = 'string-status-dot open';
+        }
+      }
+
+      // Pastilles sur le manche
+      document.querySelectorAll('.note-marker').forEach(marker => {
+        const key = `${marker.dataset.string}:${marker.dataset.fret}`;
+        const isHit = posMap.has(key);
+        const isMelody = isHit && Number(marker.dataset.string) === melodyGuitarString;
+        marker.classList.toggle('highlighted', isHit);
+        marker.classList.toggle('is-melody', isMelody);
+      });
+
+      // Colonne active dans la tablature
+      document.querySelectorAll('.tab-column').forEach((col, idx) => {
+        const active = idx === currentStepIdx;
+        col.classList.toggle('active', active);
+        if (active) {
+          col.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      });
+
       if (playAudio) {
         strumVoicing(stepObj.positions);
       }
 
-      const badges = stepObj.positions
+      stepCounterEl.innerHTML = `Étape <strong>${currentStepIdx + 1} / ${activeSequence.sequence.length}</strong> — <strong>${stepObj.label}</strong>`;
+      handPositionBadge.textContent = minFret > 0
+        ? `[Position de main : Cases ${minFret} à ${Math.max(maxFret, minFret + 3)}]`
+        : `[Position ouverte : Sillet]`;
+
+      metricAnchor.textContent = minFret > 0 ? `Case ${minFret}` : 'Cordes à vide (0)';
+      metricSpan.textContent = `${span} case${span > 1 ? 's' : ''}`;
+      metricTime.textContent = `${Number(stepObj.time_sec).toFixed(2)}s`;
+
+      coordsListEl.innerHTML = stepObj.positions
         .slice()
         .sort((a, b) => b.guitar_string - a.guitar_string)
         .map(p =>
-          `<span class="coord-badge" onclick="pluckGuitarString(${p.guitar_string}, ${p.fret})"><strong>${p.pitch}</strong> : Corde ${p.guitar_string}, Case ${p.fret} 🔊</span>`
+          `<span class="coord-badge" onclick="pluckGuitarString(${p.guitar_string}, ${p.fret})">
+            <strong>${p.pitch}</strong> · Corde ${p.guitar_string} Case ${p.fret} 🔊
+          </span>`
         )
         .join('');
-
-      testLogEl.innerHTML = `
-        <div>
-          <strong>${activeSequence.project || 'Séquence Viterbi'}</strong> —
-          Étape <strong>${currentStepIdx + 1} / ${activeSequence.sequence.length}</strong> —
-          Accord proposé : <strong>${stepObj.label}</strong> (t = ${stepObj.time_sec}s)
-        </div>
-        <div class="coords-list">${badges}</div>
-      `;
     }
+
+    // ============================================================================
+    // 5. GESTION DU GLISSER-DÉPOSER (.MID / .MIDI / .JSON)
+    // ============================================================================
+    function handleIncomingFile(file) {
+      if (!file) return;
+      stopPlayback();
+      const name = file.name;
+      const lower = name.toLowerCase();
+
+      document.getElementById('loadedFileName').textContent = name;
+
+      if (lower.endsWith('.json')) {
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (!parsed || !Array.isArray(parsed.sequence)) {
+              throw new Error('Structure JSON invalide (champ sequence manquant).');
+            }
+            activeSequence = parsed;
+            currentStepIdx = 0;
+            buildInteractiveTab();
+            renderSequenceStep(true);
+            showToast(`✅ JSON "${name}" importé (${parsed.sequence.length} accords)`);
+          } catch (err) {
+            showToast(`❌ Erreur JSON : ${err.message}`);
+          }
+        };
+        reader.readAsText(file);
+      } else if (lower.endsWith('.mid') || lower.endsWith('.midi')) {
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const t0 = performance.now();
+            const solved = arrangeMidiBufferToSequence(evt.target.result, name);
+            const dt = Math.round(performance.now() - t0);
+            activeSequence = solved;
+            currentStepIdx = 0;
+            buildInteractiveTab();
+            renderSequenceStep(true);
+            showToast(`🎸 "${name}" analysé par Viterbi en ${dt}ms (${solved.num_steps} accords) !`);
+          } catch (err) {
+            showToast(`❌ Erreur MIDI : ${err.message}`);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        showToast('⚠️ Format non supporté. Déposez un fichier .mid, .midi ou .json.');
+      }
+    }
+
+    // Drag & Drop sur toute la fenêtre
+    const dropOverlay = document.getElementById('dropOverlay');
+    let dragDepth = 0;
+
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      dropOverlay.classList.add('active');
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragDepth--;
+      if (dragDepth <= 0) {
+        dragDepth = 0;
+        dropOverlay.classList.remove('active');
+      }
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dropOverlay.classList.remove('active');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleIncomingFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    document.getElementById('universalFileInput').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleIncomingFile(e.target.files[0]);
+      }
+    });
+
+    // Exporter le JSON généré
+    document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+      if (!activeSequence) return;
+      const blob = new Blob([JSON.stringify(activeSequence, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'solved_progression.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 Fichier solved_progression.json téléchargé');
+    });
+
+    // ============================================================================
+    // 6. CONTRÔLES DE LECTURE & RACCOURCIS CLAVIER
+    // ============================================================================
+    const playSeqBtn = document.getElementById('playSeqBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValue = document.getElementById('speedValue');
 
     function stopPlayback() {
       isPlaying = false;
@@ -839,12 +1920,11 @@
         clearTimeout(playTimeoutId);
         playTimeoutId = null;
       }
-      playSeqBtn.textContent = '▶ Jouer la Tablature';
+      playSeqBtn.textContent = '▶ Lire la Tablature';
     }
 
     function scheduleNextStep() {
       if (!isPlaying || !activeSequence || !activeSequence.sequence.length) return;
-
       const seq = activeSequence.sequence;
       const curr = seq[currentStepIdx];
       const nextIdx = (currentStepIdx + 1) % seq.length;
@@ -852,77 +1932,57 @@
 
       const speed = parseFloat(speedSlider.value) || 1.0;
       let deltaSec = nextIdx > currentStepIdx ? (next.time_sec - curr.time_sec) : 0.6;
-      if (isNaN(deltaSec) || deltaSec <= 0.08 || deltaSec > 2.5) {
+      if (isNaN(deltaSec) || deltaSec <= 0.08 || deltaSec > 2.2) {
         deltaSec = 0.42;
       }
-
-      const delayMs = (deltaSec / speed) * 1000;
 
       playTimeoutId = setTimeout(() => {
         if (!isPlaying) return;
         currentStepIdx = nextIdx;
         renderSequenceStep(true);
         if (currentStepIdx === seq.length - 1) {
-          // Fin du morceau
           stopPlayback();
         } else {
           scheduleNextStep();
         }
-      }, delayMs);
+      }, (deltaSec / speed) * 1000);
     }
 
-    loadMarioBtn.addEventListener('click', () => {
+    document.getElementById('loadMarioBtn').addEventListener('click', (e) => {
       stopPlayback();
+      document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
+      e.currentTarget.classList.add('active-preset');
       activeSequence = MARIO_SEQUENCE;
       currentStepIdx = 0;
-      buildTimeline();
+      buildInteractiveTab();
       renderSequenceStep(true);
     });
 
-    loadDemoSeqBtn.addEventListener('click', () => {
+    document.getElementById('loadDemoSeqBtn').addEventListener('click', (e) => {
       stopPlayback();
+      document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
+      e.currentTarget.classList.add('active-preset');
       activeSequence = DEMO_SEQUENCE;
       currentStepIdx = 0;
-      buildTimeline();
+      buildInteractiveTab();
       renderSequenceStep(true);
     });
 
-    jsonFileInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        try {
-          const parsed = JSON.parse(evt.target.result);
-          if (parsed && Array.isArray(parsed.sequence)) {
-            stopPlayback();
-            activeSequence = parsed;
-            currentStepIdx = 0;
-            buildTimeline();
-            renderSequenceStep(true);
-          }
-        } catch (err) {
-          alert('Fichier JSON invalide : ' + err.message);
-        }
-      };
-      reader.readAsText(file);
-    });
-
-    prevStepBtn.addEventListener('click', () => {
+    document.getElementById('prevStepBtn').addEventListener('click', () => {
       if (!activeSequence) return;
       stopPlayback();
       currentStepIdx = (currentStepIdx - 1 + activeSequence.sequence.length) % activeSequence.sequence.length;
       renderSequenceStep(true);
     });
 
-    nextStepBtn.addEventListener('click', () => {
+    document.getElementById('nextStepBtn').addEventListener('click', () => {
       if (!activeSequence) return;
       stopPlayback();
       currentStepIdx = (currentStepIdx + 1) % activeSequence.sequence.length;
       renderSequenceStep(true);
     });
 
-    strumBtn.addEventListener('click', () => {
+    document.getElementById('strumBtn').addEventListener('click', () => {
       if (!activeSequence || !activeSequence.sequence.length) return;
       strumVoicing(activeSequence.sequence[currentStepIdx].positions);
     });
@@ -943,38 +2003,66 @@
       speedValue.textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
     });
 
-    colorPicker.addEventListener('input', (e) => {
-      document.documentElement.style.setProperty('--highlight', e.target.value);
-    });
-
-    showAllToggle.addEventListener('change', (e) => {
+    document.getElementById('showAllToggle').addEventListener('change', (e) => {
       fretboardEl.classList.toggle('show-ghosts', e.target.checked);
     });
 
-    clearBtn.addEventListener('click', () => {
-      stopPlayback();
-      selectedNotes.clear();
-      updateManualUI();
+    // Raccourcis clavier (Espace = Play/Pause, Flèches Gauche/Droite = Préc/Suiv)
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        playSeqBtn.click();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        document.getElementById('nextStepBtn').click();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        document.getElementById('prevStepBtn').click();
+      }
     });
 
-    // Initialisation
-    initButtons();
-    initFretboard();
-    buildTimeline();
-    renderSequenceStep(false);
+    // Explorateur manuel de notes (tiroir secondaire)
+    function initExplorerButtons() {
+      const container = document.getElementById('noteButtons');
+      NOTES.forEach(note => {
+        const btn = document.createElement('button');
+        btn.className = 'note-btn';
+        btn.textContent = note;
+        btn.dataset.note = note;
+        btn.addEventListener('click', () => {
+          stopPlayback();
+          const multi = document.getElementById('multiSelectToggle').checked;
+          if (multi) {
+            if (selectedNotes.has(note)) selectedNotes.delete(note);
+            else selectedNotes.add(note);
+          } else {
+            selectedNotes.clear();
+            selectedNotes.add(note);
+          }
+          document.querySelectorAll('.note-btn').forEach(b => {
+            b.classList.toggle('active', selectedNotes.has(b.dataset.note));
+          });
+          document.querySelectorAll('.note-marker').forEach(m => {
+            const match = selectedNotes.has(m.dataset.note);
+            m.classList.toggle('highlighted', match);
+            m.classList.remove('is-melody');
+          });
+        });
+        container.appendChild(btn);
+      });
 
-    // Essayer de charger automatiquement ../solved_progression.json si servi via un serveur HTTP
-    fetch('../solved_progression.json')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data && Array.isArray(data.sequence) && data.sequence.length > 0) {
-          activeSequence = data;
-          currentStepIdx = 0;
-          buildTimeline();
-          renderSequenceStep(false);
-        }
-      })
-      .catch(() => {});
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        selectedNotes.clear();
+        renderSequenceStep(false);
+      });
+    }
+
+    // Initialisation
+    initFretboard();
+    initExplorerButtons();
+    buildInteractiveTab();
+    renderSequenceStep(false);
   </script>
 </body>
 </html>
