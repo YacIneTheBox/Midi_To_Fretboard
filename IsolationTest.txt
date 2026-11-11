@@ -1,0 +1,43 @@
+Dans un pipeline en cascade comme le tien, une petite imprécision à l'étape 1 devient une erreur mathématique massive à l'étape 4. Pour identifier le coupable, tu dois utiliser la méthode du "Divide and Conquer" : isoler chaque composant et inspecter sa sortie brute avant qu'elle ne soit avalée par le composant suivant.
+
+Voici le protocole de diagnostic étape par étape pour trouver exactement où ton architecture déraille.
+
+### Test 1 : L'Isolation Audio (Meta Demucs)
+
+L'objectif est de vérifier si l'audio entrant dans l'IA de transcription est sain.
+
+* **Comment tester :** Mets le reste du code en pause. Fais passer ton morceau dans ton script `demucs_separator.py` et écoute attentivement le fichier `.wav` de la guitare isolée.
+* **Le symptôme d'échec :** Si la guitare sonne "sous l'eau", si les attaques de médiator sont effacées, ou s'il reste des fréquences de caisse claire, Basic Pitch va paniquer.
+* **La solution :** Si la source est trop complexe, essaie de tester ton pipeline avec un enregistrement de guitare acoustique seule, sans aucun autre instrument, pour éliminer Demucs de l'équation temporairement.
+
+### Test 2 : La Transcription Neuronale (Basic Pitch)
+
+C'est souvent ici que les problèmes commencent. L'objectif est de voir si l'IA hallucine des notes ou en oublie.
+
+* **Comment tester :** Intercepte le fichier MIDI brut généré par `audio_transcriber.py` **avant** qu'il ne passe dans Librosa ou ton solveur. Ouvre LMMS (ou FL Studio), glisse le `.wav` de la guitare isolée sur une piste, et le fichier `.mid` brut sur une autre avec un synthétiseur de piano. Écoute les deux en même temps.
+* **Symptôme d'échec A (Trop de notes) :** Si tu entends une bouillie de notes très courtes (ghost notes) ou des glissements chromatiques bizarres, ton modèle est trop sensible.
+* *Correction :* Augmente le paramètre `onset_threshold` (ex: passe de 0.5 à 0.7) et le `minimum_note_length`.
+
+
+* **Symptôme d'échec B (Notes manquantes) :** Si le MIDI rate des accords joués doucement ou coupe les notes trop tôt.
+* *Correction :* Baisse le `frame_threshold` (la confiance requise pour maintenir une note).
+
+
+
+### Test 3 : La Quantification et le Découpage (Librosa)
+
+Si le fichier MIDI de l'étape 2 est bon mais que le résultat final est injouable, le problème vient de la création de tes `TimeSlice`.
+
+* **Comment tester :** Affiche dans ton terminal la liste des `TimeSlice` que ton code génère avant de les envoyer au moteur biomécanique.
+* **Le symptôme d'échec :** Un guitariste ne joue jamais un accord parfaitement en rythme (les 6 cordes ne résonnent pas à la milliseconde près). Si ton script regroupe mal ces notes, il va soit créer un accord géant impossible de 8 notes (tolérance trop large), soit exploser un accord de 4 notes en 4 accords séparés (tolérance trop stricte).
+* **La solution :** Ajuste ta fenêtre de clustering temporel ($\Delta t$). Une bonne tolérance pour regrouper des notes arpégées en un seul bloc d'accord se situe souvent entre 30 ms et 60 ms.
+
+### Test 4 : Le Moteur Biomécanique (Solveur de Viterbi)
+
+Pour savoir si tes équations de coût (`cost_model.py`) sont buggées, tu dois complètement retirer l'audio et l'IA de l'équation pour lui donner de la donnée parfaite.
+
+* **Comment tester :** Crée un script de test qui injecte une séquence d'accords MIDI codée en dur directement dans ton solveur. Par exemple, un Do Majeur classique suivi d'un Sol Majeur : `[[48, 52, 55, 60], [43, 47, 50, 55]]`.
+* **Le symptôme d'échec :** Si, avec ces données parfaites, ton UI web (ou ton MusicXML) t'affiche un doigté absurde (ex: un grand écart de 8 cases ou un barré inutile à la 10ème case).
+* **La solution :** Ton `transition_cost` est mal équilibré. Il faut revoir les pénalités : augmente massivement le coût des déplacements de l'ancre de la main, et augmente le bonus accordé aux doigts qui restent sur la même corde (les pivots).
+
+En testant ton code dans cet ordre strict (Audio $\rightarrow$ MIDI brut $\rightarrow$ MIDI quantifié $\rightarrow$ Biomécanique), tu isoleras immédiatement l'étape responsable du "foirage". Commence par écouter le `.mid` de Basic Pitch dans ton DAW, c'est généralement lui qui nécessite le plus de calibrage.
