@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -9,7 +10,7 @@ from constraints import DIFFICULTY_PROFILES, simplify_chord_pitches
 from demucs_separator import separate_guitar_stems
 
 # Intervalles consonants naturels à la guitare (en demi-tons)
-CONSONANT_GUITAR_INTERVALS = {3, 4, 5, 7, 8, 9, 12}
+CONSONANT_GUITAR_INTERVALS = {3, 4, 5, 7, 8, 9, 12, 15, 16}
 
 # Degrés d'une gamme majeure (et de sa relative mineure naturelle)
 DIATONIC_SCALE_OFFSETS = (0, 2, 4, 5, 7, 9, 11)
@@ -17,8 +18,6 @@ DIATONIC_SCALE_OFFSETS = (0, 2, 4, 5, 7, 9, 11)
 NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 
 # Voicings guitaristiques canoniques (Fondamentale, Quinte/Tierce, Octave/Tierce)
-# ordonnés du grave vers l'aigu pour que [:2] donne un Power Chord/Dyade (Facile),
-# [:3] ou [1:4] une Triade 3 cordes (Normal), et [:4] l'accord complet (Expert).
 CANONICAL_GUITAR_CHORDS: dict[str, list[int]] = {
     "C":   [48, 52, 55, 60],  # C3, E3, G3, C4 (x3201x — cordes 5,4,3,2)
     "Cm":  [48, 55, 60, 63],  # C3, G3, C4, Eb4 (x3554x — cordes 5,4,3,2)
@@ -51,10 +50,8 @@ def get_chord_pitches_for_difficulty(chord_name: str, difficulty: str) -> list[i
     """Sélectionne les notes idéales d'un accord canonique selon le niveau de difficulté."""
     base = CANONICAL_GUITAR_CHORDS.get(chord_name, CANONICAL_GUITAR_CHORDS["Dm"])
     if difficulty == "easy":
-        # Power chord / Dyade sur 2 cordes adjacentes (2 doigts max)
         return base[:2]
     if difficulty == "medium":
-        # Triade compacte sur 3 cordes adjacentes (D, G, B)
         return base[1:4]
     return base[:4]
 
@@ -81,6 +78,9 @@ def find_python_with_basic_pitch() -> str | None:
     return None
 
 
+# Version du moteur d'analyse pour invalider automatiquement tout ancien cache périmé
+ANALYSIS_ENGINE_VERSION = "v3_multimodel_cqt_pyin"
+
 _WORKER_SCRIPT = """
 import sys
 import json
@@ -100,7 +100,8 @@ bass_wav = sys.argv[3]
 mode = sys.argv[4]
 
 # 1. Chargement des pistes séparées par Demucs (22050 Hz mono)
-y_harm, sr = librosa.load(harmonic_wav, sr=22050, mono=True)
+y_guit, sr = librosa.load(guitar_wav, sr=22050, mono=True)
+y_harm, _ = librosa.load(harmonic_wav, sr=22050, mono=True)
 y_bass, _ = librosa.load(bass_wav, sr=22050, mono=True)
 
 # 2. Détection du Tempo (BPM) et de la Grille de Battements (Beat Tracking)
@@ -108,7 +109,6 @@ tempo, beat_frames = librosa.beat.beat_track(y=y_harm, sr=sr)
 bpm = float(np.atleast_1d(tempo)[0]) if len(np.atleast_1d(tempo)) > 0 else 120.0
 beat_times = librosa.frames_to_time(beat_frames, sr=sr).tolist()
 
-# Si le morceau a très peu de battements détectés, créer une grille régulière à 120 BPM
 if len(beat_times) < 4:
     duration = float(len(y_harm)) / sr
     beat_times = list(np.arange(0.2, duration, 0.5))
@@ -117,7 +117,6 @@ if len(beat_times) < 4:
 chroma_h = librosa.feature.chroma_cqt(y=y_harm, sr=sr)
 chroma_b = librosa.feature.chroma_cqt(y=y_bass, sr=sr, fmin=librosa.note_to_hz("E1"), n_octaves=3)
 
-# Détection automatique de la tonalité diatonique globale
 global_c = np.mean(chroma_h, axis=1) + 0.45 * np.mean(chroma_b, axis=1)
 DIATONIC = (0, 2, 4, 5, 7, 9, 11)
 best_root = max(range(12), key=lambda r: sum(global_c[(r + o) % 12] for o in DIATONIC))
@@ -125,7 +124,7 @@ diatonic_pcs = {(best_root + o) % 12 for o in DIATONIC}
 
 NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 rel_minor_root = (best_root + 9) % 12
-v_major_chord_name = NOTES[(rel_minor_root + 7) % 12]  # ex: "A" en Ré mineur
+v_major_chord_name = NOTES[(rel_minor_root + 7) % 12]
 
 templates = {}
 chord_tones = {}
@@ -140,7 +139,7 @@ for r in range(12):
     chord_tones[NOTES[r] + "m"] = (r, (r + 3) % 12, (r + 7) % 12)
 
 beat_chords = []
-step_beats = 2  # Évaluation harmonique tous les 2 temps (demi-mesure)
+step_beats = 2
 for i in range(0, max(1, len(beat_frames) - step_beats), step_beats):
     f0 = beat_frames[i]
     f1 = beat_frames[min(len(beat_frames) - 1, i + step_beats)]
@@ -164,21 +163,135 @@ for i in range(0, max(1, len(beat_frames) - step_beats), step_beats):
     t_sec = float(librosa.frames_to_time(f0, sr=sr))
     beat_chords.append({"time": round(t_sec, 3), "chord": best_c})
 
-# 4. Transcription Neuronale Basic Pitch sur le Stem Guitare Isolé (si mode lead ou full)
+# 4. Transcription Multi-Modèles Haute Précision (Basic Pitch + CQT Spectral Flux + pYIN HMM)
 note_data = []
 if mode in ("lead", "full") or not beat_chords:
+    hop = 256
+    # Modèle A : Spectrogramme Constant-Q haute résolution (E2=40 à E6=88) + Flux Spectral d'attaque
+    cqt = np.abs(
+        librosa.cqt(
+            y=y_guit,
+            sr=sr,
+            hop_length=hop,
+            fmin=librosa.note_to_hz("E2"),
+            n_bins=49,
+            bins_per_octave=12,
+        )
+    )
+    cqt_max = float(np.max(cqt)) + 1e-8
+    cqt_norm = cqt / cqt_max * 1.5
+    cqt_times = librosa.frames_to_time(np.arange(cqt.shape[1]), sr=sr, hop_length=hop)
+
+    cqt_diff = np.maximum(0.0, cqt_norm[:, 1:] - cqt_norm[:, :-1])
+    cqt_diff = np.pad(cqt_diff, ((0, 0), (1, 0)))
+
+    # Modèle B : Suivi de fondamentale monophonique probabiliste pYIN (Viterbi HMM)
+    f0_hz, voiced_flag, voiced_prob = librosa.pyin(
+        y_guit,
+        fmin=librosa.note_to_hz("E2"),
+        fmax=librosa.note_to_hz("E6"),
+        sr=sr,
+        hop_length=hop,
+    )
+    pyin_midi = np.round(librosa.hz_to_midi(f0_hz))
+
+    # Modèle C : Réseau de neurones convolutif Basic Pitch (sans melodia_trick qui crée des notes fantômes)
     _, _, note_events = predict(
         guitar_wav,
-        onset_threshold=0.56,
-        frame_threshold=0.36,
-        minimum_note_length=75.0,
-        minimum_frequency=82.0,
-        maximum_frequency=1000.0,
+        onset_threshold=0.52,
+        frame_threshold=0.32,
+        minimum_note_length=55.0,
+        minimum_frequency=80.0,
+        maximum_frequency=1320.0,
+        melodia_trick=False,
     )
-    note_data = [
-        {"start": float(n[0]), "end": float(n[1]), "pitch": int(n[2]), "amp": float(n[3])}
-        for n in note_events
-    ]
+
+    raw_candidates = sorted(
+        [
+            {
+                "start": float(n[0]),
+                "end": float(n[1]),
+                "pitch": int(n[2]),
+                "amp": float(n[3]),
+            }
+            for n in note_events
+        ],
+        key=lambda x: (x["start"], -x["amp"]),
+    )
+
+    # Validation croisée multi-modèles & filtrage physique des résonances sympathiques
+    verified = []
+    for n in raw_candidates:
+        p = n["pitch"]
+        if not (40 <= p <= 88):
+            continue
+        b = p - 40
+        f0_idx = int(np.searchsorted(cqt_times, n["start"]))
+        w_pre = slice(max(0, f0_idx - 3), max(1, f0_idx))
+        w_atk = slice(max(0, f0_idx - 1), min(cqt_norm.shape[1], f0_idx + 5))
+
+        pre_e = float(np.mean(cqt_norm[b, w_pre])) if w_pre.stop > w_pre.start else 0.0
+        post_e = float(np.max(cqt_norm[b, w_atk])) if w_atk.stop > w_atk.start else 0.0
+        flux_e = float(np.max(cqt_diff[b, w_atk])) if w_atk.stop > w_atk.start else 0.0
+        atk_ratio = (post_e + 1e-4) / (pre_e + 1e-4)
+
+        pyin_seg = pyin_midi[w_atk]
+        pyin_match = bool(np.any(np.abs(pyin_seg - p) <= 0.5))
+
+        # Éliminer les cordes à vide qui résonnent par sympathie sans attaque réelle du médiator/doigt
+        is_valid_pluck = (
+            pyin_match
+            or (flux_e >= 0.075 and post_e >= 0.18)
+            or (n["amp"] >= 0.65 and post_e >= 0.22 and atk_ratio >= 1.8)
+        )
+        if not is_valid_pluck:
+            continue
+
+        n["cqt_e"] = round(post_e, 3)
+        n["flux_e"] = round(flux_e, 3)
+        n["atk_ratio"] = round(atk_ratio, 2)
+        n["pyin"] = pyin_match
+
+        # Fusionner les doubles-pics de transitoires (< 85ms sur la même corde sans nouvelle attaque franche)
+        merged_into_prev = False
+        for prev in reversed(verified[-4:]):
+            if prev["pitch"] == p:
+                gap = n["start"] - prev["end"]
+                dt_onset = n["start"] - prev["start"]
+                if (gap < 0.085 and atk_ratio < 1.85) or dt_onset < 0.085:
+                    prev["end"] = max(prev["end"], n["end"])
+                    prev["amp"] = max(prev["amp"], n["amp"])
+                    prev["cqt_e"] = max(prev["cqt_e"], n["cqt_e"])
+                    merged_into_prev = True
+                break
+
+        if not merged_into_prev:
+            verified.append(n)
+
+    # Filtrer les harmoniques (+12, -12, +19 demi-tons) simultanées beaucoup plus faibles que la fondamentale
+    for n in verified:
+        p = n["pitch"]
+        t0 = n["start"]
+        is_harmonic_ghost = False
+        for other in verified:
+            if other is n:
+                continue
+            if abs(other["start"] - t0) <= 0.045:
+                dp = p - other["pitch"]
+                if dp in (12, 19, -12) and other["cqt_e"] >= n["cqt_e"] * 1.85 and not n["pyin"]:
+                    is_harmonic_ghost = True
+                    break
+        if not is_harmonic_ghost:
+            note_data.append(
+                {
+                    "start": round(n["start"], 3),
+                    "end": round(n["end"], 3),
+                    "pitch": int(n["pitch"]),
+                    "amp": round(float(n["amp"]), 3),
+                    "cqt_e": n["cqt_e"],
+                    "pyin": n["pyin"],
+                }
+            )
 
 scale_pcs = set(diatonic_pcs)
 scale_pcs.add((rel_minor_root + 11) % 12)  # sensible mineure harmonique
@@ -196,10 +309,11 @@ print("__JSON_START__" + json.dumps(payload) + "__JSON_END__")
 """
 
 
-def fold_to_guitar_sweet_spot(pitch: int, min_pitch: int = 45, max_pitch: int = 69) -> int:
+def fold_to_guitar_sweet_spot(pitch: int, min_pitch: int = 40, max_pitch: int = 84) -> int:
     """
-    Ramène une note dans la tessiture centrale ergonomique de la guitare
-    (A2=45 à A4=69, jouable intégralement dans les cases 0 à 7 sans sauts extrêmes).
+    Maintient une note dans la tessiture physique réelle de la guitare
+    (E2=40 à C6=84, soit de la 6e corde à vide jusqu'à la 20e case de la 1re corde),
+    sans écraser les solos aigus ni transposer les basses.
     """
     while pitch < min_pitch:
         pitch += 12
@@ -208,12 +322,11 @@ def fold_to_guitar_sweet_spot(pitch: int, min_pitch: int = 45, max_pitch: int = 
     return pitch
 
 
-def quantize_to_beat_grid(t_sec: float, beat_times: list[float], subdivisions: int = 2) -> float:
-    """Aligne un instant `t_sec` sur la grille rythmique des temps détectés (croches ou doubles-croches)."""
+def quantize_to_beat_grid(t_sec: float, beat_times: list[float], subdivisions: int = 4) -> float:
+    """Aligne un instant `t_sec` sur la grille rythmique des temps détectés."""
     if not beat_times or len(beat_times) < 2:
         return round(t_sec, 3)
 
-    # Trouver le battement le plus proche
     idx = min(range(len(beat_times)), key=lambda i: abs(beat_times[i] - t_sec))
     b_time = beat_times[idx]
     beat_dur = (
@@ -249,9 +362,8 @@ def build_lead_slice_pitches(
     allow_double_stops: bool = True,
 ) -> list[int]:
     """
-    Extrait la note de solo/riff principale (ou un double-stop consonant de 2 notes
-    en tierce/quarte/quinte si deux cordes sont pincées franchement ensemble)
-    à partir du stem guitare isolé par Demucs.
+    Sélectionne la note principale ou les notes polyphoniques jouées simultanément
+    à partir du groupe de notes vérifiées par l'ensemble multi-modèles.
     """
     if not note_group:
         return []
@@ -259,7 +371,9 @@ def build_lead_slice_pitches(
     scored = []
     for n in note_group:
         dur = max(0.05, n["end"] - n["start"])
-        score = n["amp"] * (dur ** 0.35)
+        cqt_e = float(n.get("cqt_e", n["amp"]))
+        pyin_bonus = 1.20 if n.get("pyin", False) else 1.0
+        score = float(n["amp"]) * (cqt_e ** 0.5) * (dur ** 0.25) * pyin_bonus
         p = fold_to_guitar_sweet_spot(int(n["pitch"]))
         scored.append((score, float(n["amp"]), p))
 
@@ -272,24 +386,28 @@ def build_lead_slice_pitches(
             seen.add(p)
             unique_scored.append((sc, amp, p))
 
-    # Filtrer les harmoniques d'octave (+12)
+    # Filtrer les harmoniques d'octave (+12) résiduelles
     cleaned = [
         (sc, amp, p)
         for sc, amp, p in unique_scored
-        if not any((p - op) == 12 and oamp >= amp * 0.80 for _, oamp, op in unique_scored)
+        if not any((p - op) == 12 and oamp >= amp * 0.85 for _, oamp, op in unique_scored)
     ] or unique_scored
 
     p0_score, p0_amp, p0_pitch = cleaned[0]
     if not allow_double_stops or max_notes <= 1 or len(cleaned) < 2:
         return [p0_pitch]
 
-    # N'autoriser une 2e note (double-stop) que si elle est très franche (>= 72% du score principal)
-    # et forme une tierce (3, 4), quarte (5) ou quinte (7)
+    selected = [p0_pitch]
     for sc, amp, cand_p in cleaned[1:]:
-        if sc >= p0_score * 0.72 and abs(cand_p - p0_pitch) in (3, 4, 5, 7):
-            return sorted([p0_pitch, cand_p])
+        if len(selected) >= max_notes:
+            break
+        # Éviter les collisions de demi-ton dissonantes (bruit de frettes)
+        if any(abs(cand_p - ex) <= 1 for ex in selected):
+            continue
+        if sc >= p0_score * 0.58 and abs(cand_p - p0_pitch) in CONSONANT_GUITAR_INTERVALS:
+            selected.append(cand_p)
 
-    return [p0_pitch]
+    return sorted(selected)
 
 
 def transcribe_audio_to_slices(
@@ -297,15 +415,17 @@ def transcribe_audio_to_slices(
     difficulty: str = "medium",
     time_window_sec: float | None = None,
     mode: str = "full",
+    force_recompute: bool = False,
 ) -> list[TimeSlice]:
     """
-    Pipeline IA de transcription Audio -> Tablature Guitare de 2e génération :
-    1. Démixage IA 6-stems par Demucs v4 (`htdemucs_6s`) sur GPU RTX 3070 (isole la guitare et la basse).
-    2. Beat Tracking (détection BPM & temps) + Analyse Harmonique Chroma CQT pondérée par la tonalité.
-    3. Trois modes spécialisés :
+    Pipeline IA de transcription Audio -> Tablature Guitare de 3e génération (Multi-Modèles) :
+    1. Démixage IA 6-stems haute précision par Demucs v4 (`htdemucs_6s`, shifts=2, anti-aliasing) sur GPU.
+    2. Fusion Multi-Modèles : Basic Pitch (CNN) + CQT Spectral Flux (attaque physique) + pYIN (HMM fondamental).
+    3. Fenêtre de clustering resserrée (40-90 ms) préservant les doubles-croches, arpèges et notes répétées.
+    4. Trois modes spécialisés :
        - `chords` (🎸 Accords / Rythmique) : Grille d'accords authentiques calée sur les temps.
-       - `lead`   (⚡ Solo / Riffs) : Phrasés mélodiques & double-stops extraits du stem guitare isolé.
-       - `full`   (🎼 Arrangement Complet) : Accords sur les temps forts + riffs/solos intercalés.
+       - `lead`   (⚡ Solo / Riffs) : Phrasés mélodiques & double-stops sur toute la tessiture du manche.
+       - `full`   (🎼 Arrangement Complet) : Transcription polyphonique complète enrichie du contexte harmonique.
     """
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"Fichier audio introuvable : {audio_path}")
@@ -316,16 +436,20 @@ def transcribe_audio_to_slices(
             "Le moteur 'basic-pitch' / 'librosa' est introuvable. Vérifiez GuitarJamAi/.venv."
         )
 
-    # 1. Séparation des stems (Guitare pure, Harmonie, Basse) via Demucs v4 (GPU RTX 3070)
+    # 1. Séparation des stems via Demucs v4 (GPU RTX 3070)
     stems = separate_guitar_stems(audio_path, max_duration_sec=90.0)
     stem_dir = os.path.dirname(stems["guitar"])
-    analysis_cache_path = os.path.join(stem_dir, "analysis_v2.json")
 
-    if os.path.exists(analysis_cache_path):
+    # Cache dynamique basé sur le hash du code du worker pour invalider automatiquement tout ancien cache
+    worker_hash = hashlib.sha1(
+        f"{ANALYSIS_ENGINE_VERSION}:{_WORKER_SCRIPT}".encode("utf-8")
+    ).hexdigest()[:10]
+    analysis_cache_path = os.path.join(stem_dir, f"analysis_{ANALYSIS_ENGINE_VERSION}_{worker_hash}.json")
+
+    if os.path.exists(analysis_cache_path) and not force_recompute:
         with open(analysis_cache_path, "r", encoding="utf-8") as f:
             analysis = json.load(f)
     else:
-        # 2. Exécution du worker d'analyse rythmique, harmonique et neuronale (toujours en mode 'full' pour tout mettre en cache)
         cmd = [
             py_exec,
             "-c",
@@ -348,6 +472,7 @@ def transcribe_audio_to_slices(
         analysis = json.loads(stdout.split(start_tag)[1].split(end_tag)[0])
         with open(analysis_cache_path, "w", encoding="utf-8") as f:
             json.dump(analysis, f)
+
     beat_times: list[float] = analysis.get("beat_times", [])
     beat_chords: list[dict] = analysis.get("beat_chords", [])
     scale_pcs: set[int] = set(analysis.get("scale_pcs", range(12)))
@@ -362,7 +487,6 @@ def transcribe_audio_to_slices(
     if mode == "chords" and beat_chords:
         slices: list[TimeSlice] = []
         repeat_count = 0
-        # En mode facile, on ne joue l'accord qu'aux changements ou toutes les 2 demi-mesures
         max_consecutive_repeats = 1 if difficulty == "easy" else 2
 
         for bc in beat_chords:
@@ -387,21 +511,26 @@ def transcribe_audio_to_slices(
         return slices
 
     # =========================================================================
-    # FILTRAGE DES NOTES DU STEM GUITARE ISOLÉ (POUR MODES `lead` ET `full`)
+    # FILTRAGE & REGROUPEMENT HAUTE PRÉCISION (MODES `lead` ET `full`)
     # =========================================================================
+    # Filtre souple respectant les chromatismes, notes de blues et notes vérifiées par pYIN/CQT
     confident_notes = [
         n for n in raw_notes
-        if n["amp"] >= 0.40 and (n["end"] - n["start"]) >= 0.07
-        and ((n["pitch"] % 12) in scale_pcs or n["amp"] >= 0.64)
+        if (n["end"] - n["start"]) >= 0.05
+        and (
+            n.get("pyin", False)
+            or n["amp"] >= 0.44
+            or ((n["pitch"] % 12) in scale_pcs and n["amp"] >= 0.36)
+        )
     ]
     if not confident_notes and raw_notes:
-        confident_notes = [n for n in raw_notes if n["amp"] >= 0.35]
+        confident_notes = list(raw_notes)
 
-    audio_windows = {"easy": 0.38, "medium": 0.24, "hard": 0.14}
-    window = time_window_sec if time_window_sec is not None else audio_windows.get(difficulty, 0.24)
-    subdivisions = 2 if difficulty in ("easy", "medium") else 4
+    # Fenêtres de clustering conformes au protocole IsolationTest (38 ms à 95 ms)
+    audio_windows = {"easy": 0.095, "medium": 0.055, "hard": 0.038}
+    window = time_window_sec if time_window_sec is not None else audio_windows.get(difficulty, 0.055)
 
-    lead_slices: list[TimeSlice] = []
+    transcribed_slices: list[TimeSlice] = []
     if confident_notes:
         confident_notes.sort(key=lambda n: (n["start"], -n["amp"]))
         grouped: list[tuple[float, list[dict]]] = []
@@ -420,69 +549,75 @@ def transcribe_audio_to_slices(
         from converteur import midi_to_note
 
         for idx, (t_raw, grp) in enumerate(grouped):
-            t_q = quantize_to_beat_grid(t_raw, beat_times, subdivisions=subdivisions)
+            t_slice = round(t_raw, 3)
             next_dt = grouped[idx + 1][0] - t_raw if idx + 1 < len(grouped) else 0.5
-            allow_ds = (next_dt >= 0.28) and (mode == "lead") and (max_notes >= 2)
-            pitches = build_lead_slice_pitches(grp, max_notes=max_notes, allow_double_stops=allow_ds)
+            allow_poly = (max_notes >= 2) and (mode == "full" or next_dt >= 0.16)
+            slice_max_notes = max_notes if mode == "full" else min(2, max_notes)
+
+            pitches = build_lead_slice_pitches(
+                grp,
+                max_notes=slice_max_notes,
+                allow_double_stops=allow_poly,
+            )
             if not pitches:
                 continue
 
-            if lead_slices and lead_slices[-1].pitches == pitches and (t_q - lead_slices[-1].time_sec) < 0.42:
+            # Ne supprimer que les micro-rebonds physiques (< 85ms) de la même note
+            if (
+                transcribed_slices
+                and transcribed_slices[-1].pitches == pitches
+                and (t_slice - transcribed_slices[-1].time_sec) < 0.085
+            ):
                 continue
 
-            c_ctx = find_active_chord_name(t_q, beat_chords)
+            c_ctx = find_active_chord_name(t_slice, beat_chords)
             note_lbl = "+".join(midi_to_note(p) for p in pitches)
-            lbl = f"{c_ctx} · {note_lbl}" if c_ctx else note_lbl
+            lbl = f"{c_ctx} · {note_lbl}" if (c_ctx and mode == "full") else note_lbl
 
-            lead_slices.append(
+            transcribed_slices.append(
                 TimeSlice(
-                    time_sec=t_q,
+                    time_sec=t_slice,
                     pitches=pitches,
                     label=lbl,
                 )
             )
 
     if mode == "lead" or not beat_chords:
-        return lead_slices
+        return transcribed_slices
 
     # =========================================================================
-    # MODE 3 : 🎼 ARRANGEMENT COMPLET (`mode == "full"` : ACCORDS + RIFFS)
+    # MODE 3 : 🎼 ARRANGEMENT COMPLET (`mode == "full"`)
     # =========================================================================
-    # Insère les accords canoniques sur les changements d'accords / temps forts,
-    # et tisse les riffs/fills de la guitare isolée entre les accords !
-    chord_anchors: list[TimeSlice] = []
+    # Conserve 100% des notes/accords réellement joués par la guitare, et n'insère un accord
+    # d'accompagnement harmonique que dans les longs silences (> 1.2s sans note de guitare).
+    merged: list[TimeSlice] = list(transcribed_slices)
     prev_chord = None
-    for idx, bc in enumerate(beat_chords):
+    for bc in beat_chords:
         c_name = bc["chord"]
-        # Poser l'accord à chaque changement d'accord ou toutes les 2 mesures (4 demi-mesures)
-        if c_name != prev_chord or (idx % 4 == 0):
-            chord_anchors.append(
-                TimeSlice(
-                    time_sec=bc["time"],
-                    pitches=get_chord_pitches_for_difficulty(c_name, difficulty),
-                    label=c_name,
+        t_bc = bc["time"]
+        if c_name != prev_chord:
+            if all(abs(ts.time_sec - t_bc) >= 0.65 for ts in transcribed_slices):
+                merged.append(
+                    TimeSlice(
+                        time_sec=round(t_bc, 3),
+                        pitches=get_chord_pitches_for_difficulty(c_name, difficulty),
+                        label=c_name,
+                    )
                 )
-            )
             prev_chord = c_name
-
-    merged: list[TimeSlice] = list(chord_anchors)
-    for ls in lead_slices:
-        # N'insérer le riff mélodique que s'il ne tombe pas en collision immédiate (< 0.24s) avec un accord posé
-        if all(abs(ls.time_sec - ca.time_sec) >= 0.24 for ca in chord_anchors):
-            merged.append(ls)
 
     merged.sort(key=lambda s: s.time_sec)
     return merged
 
 
 if __name__ == "__main__":
-    test_audio = "/home/yacine/Downloads/Dire Straits - Sultans Of Swing.mp3"
+    test_audio = "/home/yacine/Downloads/Asturias.mp3"
     if not os.path.exists(test_audio):
-        test_audio = "/home/yacine/Documents/GuitarJamAi/guitar_capture.wav"
+        test_audio = "/home/yacine/Downloads/Dire Straits - Sultans Of Swing.mp3"
     if os.path.exists(test_audio):
         for m in ("chords", "lead", "full"):
             print(f"\n🎸 Test mode='{m}' sur {os.path.basename(test_audio)}...")
             sl = transcribe_audio_to_slices(test_audio, difficulty="medium", mode=m)
             print(f"✅ {len(sl)} étapes extraites :")
-            for s in sl[:8]:
+            for s in sl[:12]:
                 print(f"  t={s.time_sec:5.2f}s [{s.label}] -> {s.pitches}")

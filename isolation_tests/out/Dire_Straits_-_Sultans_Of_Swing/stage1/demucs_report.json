@@ -1,0 +1,39 @@
+{
+  "audio_path": "/home/yacine/Downloads/Dire Straits - Sultans Of Swing.mp3",
+  "stage1_dir": "isolation_tests/out/Dire_Straits_-_Sultans_Of_Swing/stage1",
+  "is_cached": false,
+  "guitar_stem": "isolation_tests/out/Dire_Straits_-_Sultans_Of_Swing/stage1/guitar.wav",
+  "harmonic_stem": "isolation_tests/out/Dire_Straits_-_Sultans_Of_Swing/stage1/harmonic.wav",
+  "bass_stem": "isolation_tests/out/Dire_Straits_-_Sultans_Of_Swing/stage1/bass.wav",
+  "metrics": {
+    "guitar": {
+      "duration_sec": 30.0,
+      "sample_rate": 22050,
+      "rms_energy": 0.0928,
+      "peak": 0.92,
+      "guitar_band_ratio": 0.983,
+      "sub_bass_bleed_ratio": 0.003,
+      "high_freq_bleed_ratio": 0.002
+    },
+    "harmonic": {
+      "duration_sec": 30.0,
+      "sample_rate": 22050,
+      "rms_energy": 0.1067,
+      "peak": 0.92,
+      "guitar_band_ratio": 0.953,
+      "sub_bass_bleed_ratio": 0.036,
+      "high_freq_bleed_ratio": 0.001
+    },
+    "bass": {
+      "duration_sec": 30.0,
+      "sample_rate": 22050,
+      "rms_energy": 0.1294,
+      "peak": 0.92,
+      "guitar_band_ratio": 0.743,
+      "sub_bass_bleed_ratio": 0.257,
+      "high_freq_bleed_ratio": 0.0
+    }
+  },
+  "warnings": [],
+  "status": "PASS"
+}

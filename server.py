@@ -42,6 +42,7 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
         tuning_key = query_params.get("tuning", ["standard"])[0]
         capo = int(query_params.get("capo", [0])[0])
         mode = query_params.get("mode", ["full"])[0]
+        force_reload = query_params.get("force_reload", ["0"])[0] in ("1", "true", "yes")
 
         content_length = int(self.headers.get("Content-Length", 0))
         if content_length <= 0:
@@ -85,8 +86,10 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
                     f.write(body)
 
             try:
-                # 1. Transcription Audio -> TimeSlices (Demucs v4 + Beat Tracking + Mode)
-                slices = transcribe_audio_to_slices(file_path, difficulty=difficulty, mode=mode)
+                # 1. Transcription Audio -> TimeSlices (Demucs v4 + Multi-Modèles + Beat Tracking + Mode)
+                slices = transcribe_audio_to_slices(
+                    file_path, difficulty=difficulty, mode=mode, force_recompute=force_reload
+                )
                 if not slices:
                     self.send_error(422, "Aucune note détectée dans ce fichier audio.")
                     return

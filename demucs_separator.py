@@ -30,7 +30,7 @@ def _get_demucs_model():
 
 def _compute_file_hash(file_path: str, max_duration_sec: float) -> str:
     h = hashlib.sha1()
-    h.update(f"dur={max_duration_sec}:".encode("utf-8"))
+    h.update(f"v3_hq:dur={max_duration_sec}:".encode("utf-8"))
     with open(file_path, "rb") as f:
         while chunk := f.read(65536):
             h.update(chunk)
@@ -108,7 +108,7 @@ def separate_guitar_stems(
         sources = apply_model(
             model,
             wav_norm,
-            shifts=0,
+            shifts=2 if device == "cuda" else 0,
             split=True,
             overlap=0.25,
             device=device,
@@ -118,23 +118,28 @@ def separate_guitar_stems(
     # Stems de htdemucs_6s : ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano']
     src_map = {name: sources[idx].cpu().numpy() for idx, name in enumerate(model.sources)}
 
-    guitar_stereo = src_map["guitar"]
-    other_stereo = src_map["other"]
-    piano_stereo = src_map["piano"]
-    bass_stereo = src_map["bass"]
+    drums_mono = src_map["drums"].mean(axis=0)
+    vocals_mono = src_map["vocals"].mean(axis=0)
+    guitar_mono = src_map["guitar"].mean(axis=0)
+    other_mono = src_map["other"].mean(axis=0)
+    piano_mono = src_map["piano"].mean(axis=0)
+    bass_mono = src_map["bass"].mean(axis=0)
 
-    # Conversion en mono et sous-échantillonnage propre 44100 -> 22050 Hz (décimation par 2 après anti-aliasing)
-    guitar_mono = guitar_stereo.mean(axis=0)
-    other_mono = other_stereo.mean(axis=0)
-    piano_mono = piano_stereo.mean(axis=0)
-    bass_mono = bass_stereo.mean(axis=0)
-
-    # Si le morceau contient très peu de guitare directe (ex: morceau de synthé/piano),
-    # on renforce avec `other` + `piano`
+    mix_mono = audio_44k.mean(axis=-1)
+    mix_rms = float(np.sqrt(np.mean(mix_mono ** 2)) + 1e-9)
+    drums_rms = float(np.sqrt(np.mean(drums_mono ** 2)))
+    vocals_rms = float(np.sqrt(np.mean(vocals_mono ** 2)))
     guitar_rms = float(np.sqrt(np.mean(guitar_mono ** 2)) + 1e-9)
     other_rms = float(np.sqrt(np.mean((other_mono + piano_mono) ** 2)) + 1e-9)
 
-    if guitar_rms < 0.008 and other_rms > guitar_rms * 2.0:
+    # Si l'enregistrement est déjà une guitare seule / instrumentale (sans batterie ni chant significatifs),
+    # htdemucs_6s répartit parfois les cordes graves (E2/A2) dans 'bass' et les attaques nylon dans 'piano'.
+    # On recombine tous les stems non-vocaux/non-percussifs pour conserver 100% des transitoires et des basses.
+    is_solo_instrumental = (drums_rms + vocals_rms) < (0.18 * mix_rms)
+
+    if is_solo_instrumental:
+        lead_signal = guitar_mono + other_mono + piano_mono + bass_mono
+    elif guitar_rms < 0.008 and other_rms > guitar_rms * 2.0:
         lead_signal = guitar_mono + 0.85 * (other_mono + piano_mono)
     else:
         # Guitare principale + léger soutien de `other` (certaines guitares avec effets sont dans `other`)
@@ -142,10 +147,12 @@ def separate_guitar_stems(
 
     harmonic_signal = guitar_mono + 0.55 * other_mono + 0.45 * piano_mono + 0.30 * bass_mono
 
-    # Décimation 44100 Hz -> 22050 Hz
-    lead_22k = lead_signal[::2]
-    harm_22k = harmonic_signal[::2]
-    bass_22k = bass_mono[::2]
+    # Sous-échantillonnage haute précision 44100 Hz -> 22050 Hz avec filtre anti-repliement (anti-aliasing)
+    from scipy.signal import resample_poly
+
+    lead_22k = resample_poly(lead_signal, up=1, down=2).astype(np.float32)
+    harm_22k = resample_poly(harmonic_signal, up=1, down=2).astype(np.float32)
+    bass_22k = resample_poly(bass_mono, up=1, down=2).astype(np.float32)
 
     # Normalisation douce pour optimiser la plage dynamique de Basic Pitch / Librosa
     def _norm(sig: np.ndarray) -> np.ndarray:

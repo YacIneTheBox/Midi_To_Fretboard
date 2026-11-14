@@ -1,0 +1,141 @@
+{
+  "project": "Biomechanical Fretboard Arranger",
+  "num_steps": 4,
+  "difficulty": "medium",
+  "capo": 0,
+  "tuning": [
+    40,
+    45,
+    50,
+    55,
+    59,
+    64
+  ],
+  "total_biomechanical_cost": 15.25,
+  "sequence": [
+    {
+      "step": 0,
+      "label": "Am",
+      "time_sec": 0.0,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 0,
+          "finger": 0,
+          "midi": 45,
+          "pitch": "A2"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 1,
+      "label": "F",
+      "time_sec": 1.0,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 1,
+          "finger": 1,
+          "midi": 41,
+          "pitch": "F2"
+        },
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 2,
+          "finger": 2,
+          "midi": 57,
+          "pitch": "A3"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "label": "C",
+      "time_sec": 2.0,
+      "positions": [
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 3,
+          "finger": 3,
+          "midi": 48,
+          "pitch": "C3"
+        },
+        {
+          "python_string": 2,
+          "guitar_string": 4,
+          "fret": 2,
+          "finger": 2,
+          "midi": 52,
+          "pitch": "E3"
+        },
+        {
+          "python_string": 4,
+          "guitar_string": 2,
+          "fret": 1,
+          "finger": 1,
+          "midi": 60,
+          "pitch": "C4"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "label": "G",
+      "time_sec": 3.0,
+      "positions": [
+        {
+          "python_string": 0,
+          "guitar_string": 6,
+          "fret": 3,
+          "finger": 3,
+          "midi": 43,
+          "pitch": "G2"
+        },
+        {
+          "python_string": 1,
+          "guitar_string": 5,
+          "fret": 2,
+          "finger": 2,
+          "midi": 47,
+          "pitch": "B2"
+        },
+        {
+          "python_string": 3,
+          "guitar_string": 3,
+          "fret": 0,
+          "finger": 0,
+          "midi": 55,
+          "pitch": "G3"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "audio_path": "/home/yacine/Downloads/Asturias - Guitar Lesson + TAB.mp3",
+  "stage1_dir": "isolation_tests/out/Asturias_-_Guitar_Lesson___TAB/stage1",
+  "is_cached": true,
+  "guitar_stem": "isolation_tests/out/Asturias_-_Guitar_Lesson___TAB/stage1/guitar.wav",
+  "harmonic_stem": "isolation_tests/out/Asturias_-_Guitar_Lesson___TAB/stage1/harmonic.wav",
+  "bass_stem": "isolation_tests/out/Asturias_-_Guitar_Lesson___TAB/stage1/bass.wav",
+  "metrics": {
+    "guitar": {
+      "duration_sec": 30.0,
+      "sample_rate": 22050,
+      "rms_energy": 0.0979,
+      "peak": 0.92,
+      "guitar_band_ratio": 0.47,
+      "sub_bass_bleed_ratio": 0.495,
+      "high_freq_bleed_ratio": 0.017
+    },
+    "harmonic": {
+      "duration_sec": 30.0,
+      "sample_rate": 22050,
+      "rms_energy": 0.0979,
+      "peak": 0.92,
+      "guitar_band_ratio": 0.506,
+      "sub_bass_bleed_ratio": 0.46,
+      "high_freq_bleed_ratio": 0.02
+    },
+    "bass": {
+      "duration_sec": 30.0,
+      "sample_rate": 22050,
+      "rms_energy": 0.0172,
+      "peak": 0.92,
+      "guitar_band_ratio": 0.863,
+      "sub_bass_bleed_ratio": 0.035,
+      "high_freq_bleed_ratio": 0.09
+    }
+  },
+  "warnings": [
+    "\u26a0\ufe0f Fuite de basses profondes (< 80 Hz) : r\u00e9sidus possibles de kick drum ou basse."
+  ],
+  "status": "WARNING"
+}
