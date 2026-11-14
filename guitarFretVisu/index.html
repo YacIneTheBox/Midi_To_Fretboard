@@ -1869,6 +1869,10 @@
 
     function uploadAudio(file) {
       const name = file.name;
+      if (!window.location.protocol.startsWith('http')) {
+        showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un fichier audio.");
+        return Promise.resolve();
+      }
       setBusy(`Analyse de « ${name} » : séparation des instruments, tempo et accords. Quelques secondes à quelques dizaines de secondes.`);
       const formData = new FormData();
       formData.append('audio', file);

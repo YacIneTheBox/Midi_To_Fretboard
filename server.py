@@ -1,35 +1,90 @@
 import http.server
 import json
 import os
+import re
 import socketserver
+import sys
 import tempfile
 import urllib.parse
+import webbrowser
 from fretboard import Fretboard, TUNING_PRESETS
 from constraints import generate_valid_voicings, DIFFICULTY_PROFILES
 from solver import solve_with_details
 from tab_exporter import export_to_json
 from audio_transcriber import transcribe_audio_to_slices
 
+HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
 PORT = 8000
-DIRECTORY = os.path.abspath(os.path.dirname(__file__))
+PROJECT_DIR = os.path.abspath(os.path.dirname(__file__))
+# S3 : seul le dossier de l'interface web est servi (plus le dépôt entier ni .git)
+WEB_DIR = os.path.join(PROJECT_DIR, "guitarFretVisu")
+LEGACY_PREFIX = "/guitarFretVisu"
+
+# S2 : origines et hôtes autorisés (bloque les POST venant d'autres sites et le DNS rebinding)
+ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
+ALLOWED_ORIGINS = {f"http://{h}" for h in ALLOWED_HOSTS}
+
+# S1 : extensions acceptées pour le fichier envoyé
+ALLOWED_UPLOAD_EXTENSIONS = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
+DEFAULT_UPLOAD_NAME = "uploaded_audio.wav"
+
+
+def safe_upload_name(raw_name: str) -> str:
+    """S1 : réduit le nom envoyé par le client à un nom de fichier simple et sûr."""
+    name = raw_name.replace("\\", "/").rsplit("/", 1)[-1]
+    name = re.sub(r"[^A-Za-z0-9._ -]", "_", name).strip(" .")
+    if not name or not name.lower().endswith(ALLOWED_UPLOAD_EXTENSIONS):
+        return DEFAULT_UPLOAD_NAME
+    return name[:120]
 
 
 class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=DIRECTORY, **kwargs)
+        super().__init__(*args, directory=WEB_DIR, **kwargs)
 
-    def end_headers(self):
-        # Permettre les requêtes CORS même si index.html est ouvert via file:// ou un autre port
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        super().end_headers()
+    def _host_allowed(self) -> bool:
+        return self.headers.get("Host", "") in ALLOWED_HOSTS
 
-    def do_OPTIONS(self):
-        self.send_response(200)
+    def do_GET(self):
+        if not self._host_allowed():
+            self.send_error(403, "Hôte non autorisé.")
+            return
+        # Compatibilité avec l'ancienne URL /guitarFretVisu/index.html
+        if self.path == LEGACY_PREFIX or self.path.startswith(LEGACY_PREFIX + "/"):
+            self.send_response(301)
+            self.send_header("Location", self.path[len(LEGACY_PREFIX):] or "/")
+            self.end_headers()
+            return
+        super().do_GET()
+
+    def do_HEAD(self):
+        if not self._host_allowed():
+            self.send_error(403, "Hôte non autorisé.")
+            return
+        super().do_HEAD()
+
+    def _send_json_error(self, code: int, message: str):
+        data = json.dumps({"error": message}).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
         self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
+        # S2 : un formulaire multipart part sans pré-vérification CORS, donc on contrôle
+        # nous-mêmes l'hôte et l'origine avant d'exécuter quoi que ce soit.
+        origin = self.headers.get("Origin")
+        if not self._host_allowed() or (origin is not None and origin not in ALLOWED_ORIGINS):
+            self.log_message(
+                "Requête refusée : Origin=%r Host=%r", origin, self.headers.get("Host")
+            )
+            self._send_json_error(
+                403,
+                f"Requête refusée (origine {origin!r}). Ouvrez l'interface via "
+                f"http://localhost:{PORT}/index.html et non en ouvrant le fichier directement.",
+            )
+            return
         parsed_url = urllib.parse.urlparse(self.path)
         if parsed_url.path == "/api/transcribe":
             self.handle_transcribe(parsed_url)
@@ -53,7 +108,7 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
 
         # Extraction du fichier audio
         content_type = self.headers.get("Content-Type", "")
-        filename = "uploaded_audio.wav"
+        filename = DEFAULT_UPLOAD_NAME
 
         with tempfile.TemporaryDirectory() as tmpdir:
             file_path = os.path.join(tmpdir, filename)
@@ -73,8 +128,7 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
                             for line in header_text.splitlines():
                                 if "filename=" in line:
                                     extracted = line.split("filename=")[1].strip('"\' ')
-                                    if extracted:
-                                        file_path = os.path.join(tmpdir, extracted)
+                                    file_path = os.path.join(tmpdir, safe_upload_name(extracted))
                             break
                 if payload is None:
                     self.send_error(400, "Fichier manquant dans le formulaire multipart.")
@@ -135,7 +189,7 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
                 ]
 
                 # 4. Génération de la réponse JSON
-                json_path = os.path.join(DIRECTORY, "solved_progression.json")
+                json_path = os.path.join(PROJECT_DIR, "solved_progression.json")
                 payload = export_to_json(
                     result.path,
                     json_path,
@@ -169,11 +223,13 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
 
 def start_server():
     socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(("", PORT), StudioServerHandler) as httpd:
+    with socketserver.TCPServer((HOST, PORT), StudioServerHandler) as httpd:
         print("=" * 76)
-        print(f"🚀 Studio Workstation démarré sur : http://localhost:{PORT}/guitarFretVisu/index.html")
+        print(f"🚀 Studio Workstation démarré sur : http://localhost:{PORT}/index.html")
         print("🎙️ Glisser-déposer de fichiers Audio (.mp3, .wav) et MIDI (.mid) actif !")
         print("=" * 76)
+        if "--no-browser" not in sys.argv:
+            webbrowser.open(f"http://localhost:{PORT}/index.html")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
