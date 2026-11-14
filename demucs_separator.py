@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import subprocess
 import tempfile
@@ -28,18 +29,35 @@ def _get_demucs_model():
     return model, device
 
 
-def _compute_file_hash(file_path: str, max_duration_sec: float) -> str:
+def _compute_file_hash(file_path: str, max_duration_sec: float | None) -> str:
     h = hashlib.sha1()
-    h.update(f"v3_hq:dur={max_duration_sec}:".encode("utf-8"))
+    h.update(f"v4:dur={max_duration_sec}:".encode("utf-8"))
     with open(file_path, "rb") as f:
         while chunk := f.read(65536):
             h.update(chunk)
     return h.hexdigest()[:16]
 
 
+def compute_file_hash(file_path: str, max_duration_sec: float | None = None) -> str:
+    """Empreinte du fichier audio (sert de clé de cache)."""
+    return _compute_file_hash(file_path, max_duration_sec)
+
+
+def decode_to_wav(input_audio_path: str, out_path: str, sr: int, channels: int,
+                  max_duration_sec: float | None = None) -> None:
+    """Décode n'importe quel format audio (mp3, m4a…) en WAV via ffmpeg."""
+    cmd = ["ffmpeg", "-y", "-i", input_audio_path]
+    if max_duration_sec:
+        cmd += ["-t", str(max_duration_sec)]
+    cmd += ["-ar", str(sr), "-ac", str(channels), out_path]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"Erreur ffmpeg lors du décodage de {input_audio_path} : {res.stderr[-800:]}")
+
+
 def separate_guitar_stems(
     input_audio_path: str,
-    max_duration_sec: float = 90.0,
+    max_duration_sec: float | None = None,
 ) -> dict[str, str]:
     """
     Sépare un fichier audio complet en pistes isolées via Demucs v4 (`htdemucs_6s`) sur GPU :
@@ -47,8 +65,12 @@ def separate_guitar_stems(
     - `harmonic_stem`: guitare + harmonie (piano/other) sans batterie ni chant
     - `bass_stem`: piste de basse isolée (pour fondations d'accords et fingerstyle)
 
+    - `mix`: le mélange original (22050 Hz mono), à transcrire tel quel si `is_solo`
+    - `is_solo`: "true" si l'enregistrement ne contient ni batterie ni chant significatifs
+
     Retourne un dictionnaire contenant les chemins vers les fichiers WAV 22050 Hz mono.
     Utilise un cache disque par empreinte SHA-1 pour accélérer les changements de mode.
+    `max_duration_sec=None` traite le morceau entier.
     """
     os.makedirs(CACHE_DIR, exist_ok=True)
     file_hash = _compute_file_hash(input_audio_path, max_duration_sec)
@@ -57,16 +79,18 @@ def separate_guitar_stems(
     guitar_path = os.path.join(stem_dir, "guitar_22k.wav")
     harmonic_path = os.path.join(stem_dir, "harmonic_22k.wav")
     bass_path = os.path.join(stem_dir, "bass_22k.wav")
+    mix_path = os.path.join(stem_dir, "mix_22k.wav")
+    meta_path = os.path.join(stem_dir, "stems_meta.json")
 
-    if (
-        os.path.exists(guitar_path)
-        and os.path.exists(harmonic_path)
-        and os.path.exists(bass_path)
-    ):
+    if all(os.path.exists(p) for p in (guitar_path, harmonic_path, bass_path, mix_path, meta_path)):
+        with open(meta_path, encoding="utf-8") as f:
+            meta = json.load(f)
         return {
             "guitar": guitar_path,
             "harmonic": harmonic_path,
             "bass": bass_path,
+            "mix": mix_path,
+            "is_solo": meta["is_solo"],
             "cached": "true",
         }
 
@@ -74,19 +98,7 @@ def separate_guitar_stems(
 
     # 1. Décodage stéréo 44100 Hz via ffmpeg pour Demucs
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp_44k:
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-i", input_audio_path,
-            "-t", str(max_duration_sec),
-            "-ar", "44100",
-            "-ac", "2",
-            tmp_44k.name,
-        ]
-        res = subprocess.run(cmd, capture_output=True, text=True)
-        if res.returncode != 0:
-            raise RuntimeError(f"Erreur ffmpeg lors de la préparation Demucs : {res.stderr}")
-
+        decode_to_wav(input_audio_path, tmp_44k.name, 44100, 2, max_duration_sec)
         audio_44k, sr = sf.read(tmp_44k.name, dtype="float32")
 
     if audio_44k.ndim == 1:
@@ -97,23 +109,40 @@ def separate_guitar_stems(
 
     model, device = _get_demucs_model()
 
-    # Format attendu par Demucs : (batch=1, channels=2, samples)
-    wav_tensor = torch.from_numpy(audio_44k.T).unsqueeze(0).to(device)
+    # Format attendu par Demucs : (batch=1, channels=2, samples).
+    # Le morceau entier reste en mémoire CPU : Demucs n'envoie au GPU que des segments
+    # de quelques secondes, ce qui évite de saturer la carte sur un morceau long.
+    wav_tensor = torch.from_numpy(np.ascontiguousarray(audio_44k.T)).unsqueeze(0)
     ref = wav_tensor.mean(0)
     ref_mean = ref.mean()
     ref_std = ref.std() + 1e-8
     wav_norm = (wav_tensor - ref_mean) / ref_std
 
-    with torch.no_grad():
-        sources = apply_model(
-            model,
-            wav_norm,
-            shifts=2 if device == "cuda" else 0,
-            split=True,
-            overlap=0.25,
-            device=device,
-        )[0]
-        sources = sources * ref_std + ref_mean
+    def _separate(run_device: str):
+        with torch.no_grad():
+            return apply_model(
+                model,
+                wav_norm,
+                shifts=2 if run_device == "cuda" else 0,
+                split=True,
+                overlap=0.25,
+                device=run_device,
+            )[0]
+
+    try:
+        sources = _separate(device)
+    except torch.OutOfMemoryError:
+        # Carte graphique saturée (autre programme, morceau très long) : repli sur le CPU
+        torch.cuda.empty_cache()
+        model.to("cpu")
+        try:
+            sources = _separate("cpu")
+        finally:
+            model.to(device)
+    finally:
+        if device == "cuda":
+            torch.cuda.empty_cache()
+    sources = sources * ref_std + ref_mean
 
     # Stems de htdemucs_6s : ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano']
     src_map = {name: sources[idx].cpu().numpy() for idx, name in enumerate(model.sources)}
@@ -164,10 +193,23 @@ def separate_guitar_stems(
     sf.write(guitar_path, _norm(lead_22k), 22050)
     sf.write(harmonic_path, _norm(harm_22k), 22050)
     sf.write(bass_path, _norm(bass_22k), 22050)
+    mix_22k = resample_poly(mix_mono, up=1, down=2).astype(np.float32)
+    sf.write(mix_path, _norm(mix_22k), 22050)
+
+    is_solo = "true" if is_solo_instrumental else "false"
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "is_solo": is_solo,
+            "drums_rms": drums_rms,
+            "vocals_rms": vocals_rms,
+            "mix_rms": mix_rms,
+        }, f)
 
     return {
         "guitar": guitar_path,
         "harmonic": harmonic_path,
         "bass": bass_path,
+        "mix": mix_path,
+        "is_solo": is_solo,
         "cached": "false",
     }

@@ -16,7 +16,7 @@ DIFFICULTY_PROFILES: dict[str, dict] = {
     },
     "hard": {
         "label": "Expert (Complet)",
-        "min_step_interval_sec": 0.12,  # Vélocité rapide mais articulée
+        "min_step_interval_sec": 0.0,   # Aucune note retirée : transcription complète
         "max_notes_per_chord": 6,       # Polyphonie complète 6 cordes
         "max_span": 4,                  # Écartement 4 cases + barrés 6 cordes
     },
@@ -110,43 +110,34 @@ def fold_pitch_to_guitar_range(
 
 def simplify_chord_pitches(pitches: list[int], max_notes: int) -> list[int]:
     """
-    Réduit le nombre de notes simultanées d'un accord selon le niveau de difficulté,
-    tout en éliminant les clusters dissonants d'un demi-ton (ex: B3+C4) et en
-    privilégiant un écartement harmonique compact et jouable à la guitare.
+    Réduit le nombre de notes simultanées d'un accord au maximum autorisé par le niveau.
+    Ne touche à rien si l'accord tient déjà (pas de filtrage des demi-tons : une 7e majeure
+    ou une seconde sont des notes réelles). Sinon garde mélodie + basse + notes internes
+    réparties régulièrement.
     """
-    raw_unique = sorted(set(pitches))
-    if not raw_unique:
-        return []
-
-    # 1. Filtrer les collisions d'un demi-ton (vibrato ou bruit de transcription)
-    # On parcourt de l'aigu (mélodie) vers le grave pour préserver la ligne mélodique
-    filtered_desc = [raw_unique[-1]]
-    for p in reversed(raw_unique[:-1]):
-        if all(abs(existing - p) >= 2 for existing in filtered_desc):
-            filtered_desc.append(p)
-    unique = sorted(filtered_desc)
-
+    unique = sorted(set(pitches))
     if len(unique) <= max_notes:
         return unique
     if max_notes <= 1:
         return [unique[-1]]
+    melody = unique[-1]
     if max_notes == 2:
-        melody = unique[-1]
-        # Privilégier une note consonante à <= 12 demi-tons sous la mélodie si possible
+        # Privilégier un intervalle consonant sous la mélodie (tierce, quarte, quinte, sixte, octave…)
         consonant_candidates = [
             p for p in unique[:-1]
             if (melody - p) in (3, 4, 5, 7, 8, 9, 12, 15, 16)
         ]
         if consonant_candidates:
-            # Prendre l'intervalle le plus compact (tierce, quarte, quinte, sixte ou octave)
-            best_partner = max(consonant_candidates, key=lambda p: -abs((melody - p) - 7))
+            best_partner = min(consonant_candidates, key=lambda p: abs((melody - p) - 7))
             return sorted([best_partner, melody])
         return [unique[0], melody]
 
-    # Garder basse + mélodie + les notes intermédiaires les mieux réparties
+    # Basse + mélodie + notes internes choisies à intervalles réguliers
     inner = unique[1:-1]
-    keep_inner = inner[: max_notes - 2]
-    return sorted(set([unique[0], *keep_inner, unique[-1]]))
+    k = max_notes - 2
+    step = len(inner) / k
+    keep_inner = [inner[int(i * step + step / 2)] for i in range(k)]
+    return sorted(set([unique[0], *keep_inner, melody]))
 
 
 def generate_valid_voicings(

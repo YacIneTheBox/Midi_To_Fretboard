@@ -11,7 +11,7 @@ from fretboard import Fretboard, TUNING_PRESETS
 from constraints import generate_valid_voicings, DIFFICULTY_PROFILES
 from solver import solve_with_details
 from tab_exporter import export_to_json
-from audio_transcriber import transcribe_audio_to_slices
+from audio_transcriber import arrange_transcription, transcribe_notes
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
 PORT = 8000
@@ -97,6 +97,9 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
         tuning_key = query_params.get("tuning", ["standard"])[0]
         capo = int(query_params.get("capo", [0])[0])
         mode = query_params.get("mode", ["full"])[0]
+        source = query_params.get("source", ["auto"])[0]
+        if source not in ("auto", "solo", "band"):
+            source = "auto"
         force_reload = query_params.get("force_reload", ["0"])[0] in ("1", "true", "yes")
 
         content_length = int(self.headers.get("Content-Length", 0))
@@ -140,18 +143,21 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
                     f.write(body)
 
             try:
-                # 1. Transcription Audio -> TimeSlices (Demucs v4 + Multi-Modèles + Beat Tracking + Mode)
-                slices = transcribe_audio_to_slices(
-                    file_path, difficulty=difficulty, mode=mode, force_recompute=force_reload
+                # 1. Transcription fidèle (une seule fois), puis arrangement selon difficulté / mode
+                transcription = transcribe_notes(
+                    file_path, source=source, force_recompute=force_reload
                 )
+                slices = arrange_transcription(transcription, difficulty=difficulty, mode=mode)
                 if not slices:
                     self.send_error(422, "Aucune note détectée dans ce fichier audio.")
                     return
 
-                # Pré-générer les 3 modes (instantané grâce au cache disque Demucs/Analyse)
+                # Les 3 modes sont dérivés de la même transcription (pas de nouvelle analyse)
                 modes_slices = {}
                 for m_key in ("full", "chords", "lead"):
-                    m_sl = slices if m_key == mode else transcribe_audio_to_slices(file_path, difficulty=difficulty, mode=m_key)
+                    m_sl = slices if m_key == mode else arrange_transcription(
+                        transcription, difficulty=difficulty, mode=m_key
+                    )
                     modes_slices[m_key] = [
                         {"timeSec": s.time_sec, "pitches": s.pitches, "label": s.label}
                         for s in m_sl
@@ -202,6 +208,7 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
                 )
                 payload["project"] = os.path.basename(file_path)
                 payload["mode"] = mode
+                payload["source"] = transcription.source
                 payload["raw_slices"] = valid_raw_slices
                 payload["modes_slices"] = modes_slices
 

@@ -51,6 +51,14 @@ if __name__ == "__main__":
         help="Mode d'arrangement audio : full (Accords + Riffs), chords (Grille d'accords), lead (Solo / Riffs)",
     )
 
+    parser.add_argument(
+        "--source",
+        "-s",
+        choices=["auto", "solo", "band"],
+        default="auto",
+        help="Audio : solo (guitare seule, pas de séparation), band (morceau avec groupe : Demucs isole la guitare), auto (détection)",
+    )
+
     args = parser.parse_args()
 
     fb = Fretboard(tuning=args.tuning, capo=args.capo)
@@ -59,7 +67,7 @@ if __name__ == "__main__":
     print(
         f"🎸 Configuration : Accordage={args.tuning.upper()} | Capodastre={args.capo} | "
         f"Difficulté={profile['label']} (max {profile['max_notes_per_chord']} notes/accord, "
-        f"fenêtre {profile['min_step_interval_sec']}s)"
+        f"écart min entre notes {profile['min_step_interval_sec']}s)"
     )
     print("=" * 82)
 
@@ -97,9 +105,9 @@ if __name__ == "__main__":
     if is_audio:
         from audio_transcriber import transcribe_audio_to_slices
         print(f"🎙️ Fichier Audio détecté : '{input_path}' (Mode: {args.mode.upper()})")
-        print("🧠 Démixage IA Demucs v4 (GPU) + Beat Tracking + Transcription Guitare en cours...")
+        print(f"🧠 Transcription en cours (source={args.source})...")
         slices = transcribe_audio_to_slices(
-            input_path, difficulty=args.difficulty, mode=args.mode
+            input_path, difficulty=args.difficulty, mode=args.mode, source=args.source
         )
         print(f"📥 Audio transcrit : {len(slices)} tranches temporelles extraites.")
     else:

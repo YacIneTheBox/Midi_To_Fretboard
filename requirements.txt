@@ -1,0 +1,7 @@
+# Environnement principal (.venv) — Python 3.11
+numpy==2.4.6
+scipy==1.17.1
+soundfile==0.14.0
+torch==2.15.0
+demucs==4.1.0
+mir_eval==0.8.2   # banc de mesure (benchmark/)

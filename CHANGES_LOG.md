@@ -18,3 +18,35 @@
 - `server.py` : ouvre automatiquement `http://localhost:8000/index.html` au démarrage (désactivable avec `--no-browser`).
 - `index.html` : si la page n'est pas servie en http, message explicite au lieu d'envoyer la requête.
 - README : mention de l'ouverture automatique / `--no-browser`.
+
+## 2026-11-14 — Phase 0 : banc de mesure de précision
+- Ajout de `benchmark/` : `datasets.py` (GuitarSet + morceaux perso `benchmark/custom/`), `metrics.py` (note F1, chroma F1, corde juste, tab F1 via mir_eval), `run.py` (mesure + `--compare`), `tune_basic_pitch.py` (réglage des seuils sur split dev, vérif sur split test).
+- GuitarSet téléchargé dans `data/guitarset/` ; `data/` et `benchmark/results/` ajoutés au `.gitignore`.
+- `mir_eval` installé dans `.venv`. Ajout de `requirements.txt` et `requirements-transcription.txt`.
+
+## 2026-11-14 — Phase 1 : transcription fidèle puis arrangement
+- Nouveau `transcription_worker.py` (remplace le script en chaîne) : Basic Pitch seul, seuils réglés (onset 0.55, frame 0.5, durée min 58 ms) ; plus de pYIN/CQT/filtres d'amplitude ; accords = étiquettes seulement ; bug des temps vides corrigé, dernier segment analysé.
+- `audio_transcriber.py` réécrit : `transcribe_notes` (source auto/solo/band, cache) + `arrange_transcription` ; plus de limite à 90 s ; plus d'accords inventés en mode full ; Python de transcription configurable (`BF_TRANSCRIBE_PYTHON`).
+- `demucs_separator.py` : morceau entier par défaut, détection guitare seule (`is_solo`), sortie `mix_22k.wav`, `decode_to_wav`.
+- Nouveau `arrangement.py` : regroupement 50 ms, réduction de densité sans fusion, mode chords (accords types corrigés : G avec Sol grave, accords inconnus ignorés).
+- `midi_parser.py` : classe `Note`, `parse_midi_notes` (note-offs, SMPTE) ; `parse_midi_file` passe par `arrangement.py` (fin des mélodies fusionnées en faux accords).
+- `constraints.py` : `simplify_chord_pitches` ne supprime plus les demi-tons, notes internes réparties ; profil `hard` sans réduction de densité (0.0 s).
+- `server.py` : une seule transcription pour les 3 modes, paramètre `source`. `main.py` : option `--source`.
+- Ajout de `test_arrangement.py` (9 tests). 26 tests OK.
+- README mis à jour (installation, `--source`, section benchmark).
+- Incident : réglage tué une fois par manque de mémoire (script corrigé : un morceau à la fois) ; cache d'inférence supprimé inutilement puis recalculé.
+- Mesure (72 extraits GuitarSet, F1 notes après arrangement) : 0.652 → 0.805 (solos 0.845 → 0.884, accompagnements 0.459 → 0.726). Tab F1 0.297 → 0.407. Temps moyen 26.6 s → 8.0 s/extrait.
+
+## 2026-11-14 — Étape 2 : réglage du solveur sur GuitarSet
+- `cost_model.py` : coûts réécrits en somme pondérée de caractéristiques (`STATIC_WEIGHTS`, `TRANSITION_WEIGHTS`, `static_features`, `transition_features`), cache des doigtés ; résultats identiques aux anciens vérifiés avant réglage.
+- Ajout de `benchmark/tune_solver.py` : solveur alimenté par les vraies notes GuitarSet, Viterbi vectorisé, descente coordonnée sur split dev, vérif sur split test.
+- Diagnostic avant réglage : position du guitariste parmi les candidats dans 98 % des cas ; solveur trop bas sur le manche (case moy. 4.1 vs 5.6) et trop de cordes à vide.
+- Nouveaux poids reportés dans `cost_model.py` (sans les caractéristiques liées au temps : aucun gain mesuré ; `string_holes` gardé à 1.1 : sans effet).
+- Notes placées comme le guitariste (vraies notes, split test) : 0.571 → 0.695 (solos 0.439 → 0.622).
+- Pipeline complet, joueurs test : tab F1 0.302 (ancien) → 0.393 (phase 1) → 0.540 ; corde juste 0.460 → 0.670.
+- 26 tests OK. Le solveur JavaScript de l'interface (MIDI déposé dans le navigateur) garde les anciens poids.
+
+## 2026-11-14 — Correctif : « CUDA out of memory » pendant l'analyse audio
+- Cause : depuis la suppression de la limite de 90 s, le morceau entier et les 6 pistes séparées étaient stockés sur le GPU (8 Go saturés sur un morceau long).
+- `demucs_separator.py` : l'audio reste en mémoire CPU, Demucs n'envoie que des segments au GPU ; `torch.cuda.empty_cache()` après chaque séparation ; repli automatique sur le CPU en cas de mémoire GPU insuffisante.
+- Vérifié : Sultans of Swing (5 min 47) séparé en 20 s, pic GPU 0,57 Go (avec 5,9 Go déjà pris par le serveur).

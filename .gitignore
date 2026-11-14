@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Données de benchmark (téléchargées)
+data/
+benchmark/results/

@@ -1,0 +1,6 @@
+# Environnement de transcription (~/Documents/GuitarJamAi/.venv ou BF_TRANSCRIBE_PYTHON) — Python 3.11
+basic-pitch==0.4.0
+tensorflow==2.15.0.post1
+numpy==1.26.4
+librosa==0.11.0
+mir_eval==0.8.2   # benchmark/tune_basic_pitch.py
