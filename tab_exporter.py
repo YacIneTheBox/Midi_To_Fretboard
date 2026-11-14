@@ -88,7 +88,7 @@ def voicing_to_dict(
 
 def export_to_json(
     voicings: list[Voicing],
-    filepath: str,
+    filepath: str | None,
     labels: list[str] | None = None,
     times_sec: list[float] | None = None,
     total_cost: float | None = None,
@@ -125,7 +125,8 @@ def export_to_json(
         "sequence": steps,
     }
 
-    with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, ensure_ascii=False)
+    if filepath:
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2, ensure_ascii=False)
 
     return payload

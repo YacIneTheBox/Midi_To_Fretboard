@@ -98,7 +98,7 @@ Exemples :
 
 Ouvrir **http://localhost:8000/index.html** puis glisser-déposer :
 
-- un **MIDI** (`.mid`) → arrangé directement dans le navigateur (solveur JavaScript) ;
+- un **MIDI** (`.mid`) → envoyé au serveur, arrangé par le même moteur que le CLI ;
 - un **audio** (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`) → envoyé au serveur, transcrit, arrangé ;
 - un **JSON** (`solved_progression.json`) → rechargé tel quel.
 
@@ -203,7 +203,7 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 | Fichier | Rôle |
 |---|---|
 | `main.py` | point d'entrée en ligne de commande |
-| `server.py` | serveur web local + API `POST /api/transcribe` |
+| `server.py` | serveur web local + API `POST /api/transcribe` (audio), `/api/midi`, `/api/arrange` (nouveaux réglages) |
 | `fretboard.py` | modèle du manche, accordages, capodastre |
 | `constraints.py` | profils de difficulté, règles de jouabilité, génération des voicings |
 | `cost_model.py` | coûts biomécaniques (statique et transition) |
@@ -234,6 +234,5 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 ## Limites connues
 
 - Le MusicXML ne conserve pas le rythme (toutes les notes en noires).
-- Le solveur JavaScript (MIDI déposé dans le navigateur) utilise encore les anciens poids et l'ancien arrangement.
+- Sans serveur (page ouverte en `file://`), l'interface retombe sur l'ancien solveur JavaScript, moins précis.
 - Les notes peuvent être déplacées d'octave pour tenir sur le manche.
-- Un MIDI déposé dans l'interface web est encore arrangé par l'ancien code JavaScript (fusion des notes rapides en accords) ; le CLI utilise le nouvel arrangement.

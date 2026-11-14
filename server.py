@@ -11,7 +11,10 @@ from fretboard import Fretboard, TUNING_PRESETS
 from constraints import generate_valid_voicings, DIFFICULTY_PROFILES
 from solver import solve_with_details
 from tab_exporter import export_to_json
-from audio_transcriber import arrange_transcription, transcribe_notes
+from arrangement import arrange_notes
+from audio_transcriber import transcribe_notes
+from converteur import midi_to_note
+from midi_parser import Note, parse_midi_notes
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
 PORT = 8000
@@ -27,14 +30,19 @@ ALLOWED_ORIGINS = {f"http://{h}" for h in ALLOWED_HOSTS}
 # S1 : extensions acceptées pour le fichier envoyé
 ALLOWED_UPLOAD_EXTENSIONS = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 DEFAULT_UPLOAD_NAME = "uploaded_audio.wav"
+MAX_UPLOAD_BYTES = 300 * 2**20  # S4 : taille maximale d'un envoi
 
 
-def safe_upload_name(raw_name: str) -> str:
+def safe_upload_name(
+    raw_name: str,
+    allowed_ext: tuple[str, ...] = ALLOWED_UPLOAD_EXTENSIONS,
+    default: str = DEFAULT_UPLOAD_NAME,
+) -> str:
     """S1 : réduit le nom envoyé par le client à un nom de fichier simple et sûr."""
     name = raw_name.replace("\\", "/").rsplit("/", 1)[-1]
     name = re.sub(r"[^A-Za-z0-9._ -]", "_", name).strip(" .")
-    if not name or not name.lower().endswith(ALLOWED_UPLOAD_EXTENSIONS):
-        return DEFAULT_UPLOAD_NAME
+    if not name or not name.lower().endswith(allowed_ext):
+        return default
     return name[:120]
 
 
@@ -86,146 +94,206 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
             )
             return
         parsed_url = urllib.parse.urlparse(self.path)
-        if parsed_url.path == "/api/transcribe":
-            self.handle_transcribe(parsed_url)
-        else:
+        routes = {
+            "/api/transcribe": self.handle_transcribe,
+            "/api/midi": self.handle_midi,
+            "/api/arrange": self.handle_arrange,
+        }
+        handler = routes.get(parsed_url.path)
+        if handler is None:
             self.send_error(404, "Not Found")
+            return
+        try:
+            handler(urllib.parse.parse_qs(parsed_url.query))
+        except RequestError as exc:
+            self._send_json_error(exc.code, exc.message)
+        except Exception as exc:  # erreur interne : message court, détail dans le terminal
+            self.log_error("Erreur interne : %r", exc)
+            self._send_json_error(500, str(exc)[:500])
 
-    def handle_transcribe(self, parsed_url):
-        query_params = urllib.parse.parse_qs(parsed_url.query)
-        difficulty = query_params.get("difficulty", ["medium"])[0]
-        tuning_key = query_params.get("tuning", ["standard"])[0]
-        capo = int(query_params.get("capo", [0])[0])
-        mode = query_params.get("mode", ["full"])[0]
-        source = query_params.get("source", ["auto"])[0]
+    # --- Lecture de la requête -------------------------------------------------
+
+    def _read_body(self) -> bytes:
+        content_length = int(self.headers.get("Content-Length", 0) or 0)
+        if content_length <= 0:
+            raise RequestError(400, "Corps de requête vide.")
+        if content_length > MAX_UPLOAD_BYTES:
+            raise RequestError(413, f"Fichier trop volumineux (max {MAX_UPLOAD_BYTES // 2**20} Mo).")
+        return self.rfile.read(content_length)
+
+    def _save_upload(self, tmpdir: str, default_name: str, allowed_ext: tuple[str, ...]) -> str:
+        """Écrit le fichier envoyé (multipart ou brut) dans `tmpdir` et retourne son chemin."""
+        body = self._read_body()
+        content_type = self.headers.get("Content-Type", "")
+        file_path = os.path.join(tmpdir, default_name)
+        if "multipart/form-data" in content_type:
+            boundary = content_type.split("boundary=")[-1].strip('"').encode()
+            payload = None
+            for part in body.split(b"--" + boundary):
+                if b"filename=" not in part:
+                    continue
+                header_end = part.find(b"\r\n\r\n")
+                if header_end == -1:
+                    continue
+                payload = part[header_end + 4:]
+                if payload.endswith(b"\r\n"):
+                    payload = payload[:-2]  # seul le CRLF qui précède la frontière
+                header_text = part[:header_end].decode("latin-1")
+                for line in header_text.splitlines():
+                    if "filename=" in line:
+                        extracted = line.split("filename=")[1].strip('"\' ')
+                        file_path = os.path.join(tmpdir, safe_upload_name(extracted, allowed_ext, default_name))
+                break
+            if payload is None:
+                raise RequestError(400, "Fichier manquant dans le formulaire multipart.")
+            body = payload
+        with open(file_path, "wb") as f:
+            f.write(body)
+        return file_path
+
+    # --- Routes ----------------------------------------------------------------
+
+    def handle_transcribe(self, query: dict):
+        """Audio → transcription fidèle → arrangement + tablature."""
+        settings = parse_settings(query)
+        source = query.get("source", ["auto"])[0]
         if source not in ("auto", "solo", "band"):
             source = "auto"
-        force_reload = query_params.get("force_reload", ["0"])[0] in ("1", "true", "yes")
-
-        content_length = int(self.headers.get("Content-Length", 0))
-        if content_length <= 0:
-            self.send_error(400, "Corps de requête vide.")
-            return
-
-        body = self.rfile.read(content_length)
-
-        # Extraction du fichier audio
-        content_type = self.headers.get("Content-Type", "")
-        filename = DEFAULT_UPLOAD_NAME
+        force_reload = query.get("force_reload", ["0"])[0] in ("1", "true", "yes")
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            file_path = os.path.join(tmpdir, filename)
+            file_path = self._save_upload(tmpdir, DEFAULT_UPLOAD_NAME, ALLOWED_UPLOAD_EXTENSIONS)
+            transcription = transcribe_notes(file_path, source=source, force_recompute=force_reload)
 
-            if "multipart/form-data" in content_type:
-                # Découpage basique de multipart pour extraire le binaire
-                boundary = content_type.split("boundary=")[1].encode()
-                parts = body.split(b"--" + boundary)
-                payload = None
-                for part in parts:
-                    if b"filename=" in part:
-                        header_end = part.find(b"\r\n\r\n")
-                        if header_end != -1:
-                            payload = part[header_end + 4 :].rstrip(b"\r\n")
-                            # Tenter d'extraire le vrai nom de fichier
-                            header_text = part[:header_end].decode("latin-1")
-                            for line in header_text.splitlines():
-                                if "filename=" in line:
-                                    extracted = line.split("filename=")[1].strip('"\' ')
-                                    file_path = os.path.join(tmpdir, safe_upload_name(extracted))
-                            break
-                if payload is None:
-                    self.send_error(400, "Fichier manquant dans le formulaire multipart.")
-                    return
-                with open(file_path, "wb") as f:
-                    f.write(payload)
-            else:
-                with open(file_path, "wb") as f:
-                    f.write(body)
+        payload = build_payload(transcription.notes, transcription.beat_chords, settings,
+                                project=os.path.basename(file_path))
+        payload["source"] = transcription.source
+        write_last_result(payload)
+        self._send_json(payload)
 
+    def handle_midi(self, query: dict):
+        """Fichier MIDI → notes → arrangement + tablature (même code que le CLI)."""
+        settings = parse_settings(query)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            file_path = self._save_upload(tmpdir, "uploaded.mid", (".mid", ".midi"))
             try:
-                # 1. Transcription fidèle (une seule fois), puis arrangement selon difficulté / mode
-                transcription = transcribe_notes(
-                    file_path, source=source, force_recompute=force_reload
-                )
-                slices = arrange_transcription(transcription, difficulty=difficulty, mode=mode)
-                if not slices:
-                    self.send_error(422, "Aucune note détectée dans ce fichier audio.")
-                    return
+                notes = parse_midi_notes(file_path)
+            except ValueError as exc:
+                raise RequestError(422, str(exc)) from exc
+        payload = build_payload(notes, [], settings, project=os.path.basename(file_path))
+        write_last_result(payload)
+        self._send_json(payload)
 
-                # Les 3 modes sont dérivés de la même transcription (pas de nouvelle analyse)
-                modes_slices = {}
-                for m_key in ("full", "chords", "lead"):
-                    m_sl = slices if m_key == mode else arrange_transcription(
-                        transcription, difficulty=difficulty, mode=m_key
-                    )
-                    modes_slices[m_key] = [
-                        {"timeSec": s.time_sec, "pitches": s.pitches, "label": s.label}
-                        for s in m_sl
-                    ]
+    def handle_arrange(self, query: dict):
+        """Notes déjà connues (JSON) → arrangement + tablature avec de nouveaux réglages."""
+        settings = parse_settings(query)
+        try:
+            data = json.loads(self._read_body())
+            notes = [
+                Note(float(n["start"]), float(n["end"]), int(n["pitch"]), float(n.get("velocity", 1.0)))
+                for n in data["notes"]
+            ]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise RequestError(400, f"JSON invalide : {exc}") from exc
+        beat_chords = [
+            {"time": float(c["time"]), "chord": str(c["chord"])}
+            for c in data.get("beat_chords", []) if isinstance(c, dict)
+        ]
+        payload = build_payload(notes, beat_chords, settings, project=str(data.get("project", ""))[:200])
+        if data.get("source") in ("solo", "band"):
+            payload["source"] = data["source"]
+        self._send_json(payload)
 
-                # 2. Modélisation Fretboard & Candidats
-                fb = Fretboard(tuning=tuning_key, capo=capo)
-                song_candidates = []
-                times_sec = []
-                slice_labels = []
-                valid_raw_slices = []
+    def _send_json(self, payload: dict):
+        data = json.dumps(payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
-                from converteur import midi_to_note
 
-                for s in slices:
-                    cands = generate_valid_voicings(s.pitches, fb, difficulty=difficulty)
-                    if cands:
-                        song_candidates.append(cands)
-                        times_sec.append(s.time_sec)
-                        slice_labels.append(s.label)
-                        valid_raw_slices.append({"timeSec": s.time_sec, "pitches": s.pitches, "label": s.label})
+class RequestError(Exception):
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
 
-                if not song_candidates:
-                    self.send_error(422, "Impossible d'arranger ces notes sur la guitare.")
-                    return
 
-                # 3. Résolution optimale via Viterbi
-                result = solve_with_details(song_candidates)
-                chord_labels = [
-                    lbl if lbl else "+".join(
-                        midi_to_note(fb.tuning[pos.string] + pos.fret)
-                        for pos in sorted(voicing, key=lambda p: p.string)
-                    )
-                    for lbl, voicing in zip(slice_labels, result.path)
-                ]
+def parse_settings(query: dict) -> dict:
+    """Valide les réglages envoyés par l'interface (valeurs inconnues → erreur 400)."""
+    difficulty = query.get("difficulty", ["medium"])[0]
+    tuning = query.get("tuning", ["standard"])[0]
+    mode = query.get("mode", ["full"])[0]
+    try:
+        capo = int(query.get("capo", ["0"])[0])
+    except ValueError:
+        raise RequestError(400, "capo doit être un entier.")
+    if difficulty not in DIFFICULTY_PROFILES:
+        raise RequestError(400, f"Difficulté inconnue : {difficulty}")
+    if tuning not in TUNING_PRESETS:
+        raise RequestError(400, f"Accordage inconnu : {tuning}")
+    if mode not in ("full", "chords", "lead"):
+        raise RequestError(400, f"Mode inconnu : {mode}")
+    if not 0 <= capo <= 12:
+        raise RequestError(400, "capo doit être entre 0 et 12.")
+    return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo}
 
-                # 4. Génération de la réponse JSON
-                json_path = os.path.join(PROJECT_DIR, "solved_progression.json")
-                payload = export_to_json(
-                    result.path,
-                    json_path,
-                    labels=chord_labels,
-                    times_sec=times_sec,
-                    total_cost=result.total_cost,
-                    tuning=fb.base_tuning,
-                    capo=fb.capo,
-                    difficulty=difficulty,
-                )
-                payload["project"] = os.path.basename(file_path)
-                payload["mode"] = mode
-                payload["source"] = transcription.source
-                payload["raw_slices"] = valid_raw_slices
-                payload["modes_slices"] = modes_slices
 
-                response_data = json.dumps(payload).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(response_data)))
-                self.end_headers()
-                self.wfile.write(response_data)
+def _slices_json(slices) -> list[dict]:
+    return [{"timeSec": s.time_sec, "pitches": s.pitches, "label": s.label} for s in slices]
 
-            except Exception as exc:
-                err_msg = json.dumps({"error": str(exc)}).encode("utf-8")
-                self.send_response(500)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(err_msg)))
-                self.end_headers()
-                self.wfile.write(err_msg)
+
+def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, project: str) -> dict:
+    """Notes fidèles → arrangement (difficulté/mode) → Viterbi → réponse JSON de l'interface."""
+    difficulty, mode = settings["difficulty"], settings["mode"]
+    slices = arrange_notes(notes, difficulty=difficulty, mode=mode, beat_chords=beat_chords)
+    if not slices:
+        raise RequestError(422, "Aucune note à arranger.")
+
+    fb = Fretboard(tuning=settings["tuning"], capo=settings["capo"])
+    song_candidates, times_sec, labels, valid_slices = [], [], [], []
+    for s in slices:
+        cands = generate_valid_voicings(s.pitches, fb, difficulty=difficulty)
+        if cands:
+            song_candidates.append(cands)
+            times_sec.append(s.time_sec)
+            labels.append(s.label)
+            valid_slices.append(s)
+    if not song_candidates:
+        raise RequestError(422, "Impossible d'arranger ces notes sur la guitare.")
+
+    result = solve_with_details(song_candidates)
+    labels = [
+        lbl or "+".join(midi_to_note(fb.tuning[p.string] + p.fret) for p in sorted(v, key=lambda p: p.string))
+        for lbl, v in zip(labels, result.path)
+    ]
+    payload = export_to_json(
+        result.path, None, labels=labels, times_sec=times_sec, total_cost=result.total_cost,
+        tuning=fb.base_tuning, capo=fb.capo, difficulty=difficulty,
+    )
+    payload.update(
+        project=project,
+        mode=mode,
+        tuning_key=settings["tuning"],
+        # Notes fidèles : l'interface les renvoie à /api/arrange quand un réglage change
+        notes=[{"start": round(n.start, 4), "end": round(n.end, 4), "pitch": n.pitch,
+                "velocity": round(n.velocity, 3)} for n in notes],
+        beat_chords=beat_chords,
+        raw_slices=_slices_json(valid_slices),
+        modes_slices={
+            m: _slices_json(slices if m == mode else arrange_notes(
+                notes, difficulty=difficulty, mode=m, beat_chords=beat_chords))
+            for m in ("full", "chords", "lead")
+        },
+    )
+    return payload
+
+
+def write_last_result(payload: dict) -> None:
+    """Garde une copie du dernier résultat (solved_progression.json) comme le CLI."""
+    with open(os.path.join(PROJECT_DIR, "solved_progression.json"), "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False)
 
 
 def start_server():

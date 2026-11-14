@@ -851,6 +851,11 @@
     let lastRawMidiBuffer = null;
     let lastRawPitchesList = null;
     let lastAudioModesSlices = null;
+    // Notes fidèles (début, fin, hauteur) : le serveur Python les arrange à chaque changement de réglage
+    let lastNotes = null;
+    let lastBeatChords = [];
+    let lastSourceKind = null;
+    let arrangeRequestId = 0;
     let currentSourceTitle = 'Super Mario Bros';
 
     function getEffectiveTuning() {
@@ -1830,23 +1835,101 @@
         .join('');
     }
 
+    const SERVER_AVAILABLE = window.location.protocol.startsWith('http');
+
+    function settingsQuery() {
+      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}`;
+    }
+
+    async function postJson(url, options) {
+      const res = await fetch(url, options);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Erreur serveur ${res.status}`);
+      }
+      return res.json();
+    }
+
+    // Tranches (démos intégrées, anciens JSON) → notes : chaque note dure jusqu'à la tranche suivante
+    function slicesToNotes(slices) {
+      const notes = [];
+      slices.forEach((s, i) => {
+        const end = i + 1 < slices.length ? slices[i + 1].timeSec : s.timeSec + 0.5;
+        for (const p of s.pitches) notes.push({ start: s.timeSec, end: Math.max(end, s.timeSec + 0.05), pitch: p, velocity: 1 });
+      });
+      return notes;
+    }
+
+    // Réponse du serveur (audio, MIDI ou réarrangement) → affichage
+    function applyServerPayload(parsed, title) {
+      lastNotes = Array.isArray(parsed.notes) ? parsed.notes : lastNotes;
+      lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
+      lastAudioModesSlices = parsed.modes_slices || null;
+      lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : lastRawPitchesList;
+      if (parsed.source) lastSourceKind = parsed.source;
+      currentSourceTitle = title || parsed.project || currentSourceTitle;
+      activeSequence = parsed;
+      currentStepIdx = Math.min(currentStepIdx, Math.max(0, parsed.sequence.length - 1));
+      updateHints();
+      buildInteractiveTab();
+    }
+
+    // Ancien solveur JavaScript : utilisé seulement si le serveur ne répond pas
+    function recomputeWithJs() {
+      if (lastRawMidiBuffer) {
+        const prof = DIFFICULTY_PROFILES[currentDifficulty];
+        const slices = parseMidiArrayBuffer(lastRawMidiBuffer, prof.minStepIntervalSec, prof.maxNotesPerChord);
+        activeSequence = solveSlicesToSequence(slices, currentSourceTitle);
+      } else if (lastAudioModesSlices && lastAudioModesSlices[currentAudioMode]) {
+        activeSequence = solveSlicesToSequence(lastAudioModesSlices[currentAudioMode], currentSourceTitle);
+      } else if (lastRawPitchesList) {
+        activeSequence = solveSlicesToSequence(lastRawPitchesList, currentSourceTitle);
+      } else {
+        return;
+      }
+      currentStepIdx = Math.min(currentStepIdx, Math.max(0, (activeSequence.sequence.length - 1)));
+      buildInteractiveTab();
+    }
+
     function recomputeCurrentArrangement(playFirstStep = false) {
       stopPlayback();
       initFretboard();
       updateHints();
+      if (!lastNotes && lastRawPitchesList && !lastRawMidiBuffer) {
+        lastNotes = slicesToNotes(lastRawPitchesList);
+      }
+      if (SERVER_AVAILABLE && lastNotes) {
+        const requestId = ++arrangeRequestId;
+        const body = JSON.stringify({
+          notes: lastNotes, beat_chords: lastBeatChords, project: currentSourceTitle, source: lastSourceKind
+        });
+        return postJson(`/api/arrange?${settingsQuery()}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body
+        })
+          .then((parsed) => {
+            if (requestId !== arrangeRequestId) return;  // une demande plus récente est partie
+            applyServerPayload(parsed, currentSourceTitle);
+            renderSequenceStep(playFirstStep);
+          })
+          .catch((err) => {
+            if (requestId !== arrangeRequestId) return;
+            console.warn(err);
+            if (err instanceof TypeError) {
+              showToast('Serveur injoignable : arrangement calculé par le navigateur (moins précis).');
+              recomputeWithJsSafe(playFirstStep);
+            } else {
+              showToast(`⚠️ ${err.message}`);
+            }
+          });
+      }
+      recomputeWithJsSafe(playFirstStep);
+      return Promise.resolve();
+    }
+
+    function recomputeWithJsSafe(playFirstStep) {
       try {
-        if (lastRawMidiBuffer) {
-          const prof = DIFFICULTY_PROFILES[currentDifficulty];
-          const slices = parseMidiArrayBuffer(lastRawMidiBuffer, prof.minStepIntervalSec, prof.maxNotesPerChord);
-          activeSequence = solveSlicesToSequence(slices, currentSourceTitle);
-        } else if (lastAudioModesSlices && lastAudioModesSlices[currentAudioMode]) {
-          activeSequence = solveSlicesToSequence(lastAudioModesSlices[currentAudioMode], currentSourceTitle);
-        } else if (lastRawPitchesList) {
-          activeSequence = solveSlicesToSequence(lastRawPitchesList, currentSourceTitle);
-        }
-        currentStepIdx = Math.min(currentStepIdx, Math.max(0, (activeSequence.sequence.length - 1)));
-        buildInteractiveTab();
-        renderSequenceStep(playFirstStep);
+        recomputeWithJs();
+        if (activeSequence) renderSequenceStep(playFirstStep);
       } catch (err) {
         showToast(`⚠️ ${err.message}`);
       }
@@ -1877,30 +1960,17 @@
       const formData = new FormData();
       formData.append('audio', file);
 
-      const baseUrl = window.location.origin && window.location.origin.startsWith('http')
-        ? ''
-        : 'http://localhost:8000';
-      const url = `${baseUrl}/api/transcribe?difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}`;
-
-      return fetch(url, { method: 'POST', body: formData })
-        .then(async (res) => {
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.error || `Erreur serveur ${res.status}`);
-          }
-          return res.json();
-        })
+      arrangeRequestId++;  // annule un réarrangement en cours
+      return postJson(`/api/transcribe?${settingsQuery()}`, { method: 'POST', body: formData })
         .then((parsed) => {
           lastRawMidiBuffer = null;
-          lastAudioModesSlices = parsed.modes_slices || null;
-          lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
-          currentSourceTitle = parsed.project || name;
-          activeSequence = parsed;
+          lastNotes = null;
+          lastRawPitchesList = null;
           currentStepIdx = 0;
-          updateHints();
-          buildInteractiveTab();
+          applyServerPayload(parsed, name);
           renderSequenceStep(true);
-          showToast(`« ${name} » est prête : ${parsed.num_steps} étapes.`);
+          const src = parsed.source === 'band' ? ' (guitare isolée du groupe)' : '';
+          showToast(`« ${name} » est prête : ${parsed.num_steps} étapes${src}.`);
         })
         .catch((err) => {
           console.warn(err);
@@ -1941,6 +2011,8 @@
               throw new Error('Structure JSON invalide.');
             }
             lastRawMidiBuffer = null;
+            lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
+            lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
             lastAudioModesSlices = parsed.modes_slices || null;
             lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
             currentSourceTitle = parsed.project || name;
@@ -1955,20 +2027,36 @@
         };
         reader.readAsText(file);
       } else if (lower.endsWith('.mid') || lower.endsWith('.midi')) {
+        if (SERVER_AVAILABLE) {
+          const formData = new FormData();
+          formData.append('midi', file);
+          arrangeRequestId++;
+          setBusy(`Arrangement de « ${name} »…`);
+          postJson(`/api/midi?${settingsQuery()}`, { method: 'POST', body: formData })
+            .then((parsed) => {
+              lastRawMidiBuffer = null;
+              lastNotes = null;
+              lastRawPitchesList = null;
+              lastSourceKind = null;
+              currentStepIdx = 0;
+              applyServerPayload(parsed, name);
+              renderSequenceStep(true);
+              showToast(`🎸 « ${name} » arrangé : ${parsed.num_steps} étapes.`);
+            })
+            .catch((err) => showToast(`❌ Erreur MIDI : ${err.message}`))
+            .finally(() => setBusy(null));
+          return;
+        }
+        // Sans serveur (page ouverte en file://) : ancien solveur du navigateur
         const reader = new FileReader();
         reader.onload = (evt) => {
-          try {
-            const t0 = performance.now();
-            lastRawMidiBuffer = evt.target.result;
-            lastAudioModesSlices = null;
-            lastRawPitchesList = null;
-            currentSourceTitle = name;
-            recomputeCurrentArrangement(true);
-            const dt = Math.round(performance.now() - t0);
-            showToast(`🎸 "${name}" résolu par Viterbi (${currentDifficulty.toUpperCase()}) en ${dt}ms → ${activeSequence.num_steps} accords !`);
-          } catch (err) {
-            showToast(`❌ Erreur MIDI : ${err.message}`);
-          }
+          lastRawMidiBuffer = evt.target.result;
+          lastNotes = null;
+          lastAudioModesSlices = null;
+          lastRawPitchesList = null;
+          currentSourceTitle = name;
+          recomputeCurrentArrangement(true);
+          if (activeSequence) showToast(`🎸 « ${name} » arrangé dans le navigateur : ${activeSequence.num_steps} étapes.`);
         };
         reader.readAsArrayBuffer(file);
       } else {
@@ -2072,11 +2160,11 @@
     };
 
     function updateHints() {
-      const isAudioSource = Boolean(lastAudioModesSlices);
+      const isAudioSource = Boolean(lastNotes || lastAudioModesSlices);
       document.getElementById('modeGroup').classList.toggle('is-inactive', !isAudioSource);
       document.getElementById('modeHint').textContent = isAudioSource
         ? MODE_HINTS[currentAudioMode]
-        : 'Disponible quand vous importez un fichier audio.';
+        : 'Disponible quand vous importez un fichier audio ou MIDI.';
       document.getElementById('diffHint').textContent = DIFF_HINTS[currentDifficulty] || '';
     }
 
@@ -2096,10 +2184,6 @@
         document.querySelectorAll('#difficultyGroup .diff-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         currentDifficulty = btn.dataset.diff;
-        if (lastAudioFile) {
-          uploadAudio(lastAudioFile);
-          return;
-        }
         recomputeCurrentArrangement(true);
         showToast(`Niveau : ${LEVEL_NAMES[currentDifficulty]}`);
       });
@@ -2163,6 +2247,9 @@
       lastAudioModesSlices = null;
       lastAudioFile = null;
       lastRawPitchesList = MARIO_RAW_SLICES;
+      lastNotes = null;
+      lastBeatChords = [];
+      lastSourceKind = null;
       currentSourceTitle = 'Super Mario Bros';
       currentStepIdx = 0;
       recomputeCurrentArrangement(true);
@@ -2176,6 +2263,9 @@
       lastAudioModesSlices = null;
       lastAudioFile = null;
       lastRawPitchesList = DEMO_RAW_SLICES;
+      lastNotes = null;
+      lastBeatChords = [];
+      lastSourceKind = null;
       currentSourceTitle = 'Progression C → Am → F → G';
       currentStepIdx = 0;
       recomputeCurrentArrangement(true);

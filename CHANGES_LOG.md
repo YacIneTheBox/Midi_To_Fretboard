@@ -50,3 +50,10 @@
 - Cause : depuis la suppression de la limite de 90 s, le morceau entier et les 6 pistes séparées étaient stockés sur le GPU (8 Go saturés sur un morceau long).
 - `demucs_separator.py` : l'audio reste en mémoire CPU, Demucs n'envoie que des segments au GPU ; `torch.cuda.empty_cache()` après chaque séparation ; repli automatique sur le CPU en cas de mémoire GPU insuffisante.
 - Vérifié : Sultans of Swing (5 min 47) séparé en 20 s, pic GPU 0,57 Go (avec 5,9 Go déjà pris par le serveur).
+
+## 2026-11-14 — Interface web : un seul moteur (Python) pour tout
+- `server.py` : nouvelles routes `POST /api/midi` (fichier MIDI → tablature, même code que le CLI) et `POST /api/arrange` (notes JSON + réglages → tablature) ; `/api/transcribe` renvoie aussi les notes fidèles (`notes`) et les accords (`beat_chords`).
+- `server.py` : réglages validés (`parse_settings`, erreur 400 claire), taille d'envoi limitée à 300 Mo (S4), erreurs JSON uniformes (`RequestError`), multipart : seul le CRLF final est retiré (fin des octets binaires coupés, S5).
+- `tab_exporter.py` : `export_to_json(filepath=None)` n'écrit plus de fichier.
+- `index.html` : difficulté / mode / accordage / capo recalculés par le serveur à partir des notes fidèles (plus de nouvelle analyse audio en changeant de difficulté) ; MIDI envoyé à `/api/midi` ; démos intégrées arrangées par le serveur ; ancien solveur JS gardé seulement en secours (serveur injoignable ou page en file://) ; réponses périmées ignorées.
+- Vérifié : routes MIDI / arrange / transcribe et erreurs 400/422 sur serveur de test ; syntaxe JS OK ; 26 tests OK.
