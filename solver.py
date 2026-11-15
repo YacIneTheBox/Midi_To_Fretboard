@@ -24,11 +24,15 @@ def solve_with_details(
     song_candidates: list[list[Voicing]],
     cost_fn: Callable[[Voicing, Voicing], float] = transition_cost,
     static_cost_fn: Callable[[Voicing], float] = static_voicing_cost,
+    step_cost_fn: Callable[[int, Voicing], float] | None = None,
 ) -> ViterbiResult:
     """
     Exécute l'algorithme de Viterbi (Programmation Dynamique) pour trouver la séquence
     de voicings qui minimise le coût biomécanique cumulé (statique + transitions)
     sur toute la chanson.
+
+    `step_cost_fn(t, voicing)` : coût supplémentaire propre à l'étape t (ex. : le son indique
+    plutôt une autre corde, voir string_model.string_cost).
 
     Complexité temporelle : O(T * N^2) où T est le nombre d'accords et N le nombre
     moyen de voicings candidats par accord.
@@ -45,12 +49,16 @@ def solve_with_details(
 
     num_steps = len(song_candidates)
 
+    def node_cost(t: int, v: Voicing) -> float:
+        """Coût d'un voicing à l'étape t : statique + coût propre à l'étape éventuel."""
+        return static_cost_fn(v) + (step_cost_fn(t, v) if step_cost_fn is not None else 0.0)
+
     # Cas d'un seul accord dans la séquence : choisir celui au coût statique minimal
     if num_steps == 1:
-        best_voicing = min(song_candidates[0], key=static_cost_fn)
+        best_voicing = min(song_candidates[0], key=lambda v: node_cost(0, v))
         return ViterbiResult(
             path=[best_voicing],
-            total_cost=static_cost_fn(best_voicing),
+            total_cost=node_cost(0, best_voicing),
         )
 
     # --- 1. MARCHE EN AVANT (Forward Pass) ---
@@ -59,7 +67,7 @@ def solve_with_details(
 
     # Initialisation à t = 0 : coût statique initial de chaque voicing et aucun parent (None)
     lattice.append([
-        ViterbiNode(cumulative_cost=static_cost_fn(v), prev_candidate_idx=None)
+        ViterbiNode(cumulative_cost=node_cost(0, v), prev_candidate_idx=None)
         for v in song_candidates[0]
     ])
 
@@ -72,7 +80,7 @@ def solve_with_details(
         curr_nodes: list[ViterbiNode] = []
 
         for curr_voicing in curr_candidates:
-            v_static_cost = static_cost_fn(curr_voicing)
+            v_static_cost = node_cost(t, curr_voicing)
             best_cost = float("inf")
             best_prev_idx = 0
 

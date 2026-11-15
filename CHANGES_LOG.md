@@ -57,3 +57,48 @@
 - `tab_exporter.py` : `export_to_json(filepath=None)` n'écrit plus de fichier.
 - `index.html` : difficulté / mode / accordage / capo recalculés par le serveur à partir des notes fidèles (plus de nouvelle analyse audio en changeant de difficulté) ; MIDI envoyé à `/api/midi` ; démos intégrées arrangées par le serveur ; ancien solveur JS gardé seulement en secours (serveur injoignable ou page en file://) ; réponses périmées ignorées.
 - Vérifié : routes MIDI / arrange / transcribe et erreurs 400/422 sur serveur de test ; syntaxe JS OK ; 26 tests OK.
+
+## 2026-11-14 — Étapes A et B : benchmark classique + modèle guitare spécialisé
+- Benchmark : ajout de GAPS (guitare classique réelle, split officiel `test`, 30 morceaux) dans `data/gaps/` ; `benchmark/datasets.py` : `load_gaps` ; `benchmark/run.py` : `--dataset gaps`, `--backend`.
+- Nouveau `hr_transcriber.py` : modèles guitare haute résolution de Riley et al. (`guitar_gaps`, `guitar_fl`, poids MIT xavriley/midi-transcription-models), GPU, sortie du réseau mise en cache (`/tmp/bf_hr_outputs_cache`).
+- `audio_transcriber.py` : paramètre `backend` (`guitar_gaps` par défaut, repli `basic_pitch` si le module manque) ; tempo/accords calculés dans le même processus pour ces modèles.
+- `main.py` : option `--backend` ; `server.py` : paramètre `backend` validé, renvoyé dans la réponse.
+- `transcription_worker.py` : config des avertissements déplacée dans `main()` (n'affecte plus le serveur à l'import).
+- Installé dans `.venv` : `piano-transcription-inference` (git), `librosa`, `huggingface-hub` ; ajoutés à `requirements.txt`.
+- Mesures (F1 notes) — GAPS test : Basic Pitch 0.806, guitar_fl 0.925, guitar_gaps 0.938 (précision 0.809 → 0.941). GuitarSet test (180) : 0.823 / 0.904 / 0.876. Seuils non re-réglés (défauts de l'auteur).
+- Vérifié : 26 tests OK ; Asturias.mp3 complet transcrit en 36 s (source solo détectée).
+
+## 2026-11-14 — Étape C (en cours) : rythme
+- Cause principale des « notes à des temps aléatoires » trouvée dans la lecture de l'interface : écarts < 80 ms ou > 2,2 s remplacés par 0,42 s, dérive des `setTimeout`, chaque note sonnait 1,85 s et ne coupait pas la précédente sur la même corde.
+- `index.html` : lecture réécrite sur l'horloge audio (planification avec anticipation de 0,35 s) aux instants réels ; durée réelle de chaque note ; une note coupe la précédente sur la même corde ; arrêt immédiat de tous les sons ; changement de vitesse pris en compte pendant la lecture.
+- `midi_parser.py` : `TimeSlice.duration_sec` ; `arrangement.py` : durée = fin de la note la plus longue (mode chords : jusqu'au prochain accord) ; `tab_exporter.py` / `server.py` / `main.py` : `duration_sec` dans chaque étape du JSON.
+- Nouveau `rhythm.py` : grille de temps (suit le rubato), calage binaire/ternaire par temps, décomposition en valeurs de notes.
+- `musicxml_exporter.py` réécrit : avec grille → mesures, vraies valeurs (croches, triolets, pointées, liaisons, silences, tempo) ; sans grille → ancien format. Titre échappé (bug XML corrigé).
+- Nouveau `benchmark/beats.py` : F1 temps / mesures sur GAPS test (référence = syncpoints). Résultats : F1 mesures librosa 0.11, madmom 0.30 ; temps ≈ 0.3 pour les deux (référence des temps approximative). Détection automatique jugée insuffisante pour la guitare classique.
+- beat_this non utilisable : serveur des poids (cloud.cp.jku.at) en erreur 500 ; copies tierces non utilisées. madmom testé dans un environnement jetable (scratchpad) ; installation dans `.venv` refusée par les permissions → non installé.
+- Ajout de `test_rhythm.py` (5 tests). 31 tests OK.
+
+## 2026-11-15 — Étape C (suite) : rythme écrit dans le MusicXML
+- beat_this toujours indisponible (serveur des poids en erreur 500) ; madmom non installé (permissions). Décision : rythme exact pour les MIDI, tempo saisi pour l'audio, ancien export (noires) sinon.
+- Mesure : suivi des temps sur les attaques (DP d'Ellis, librosa) à partir des notes de référence GAPS — vrai tempo donné : ~60 % des débuts de mesure retrouvés (auto : nettement moins). D'où l'audio en option seulement.
+- `rhythm.py` : signature complète (`beat_type`, `bar_divs` : 6/8, 7/8…), points intermédiaires exacts (`positions`, changement de tempo au milieu d'un temps), `to_dict`/`from_dict` validé, `parse_time_signature`, `grid_from_onsets` (tempo saisi + phase de la mesure), silences quand une note s'arrête ≥ une croche avant la suivante (`durations_sec`).
+- `midi_parser.py` : `read_midi` → notes + grille exacte (carte des tempos, signature 0x58) ; `parse_midi_notes` inchangé pour les appelants.
+- Bug corrigé : un changement de tempo au milieu d'un temps faisait lire une croche comme un triolet.
+- `musicxml_exporter.py` : longueur de mesure et signature réelles, paramètre `durations_sec`.
+- `main.py` : MusicXML rythmé pour les MIDI ; `--bpm` et `--time-signature` pour l'audio.
+- `server.py` : réponses avec `musicxml` et `beat_grid` ; `/api/midi` grille exacte ; `/api/transcribe` et `/api/arrange` acceptent `bpm` + `time_signature` ; `/api/arrange` réutilise la `beat_grid` renvoyée ; valeurs invalides → 400.
+- `index.html` : MusicXML téléchargé depuis le serveur ; champ tempo + mesure dans le menu Exporter (audio) ; grille conservée lors des réarrangements ; ancien export JS gardé en secours.
+- `test_rhythm.py` : +5 tests (MIDI 6/8 avec changement de tempo, aller-retour/validation de grille, valse suivie, tempo hors limites, silences). 36 tests OK. Routes vérifiées sur serveur de test ; syntaxe JS OK.
+
+## 2026-11-15 — Interface : fin des vieilles versions en cache
+- Symptôme : le champ tempo du menu Exporter n'apparaissait pas après redémarrage du serveur (page en cache dans le navigateur).
+- `server.py` : en-tête `Cache-Control: no-cache` sur toutes les réponses → le navigateur revérifie la page à chaque chargement.
+
+## 2026-11-15 — Étape D : la corde devinée à partir du son
+- Constat : avec les vraies notes, le solveur seul ne place que ~70 % des notes sur la bonne corde (le confort de la main ne suffit pas à savoir où le guitariste a joué).
+- Nouveau `string_model.py` : spectre (CQT) de chaque note aligné sur sa hauteur, 5 instants après l'attaque → petit réseau (PyTorch) → probabilité de chaque corde (cordes impossibles exclues). Coût −log P ajouté au Viterbi (`STRING_COST_WEIGHT = 5`, plancher de probabilité 0,02). Désactivé hors accordage standard / avec capodastre.
+- Nouveau `benchmark/train_string_model.py` : entraînement sur GuitarSet joueurs 00-02 uniquement ; poids réglé sur le joueur 02 avec un modèle 00-01 (plateau 5–10, plus petit poids à 0,5 point du meilleur retenu par prudence pour le nylon) ; modèle final `models/string_classifier.pt` (0,9 Mo).
+- `solver.py` : paramètre `step_cost_fn(t, voicing)` (coût propre à chaque étape) ; comportement inchangé sans lui.
+- `midi_parser.Note.string_probs` ; `audio_transcriber.transcribe_notes` ajoute les probabilités (≈6 s pour Asturias complet, jamais bloquant) ; `server.py` les renvoie dans `notes` et les relit dans `/api/arrange` (validées) ; `main.py` (audio : `transcribe_notes` + arrangement) et `benchmark/run.py` (désactivable : `BF_NO_STRING_MODEL=1`) utilisent le coût.
+- Mesures, GuitarSet test (joueurs jamais vus) : vraies notes 0.695 → 0.890 (son seul 0.822) ; pipeline complet `guitar_gaps` : bonne corde 0.689 → 0.897, tab F1 0.600 → 0.783 (solos 0.560 → 0.775, accompagnements 0.639 → 0.791) ; notes inchangées.
+- Nouveau `test_string_model.py` (5 tests). 41 tests OK.

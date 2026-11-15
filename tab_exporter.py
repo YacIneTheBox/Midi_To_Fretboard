@@ -57,6 +57,7 @@ def voicing_to_dict(
     label: str = "",
     time_sec: float | None = None,
     tuning: tuple[int, ...] = STANDARD_TUNING,
+    duration_sec: float | None = None,
 ) -> dict:
     """
     Convertit un Voicing Python en dictionnaire structuré prêt pour l'export JSON
@@ -82,6 +83,7 @@ def voicing_to_dict(
         "step": step_index,
         "label": label or f"Step {step_index + 1}",
         "time_sec": time_sec if time_sec is not None else float(step_index),
+        "duration_sec": duration_sec,
         "positions": notes_data,
     }
 
@@ -91,6 +93,7 @@ def export_to_json(
     filepath: str | None,
     labels: list[str] | None = None,
     times_sec: list[float] | None = None,
+    durations_sec: list[float] | None = None,
     total_cost: float | None = None,
     tuning: tuple[int, ...] = STANDARD_TUNING,
     capo: int = 0,
@@ -111,6 +114,7 @@ def export_to_json(
                 step_index=idx,
                 label=lbl,
                 time_sec=t_sec,
+                duration_sec=durations_sec[idx] if durations_sec and idx < len(durations_sec) else None,
                 tuning=effective_tuning,
             )
         )

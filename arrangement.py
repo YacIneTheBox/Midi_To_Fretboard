@@ -102,6 +102,8 @@ def arrange_notes(
         pitches = simplify_chord_pitches(_unique_pitches(g), slice_max)
         if not pitches:
             continue
+        kept = [n for n in g if n.pitch in pitches] or g
+        duration = max(n.end for n in kept) - g[0].start
         note_lbl = "+".join(midi_to_note(p) for p in pitches)
         ctx = find_active_chord_name(g[0].start, beat_chords or []) if mode == "full" else ""
         slices.append(
@@ -109,6 +111,7 @@ def arrange_notes(
                 time_sec=round(g[0].start, 3),
                 pitches=pitches,
                 label=f"{ctx} · {note_lbl}" if ctx else note_lbl,
+                duration_sec=round(max(0.05, duration), 3),
             )
         )
     return slices
@@ -117,7 +120,7 @@ def arrange_notes(
 def chord_chart(beat_chords: list[dict], difficulty: str) -> list[TimeSlice]:
     """Mode « chords » : une grille d'accords standard calée sur les accords détectés."""
     slices: list[TimeSlice] = []
-    for bc in beat_chords:
+    for i, bc in enumerate(beat_chords):
         name = bc["chord"]
         if name not in CANONICAL_GUITAR_CHORDS:
             continue
@@ -130,7 +133,10 @@ def chord_chart(beat_chords: list[dict], difficulty: str) -> list[TimeSlice]:
             pitches = base[:3]
         else:
             pitches = list(base)
-        slices.append(TimeSlice(time_sec=round(bc["time"], 3), pitches=pitches, label=name))
+        # L'accord sonne jusqu'au prochain changement d'accord
+        nxt = next((c["time"] for c in beat_chords[i + 1:] if c["chord"] != name), bc["time"] + 2.0)
+        slices.append(TimeSlice(time_sec=round(bc["time"], 3), pitches=pitches, label=name,
+                                duration_sec=round(max(0.1, nxt - bc["time"]), 3)))
     return slices
 
 

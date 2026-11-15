@@ -71,6 +71,9 @@ python3.11 -m venv ~/Documents/GuitarJamAi/.venv
 | `-t`, `--tuning` | `standard`, `drop_d`, `dadgad`, `open_g`, `half_step_down` | `standard` | accordage |
 | `-c`, `--capo` | entier | `0` | case du capodastre |
 | `-m`, `--mode` | `full`, `chords`, `lead` | `full` | arrangement complet / grille d'accords (audio) / mélodie + doubles-cordes |
+| `-b`, `--backend` | `guitar_gaps`, `guitar_fl`, `basic_pitch` | `guitar_gaps` | audio : modèle de transcription (`guitar_gaps` = spécialisé guitare classique, le plus précis) |
+| `--bpm` | nombre (20–300) | aucun | audio : tempo approximatif en noires/min ; active le rythme écrit dans le MusicXML |
+| `--time-signature` | `4/4`, `3/4`, `6/8`… | `4/4` | audio, avec `--bpm` : signature rythmique |
 | `-s`, `--source` | `auto`, `solo`, `band` | `auto` | audio : `solo` = guitare seule (pas de séparation, le plus précis), `band` = morceau avec groupe (Demucs isole la guitare), `auto` = détection |
 
 Exemples :
@@ -79,6 +82,7 @@ Exemples :
 .venv/bin/python main.py morceau.mid -d hard -t drop_d
 .venv/bin/python main.py chanson.mp3 -m chords -d easy -c 2
 .venv/bin/python main.py lecon_guitare.mp3 -s solo -d hard
+.venv/bin/python main.py valse.mp3 --bpm 90 --time-signature 3/4   # partition avec le rythme
 ```
 
 - Sans argument, `main.py` prend **le premier fichier audio/MIDI trouvé dans le dossier courant**
@@ -87,6 +91,11 @@ Exemples :
   **dans le dossier courant**.
 - Audio : le morceau entier est analysé ; les résultats sont mis en cache
   (`/tmp/bf_demucs_stems_cache`), le 2e lancement est instantané.
+- **Rythme du MusicXML** : pour un MIDI, il vient du fichier (carte des tempos, signature,
+  durées → mesures, croches, triolets, liaisons, silences). Pour un audio, il faut donner le
+  tempo (`--bpm`) : les temps sont suivis autour de ce tempo à partir des attaques des notes.
+  Sans `--bpm`, une noire par accord (la détection automatique du tempo n'est pas fiable sur
+  la guitare classique, voir `benchmark/beats.py`).
 - La difficulté est appliquée **après** la transcription : `hard` garde toutes les notes,
   `medium` / `easy` retirent les notes trop rapprochées et limitent la taille des accords.
 
@@ -103,7 +112,8 @@ Ouvrir **http://localhost:8000/index.html** puis glisser-déposer :
 - un **JSON** (`solved_progression.json`) → rechargé tel quel.
 
 L'interface affiche le manche, les doigtés, la tablature, joue les accords et permet
-d'exporter JSON / MusicXML.
+d'exporter JSON / MusicXML. Le MusicXML vient du serveur : rythme exact pour un MIDI ; pour
+un audio, indiquer le tempo (et la mesure) dans le menu **Exporter** avant de télécharger.
 
 > Sécurité : le serveur n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'autres
 > sites. Ouvrir `index.html` directement (en `file://`) ne permet plus d'envoyer de l'audio :
@@ -135,8 +145,18 @@ curl -L -o a.zip https://zenodo.org/api/records/3371780/files/annotation.zip/con
 curl -L -o m.zip https://zenodo.org/api/records/3371780/files/audio_mono-mic.zip/content
 unzip -q a.zip -d annotation && unzip -q m.zip -d audio_mono-mic && rm *.zip && cd ../..
 
+# Télécharger le split test de GAPS (guitare classique, ~1,2 Go) dans data/gaps/
+mkdir -p data/gaps/audio data/gaps/midi && cd data/gaps
+curl -sL -o gaps_metadata_with_splits.csv https://huggingface.co/datasets/xavriley/GAPS/resolve/main/gaps_metadata_with_splits.csv
+python3 -c "import csv;[print(r['audio_path']+'\n'+r['midi_path']) for r in csv.DictReader(open('gaps_metadata_with_splits.csv')) if r['split']=='test']" \
+  | while read p; do curl -sfL -o "$p" "https://huggingface.co/datasets/xavriley/GAPS/resolve/main/$p"; done
+cd ../..
+
 # Mesurer le pipeline actuel (72 extraits ; --subset full pour les 360)
 .venv/bin/python -m benchmark.run --name essai --source solo
+
+# Guitare classique (GAPS test) avec un moteur donné
+.venv/bin/python -m benchmark.run --name classique --dataset gaps --source solo --backend guitar_gaps
 
 # Comparer deux mesures
 .venv/bin/python -m benchmark.run --compare baseline essai
@@ -146,12 +166,37 @@ unzip -q a.zip -d annotation && unzip -q m.zip -d audio_mono-mic && rm *.zip && 
 
 # Régler les poids du solveur (choix corde/case) sur les tablatures de GuitarSet
 .venv/bin/python -m benchmark.tune_solver
+
+# Entraîner le modèle « quelle corde ? » (joueurs 00-02) et le mesurer (03-05), ~1 min sur GPU
+.venv/bin/python -m benchmark.train_string_model
+
+# Mesurer le pipeline sans le modèle de cordes (comparaison)
+BF_NO_STRING_MODEL=1 .venv/bin/python -m benchmark.run --name sans_cordes --split test --subset full --backend guitar_gaps --source solo
 ```
 
 Les réglages trouvés sont reportés à la main dans `transcription_worker.py` (`DEFAULT_PARAMS`)
 et `cost_model.py` (`STATIC_WEIGHTS`, `TRANSITION_WEIGHTS`).
 
-Résultats actuels (GuitarSet, joueurs non utilisés pour le réglage) :
+Moteurs de transcription comparés (F1 notes) :
+
+| | Basic Pitch | guitar_fl | **guitar_gaps** (défaut) |
+|---|---|---|---|
+| GAPS test (guitare classique) | 0.806 | 0.925 | **0.938** |
+| GuitarSet test (acoustique) | 0.823 | 0.904 | 0.876 |
+
+Choix de la corde depuis le son (étape D, GuitarSet test = joueurs jamais vus, `guitar_gaps`) :
+
+| | Solveur seul | Solveur + son |
+|---|---|---|
+| Notes sur la bonne corde (`string_acc`) | 0.689 | **0.897** |
+| Tablature juste (`tab_f1`) | 0.600 | **0.783** |
+| — solos | 0.560 | 0.775 |
+| — accompagnements | 0.639 | 0.791 |
+
+Avec les vraies notes (choix corde + case seul) : 0.695 → 0.890. Le son seul, sans le solveur :
+0.822. Non mesurable sur la guitare classique (GAPS n'indique pas les cordes).
+
+Résultats avec Basic Pitch (GuitarSet, joueurs non utilisés pour le réglage) :
 
 | | Ancien pipeline | Actuel |
 |---|---|---|
@@ -187,7 +232,8 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 ```
 
 1. **Transcription fidèle** : liste de notes (début, fin, hauteur, intensité), sans aucune
-   simplification. Audio : Basic Pitch, après séparation Demucs seulement s'il y a un groupe.
+   simplification. Audio : modèle guitare `guitar_gaps` (ou Basic Pitch), après séparation
+   Demucs seulement s'il y a un groupe.
 2. **Arrangement** (`arrangement.py`) : regroupement en accords (fenêtre 50 ms), puis selon la
    difficulté, retrait des notes trop rapprochées et réduction des accords (mélodie + basse +
    notes internes réparties).
@@ -195,7 +241,8 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
    physiques (une note par corde, écartement max, 4 doigts + barré…).
 4. **Viterbi** : choisit la suite de voicings qui minimise le coût total =
    coût statique (écartement, hauteur sur le manche) + coût de transition (déplacement de la main,
-   doigts conservés).
+   doigts conservés) + pour l'audio, coût « le son indique une autre corde » (`string_model.py` :
+   un petit réseau écoute chaque note et donne la probabilité de chaque corde).
 5. **Doigtés** : attribution index / majeur / annulaire / auriculaire, puis export.
 
 ### Fichiers
@@ -212,14 +259,17 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 | `midi_parser.py` | lecteur/écrivain MIDI sans dépendance |
 | `audio_transcriber.py` | pipeline audio : choix de la source, cache, appel du worker |
 | `transcription_worker.py` | Basic Pitch + tempo/accords (tourne dans l'environnement de transcription) |
+| `hr_transcriber.py` | modèles guitare haute résolution `guitar_gaps` / `guitar_fl` (moteur par défaut, GPU) |
+| `string_model.py` | étape D : probabilité de chaque corde d'après le son, coût ajouté au solveur (`models/string_classifier.pt`) |
 | `arrangement.py` | notes fidèles → tranches jouables selon difficulté et mode |
 | `benchmark/` | banc de mesure de précision (GuitarSet, morceaux personnels) |
 | `demucs_separator.py` | séparation des instruments (cache dans `/tmp/bf_demucs_stems_cache`) |
 | `tab_exporter.py` | tablature ASCII + export JSON |
-| `musicxml_exporter.py` | export MusicXML |
+| `musicxml_exporter.py` | export MusicXML (avec le rythme si une grille de temps est fournie) |
+| `rhythm.py` | grille de temps, calage des notes sur les temps, valeurs de notes |
 | `converteur.py` | conversions nom de note ↔ numéro MIDI |
 | `guitarFretVisu/index.html` | interface web (contient aussi un solveur JS pour les MIDI) |
-| `test_solver.py`, `test_arrangement.py` | tests unitaires |
+| `test_solver.py`, `test_arrangement.py`, `test_rhythm.py`, `test_string_model.py` | tests unitaires |
 | `isolation_tests/` | banc de diagnostic audio |
 | `CHANGES_LOG.md` | journal des modifications |
 
@@ -233,6 +283,15 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 
 ## Limites connues
 
-- Le MusicXML ne conserve pas le rythme (toutes les notes en noires).
+- Rythme écrit, audio : seulement si le tempo est donné, et approximatif sur un jeu libre
+  (rubato) : même avec des notes parfaites et le vrai tempo, ~60 % des débuts de mesure de
+  GAPS tombent sur un temps suivi. Les fins de note transcrites étant imprécises, l'audio est
+  écrit lié (pas de silences).
+- Rythme écrit, MIDI : exact pour un MIDI issu d'une partition ; un MIDI joué sans métronome
+  donne de fausses mesures. Seule la première signature du fichier est utilisée.
+- Choix des cordes depuis le son : entraîné sur une guitare acoustique à cordes métal
+  (GuitarSet) ; sur nylon (classique) le gain n'est pas mesuré. Désactivé si l'accordage
+  n'est pas le standard ou s'il y a un capodastre. Sans effet pour un MIDI (pas de son).
+- Une seule voix rythmique : la basse tenue sous une mélodie n'est pas écrite séparément.
 - Sans serveur (page ouverte en `file://`), l'interface retombe sur l'ancien solveur JavaScript, moins précis.
 - Les notes peuvent être déplacées d'octave pour tenir sur le manche.

@@ -14,7 +14,10 @@ from tab_exporter import export_to_json
 from arrangement import arrange_notes
 from audio_transcriber import transcribe_notes
 from converteur import midi_to_note
-from midi_parser import Note, parse_midi_notes
+from midi_parser import Note, read_midi
+from musicxml_exporter import export_to_musicxml
+import string_model
+from rhythm import BeatGrid, grid_from_onsets, parse_time_signature
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
 PORT = 8000
@@ -52,6 +55,12 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
 
     def _host_allowed(self) -> bool:
         return self.headers.get("Host", "") in ALLOWED_HOSTS
+
+    def end_headers(self):
+        # Le navigateur revérifie la page à chaque chargement : une mise à jour de
+        # l'interface est visible dès le redémarrage du serveur (pas de vieille version en cache).
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
     def do_GET(self):
         if not self._host_allowed():
@@ -156,18 +165,24 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
     def handle_transcribe(self, query: dict):
         """Audio → transcription fidèle → arrangement + tablature."""
         settings = parse_settings(query)
+        parse_rhythm(query)  # réglages invalides refusés avant l'analyse
         source = query.get("source", ["auto"])[0]
         if source not in ("auto", "solo", "band"):
             source = "auto"
         force_reload = query.get("force_reload", ["0"])[0] in ("1", "true", "yes")
+        backend = query.get("backend", [None])[0]
+        if backend not in (None, "guitar_gaps", "guitar_fl", "basic_pitch"):
+            raise RequestError(400, f"Moteur inconnu : {backend}")
 
         with tempfile.TemporaryDirectory() as tmpdir:
             file_path = self._save_upload(tmpdir, DEFAULT_UPLOAD_NAME, ALLOWED_UPLOAD_EXTENSIONS)
-            transcription = transcribe_notes(file_path, source=source, force_recompute=force_reload)
+            transcription = transcribe_notes(file_path, source=source, force_recompute=force_reload,
+                                             backend=backend)
 
         payload = build_payload(transcription.notes, transcription.beat_chords, settings,
-                                project=os.path.basename(file_path))
+                                project=os.path.basename(file_path), rhythm=parse_rhythm(query))
         payload["source"] = transcription.source
+        payload["backend"] = transcription.backend
         write_last_result(payload)
         self._send_json(payload)
 
@@ -177,10 +192,11 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
         with tempfile.TemporaryDirectory() as tmpdir:
             file_path = self._save_upload(tmpdir, "uploaded.mid", (".mid", ".midi"))
             try:
-                notes = parse_midi_notes(file_path)
+                notes, grid = read_midi(file_path)
             except ValueError as exc:
                 raise RequestError(422, str(exc)) from exc
-        payload = build_payload(notes, [], settings, project=os.path.basename(file_path))
+        payload = build_payload(notes, [], settings, project=os.path.basename(file_path),
+                                rhythm={"grid": grid} if grid else None)
         write_last_result(payload)
         self._send_json(payload)
 
@@ -190,7 +206,8 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
         try:
             data = json.loads(self._read_body())
             notes = [
-                Note(float(n["start"]), float(n["end"]), int(n["pitch"]), float(n.get("velocity", 1.0)))
+                Note(float(n["start"]), float(n["end"]), int(n["pitch"]), float(n.get("velocity", 1.0)),
+                     _parse_string_probs(n.get("string_probs")))
                 for n in data["notes"]
             ]
         except (ValueError, KeyError, TypeError) as exc:
@@ -199,7 +216,14 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
             {"time": float(c["time"]), "chord": str(c["chord"])}
             for c in data.get("beat_chords", []) if isinstance(c, dict)
         ]
-        payload = build_payload(notes, beat_chords, settings, project=str(data.get("project", ""))[:200])
+        rhythm = parse_rhythm(query)
+        if rhythm is None and isinstance(data.get("beat_grid"), dict):
+            try:
+                rhythm = {"grid": BeatGrid.from_dict(data["beat_grid"])}
+            except (ValueError, KeyError, TypeError) as exc:
+                raise RequestError(400, f"beat_grid invalide : {exc}") from exc
+        payload = build_payload(notes, beat_chords, settings, project=str(data.get("project", ""))[:200],
+                                rhythm=rhythm)
         if data.get("source") in ("solo", "band"):
             payload["source"] = data["source"]
         self._send_json(payload)
@@ -240,12 +264,51 @@ def parse_settings(query: dict) -> dict:
     return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo}
 
 
+def parse_rhythm(query: dict) -> dict | None:
+    """Tempo saisi (audio) → réglages du rythme écrit ; None si aucun tempo n'est donné."""
+    raw = query.get("bpm", [""])[0].strip()
+    if not raw:
+        return None
+    try:
+        bpm = float(raw)
+        time_signature = parse_time_signature(query.get("time_signature", ["4/4"])[0])
+    except ValueError as exc:
+        raise RequestError(400, f"Rythme : {exc}") from exc
+    if not 20 <= bpm <= 300:
+        raise RequestError(400, "Le tempo doit être entre 20 et 300 BPM.")
+    return {"bpm": bpm, "time_signature": time_signature}
+
+
+def _note_json(n: Note) -> dict:
+    d = {"start": round(n.start, 4), "end": round(n.end, 4), "pitch": n.pitch,
+         "velocity": round(n.velocity, 3)}
+    if n.string_probs:
+        d["string_probs"] = [round(p, 3) for p in n.string_probs]
+    return d
+
+
+def _parse_string_probs(raw) -> tuple[float, ...] | None:
+    """Probabilités des cordes renvoyées par l'interface : 6 nombres entre 0 et 1, sinon ignorées."""
+    if not isinstance(raw, list) or len(raw) != 6:
+        return None
+    try:
+        probs = tuple(float(p) for p in raw)
+    except (TypeError, ValueError):
+        return None
+    return probs if all(0.0 <= p <= 1.0 for p in probs) else None
+
+
 def _slices_json(slices) -> list[dict]:
     return [{"timeSec": s.time_sec, "pitches": s.pitches, "label": s.label} for s in slices]
 
 
-def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, project: str) -> dict:
-    """Notes fidèles → arrangement (difficulté/mode) → Viterbi → réponse JSON de l'interface."""
+def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, project: str,
+                  rhythm: dict | None = None) -> dict:
+    """
+    Notes fidèles → arrangement (difficulté/mode) → Viterbi → réponse JSON de l'interface.
+    `rhythm` = {"grid": BeatGrid} (MIDI : grille exacte) ou {"bpm", "time_signature"} (audio :
+    grille suivie sur les attaques). Sans lui, le MusicXML met une noire par accord.
+    """
     difficulty, mode = settings["difficulty"], settings["mode"]
     slices = arrange_notes(notes, difficulty=difficulty, mode=mode, beat_chords=beat_chords)
     if not slices:
@@ -263,22 +326,35 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
     if not song_candidates:
         raise RequestError(422, "Impossible d'arranger ces notes sur la guitare.")
 
-    result = solve_with_details(song_candidates)
+    result = solve_with_details(
+        song_candidates, step_cost_fn=string_model.step_cost_for(valid_slices, notes, fb.tuning))
     labels = [
         lbl or "+".join(midi_to_note(fb.tuning[p.string] + p.fret) for p in sorted(v, key=lambda p: p.string))
         for lbl, v in zip(labels, result.path)
     ]
     payload = export_to_json(
-        result.path, None, labels=labels, times_sec=times_sec, total_cost=result.total_cost,
+        result.path, None, labels=labels, times_sec=times_sec,
+        durations_sec=[s.duration_sec or None for s in valid_slices], total_cost=result.total_cost,
         tuning=fb.base_tuning, capo=fb.capo, difficulty=difficulty,
     )
+    grid = None
+    if rhythm:
+        grid = rhythm.get("grid") or grid_from_onsets(
+            times_sec, [len(v) for v in result.path], rhythm["bpm"], rhythm["time_signature"])
+    last = valid_slices[-1].duration_sec or 1.0
     payload.update(
         project=project,
         mode=mode,
+        beat_grid=grid.to_dict() if grid else None,
+        musicxml=export_to_musicxml(
+            result.path, None, title=f"Arrangement ({project})" if project else "Arrangement",
+            tuning=fb.base_tuning, capo=fb.capo, times_sec=times_sec if grid else None, grid=grid,
+            last_duration_sec=last,
+            # Durées exactes seulement pour un MIDI (grille du fichier) : silences écrits
+            durations_sec=[s.duration_sec or None for s in valid_slices] if rhythm and rhythm.get("grid") else None),
         tuning_key=settings["tuning"],
         # Notes fidèles : l'interface les renvoie à /api/arrange quand un réglage change
-        notes=[{"start": round(n.start, 4), "end": round(n.end, 4), "pitch": n.pitch,
-                "velocity": round(n.velocity, 3)} for n in notes],
+        notes=[_note_json(n) for n in notes],
         beat_chords=beat_chords,
         raw_slices=_slices_json(valid_slices),
         modes_slices={

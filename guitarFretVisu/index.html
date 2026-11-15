@@ -185,6 +185,9 @@
       font-size: 0.86rem;
       cursor: pointer;
     }
+    .rhythm-box { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 12px 4px; display: flex; flex-direction: column; gap: 8px; }
+    .rhythm-note { margin: 0; color: var(--text-2); font-size: 0.78rem; max-width: 300px; }
+    .rhythm-input { width: 90px; cursor: text; }
     .setting-row input[type="range"] { accent-color: var(--violet); width: 120px; cursor: pointer; }
     #speedValue { font-family: var(--font-mono); font-size: 0.82rem; min-width: 38px; text-align: right; }
 
@@ -643,6 +646,20 @@
         <div class="menu-panel">
           <button class="menu-item" id="downloadJsonBtn"><span>Fichier JSON<small>Pour réimporter dans l'application</small></span></button>
           <button class="menu-item" id="downloadXmlBtn"><span>Fichier MusicXML<small>Pour MuseScore ou Guitar Pro</small></span></button>
+          <div class="rhythm-box" id="rhythmBox">
+            <p class="rhythm-note" id="rhythmNote">Audio : indiquez le tempo pour écrire le rythme dans la partition.</p>
+            <label class="setting-row">
+              <span>Tempo (noires/min)</span>
+              <input class="studio-select rhythm-input" id="xmlBpmInput" type="number" min="20" max="300" step="1" placeholder="ex. 80">
+            </label>
+            <label class="setting-row">
+              <span>Mesure</span>
+              <select class="studio-select" id="xmlTimeSigSelect">
+                <option value="4/4">4/4</option><option value="3/4">3/4</option><option value="2/4">2/4</option>
+                <option value="6/8">6/8</option><option value="12/8">12/8</option>
+              </select>
+            </label>
+          </div>
         </div>
       </details>
 
@@ -854,6 +871,7 @@
     // Notes fidèles (début, fin, hauteur) : le serveur Python les arrange à chaque changement de réglage
     let lastNotes = null;
     let lastBeatChords = [];
+    let lastBeatGrid = null;  // grille de temps du serveur (MIDI : exacte ; audio : d'après le tempo saisi)
     let lastSourceKind = null;
     let arrangeRequestId = 0;
     let currentSourceTitle = 'Super Mario Bros';
@@ -891,7 +909,28 @@
       return audioCtx;
     }
 
-    function pluckGuitarString(guitarString, fret, delaySec = 0, durationSec = 1.8) {
+    // Une seule note à la fois par corde (comme une vraie guitare) + liste des sons en cours
+    const stringVoices = {};
+    const activeVoices = new Set();
+
+    function cutVoice(voice, t) {
+      if (!voice) return;
+      try {
+        voice.gain.gain.cancelScheduledValues(t);
+        voice.gain.gain.setTargetAtTime(0.0001, t, 0.012);
+        voice.source.stop(t + 0.1);
+      } catch (e) { /* déjà arrêtée */ }
+    }
+
+    function stopAllVoices() {
+      const ctx = audioCtx;
+      if (!ctx) return;
+      for (const v of activeVoices) cutVoice(v, ctx.currentTime);
+      activeVoices.clear();
+      for (const k of Object.keys(stringVoices)) delete stringVoices[k];
+    }
+
+    function pluckGuitarString(guitarString, fret, delaySec = 0, durationSec = 1.8, atTime = null) {
       if (!document.getElementById('soundToggle').checked) return;
 
       const effTuning = getEffectiveTuning();
@@ -903,7 +942,9 @@
 
       const ctx = getAudioContext();
       const sampleRate = ctx.sampleRate;
-      const totalSamples = Math.floor(sampleRate * durationSec);
+      // Durée réelle de la note + petite résonance, plafonnée pour limiter le calcul
+      const ringSec = Math.min(3.0, Math.max(0.15, durationSec) + 0.25);
+      const totalSamples = Math.floor(sampleRate * ringSec);
       const periodSamples = Math.max(2, Math.round(sampleRate / frequency));
 
       const buffer = ctx.createBuffer(1, totalSamples, sampleRate);
@@ -935,14 +976,27 @@
       bodyFilter.frequency.value = 2900;
 
       const gainNode = ctx.createGain();
-      const startTime = ctx.currentTime + delaySec;
+      const startTime = atTime !== null ? atTime : ctx.currentTime + delaySec;
+      const releaseAt = startTime + Math.max(0.08, durationSec);
       gainNode.gain.setValueAtTime(0.85, startTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + durationSec);
+      gainNode.gain.exponentialRampToValueAtTime(0.25, releaseAt);
+      gainNode.gain.setTargetAtTime(0.0001, releaseAt, 0.06);  // relâchement à la fin de la note
 
       source.connect(bodyFilter);
       bodyFilter.connect(gainNode);
       gainNode.connect(ctx.destination);
+
+      // Nouvelle note sur cette corde : la précédente s'arrête à cet instant
+      cutVoice(stringVoices[guitarString], startTime);
+      const voice = { source, gain: gainNode };
+      stringVoices[guitarString] = voice;
+      activeVoices.add(voice);
+      source.onended = () => {
+        activeVoices.delete(voice);
+        if (stringVoices[guitarString] === voice) delete stringVoices[guitarString];
+      };
       source.start(startTime);
+      source.stop(startTime + ringSec);
 
       setTimeout(() => {
         const marker = document.querySelector(
@@ -957,14 +1011,17 @@
             if (cell) cell.classList.remove('string-ringing');
           }, 260);
         }
-      }, delaySec * 1000);
+      }, Math.max(0, startTime - ctx.currentTime) * 1000);
+      return voice;
     }
 
-    function strumVoicing(positions) {
+    function strumVoicing(positions, durationSec = 1.85, atTime = null) {
       if (!positions || !positions.length) return;
       const sorted = positions.slice().sort((a, b) => b.guitar_string - a.guitar_string);
+      const strum = sorted.length > 3 ? 0.012 : 0.0;  // léger balayage pour les accords pleins
       sorted.forEach((pos, idx) => {
-        pluckGuitarString(pos.guitar_string, pos.fret, idx * 0.022, 1.85);
+        const t = atTime !== null ? atTime + idx * strum : null;
+        pluckGuitarString(pos.guitar_string, pos.fret, idx * strum, durationSec, t);
       });
     }
 
@@ -1790,7 +1847,7 @@
       });
 
       if (playAudio) {
-        strumVoicing(stepObj.positions);
+        strumVoicing(stepObj.positions, Math.min(2.5, stepObj.duration_sec || 1.85));
       }
 
       const totalSteps = activeSequence.sequence.length;
@@ -1864,9 +1921,11 @@
     function applyServerPayload(parsed, title) {
       lastNotes = Array.isArray(parsed.notes) ? parsed.notes : lastNotes;
       lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
+      lastBeatGrid = parsed.beat_grid || null;
       lastAudioModesSlices = parsed.modes_slices || null;
       lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : lastRawPitchesList;
       if (parsed.source) lastSourceKind = parsed.source;
+      updateRhythmNote();
       currentSourceTitle = title || parsed.project || currentSourceTitle;
       activeSequence = parsed;
       currentStepIdx = Math.min(currentStepIdx, Math.max(0, parsed.sequence.length - 1));
@@ -1901,7 +1960,8 @@
       if (SERVER_AVAILABLE && lastNotes) {
         const requestId = ++arrangeRequestId;
         const body = JSON.stringify({
-          notes: lastNotes, beat_chords: lastBeatChords, project: currentSourceTitle, source: lastSourceKind
+          notes: lastNotes, beat_chords: lastBeatChords, project: currentSourceTitle, source: lastSourceKind,
+          beat_grid: lastBeatGrid
         });
         return postJson(`/api/arrange?${settingsQuery()}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body
@@ -2013,6 +2073,7 @@
             lastRawMidiBuffer = null;
             lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
             lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
+            lastBeatGrid = parsed.beat_grid || null;
             lastAudioModesSlices = parsed.modes_slices || null;
             lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
             currentSourceTitle = parsed.project || name;
@@ -2109,8 +2170,55 @@
       showToast('💾 Fichier solved_progression.json téléchargé');
     });
 
+    function updateRhythmNote() {
+      const note = document.getElementById('rhythmNote');
+      const isAudio = lastSourceKind === 'solo' || lastSourceKind === 'band';
+      if (lastBeatGrid && !isAudio) {
+        note.textContent = `Rythme du fichier MIDI : ${lastBeatGrid.beats_per_bar}/${lastBeatGrid.beat_type}. Le tempo ci-dessous ne sert que pour l'audio.`;
+      } else if (lastBeatGrid) {
+        note.textContent = 'Rythme calé sur le tempo saisi. Sur un jeu très libre (rubato), des mesures peuvent être décalées.';
+      } else {
+        note.textContent = "Audio : indiquez le tempo pour écrire le rythme dans la partition. Sinon, une noire par accord.";
+      }
+    }
+
+    function saveMusicXml(text) {
+      const blob = new Blob([text], { type: 'application/vnd.recordare.musicxml+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'solved_progression.musicxml';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     document.getElementById('downloadXmlBtn').addEventListener('click', () => {
       if (!activeSequence || !activeSequence.sequence) return;
+      const bpm = document.getElementById('xmlBpmInput').value.trim();
+      const isAudio = lastSourceKind === 'solo' || lastSourceKind === 'band';
+      if (SERVER_AVAILABLE && lastNotes && bpm && isAudio) {
+        // Tempo saisi : le serveur suit les temps autour de ce tempo et écrit le rythme
+        const timeSig = document.getElementById('xmlTimeSigSelect').value;
+        const query = `${settingsQuery()}&bpm=${encodeURIComponent(bpm)}&time_signature=${encodeURIComponent(timeSig)}`;
+        const body = JSON.stringify({ notes: lastNotes, beat_chords: lastBeatChords, project: currentSourceTitle, source: lastSourceKind });
+        postJson(`/api/arrange?${query}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+          .then((parsed) => {
+            lastBeatGrid = parsed.beat_grid || null;
+            activeSequence.musicxml = parsed.musicxml;
+            updateRhythmNote();
+            saveMusicXml(parsed.musicxml);
+            showToast(`🎼 Partition téléchargée : rythme écrit à ~${bpm} BPM, mesure ${timeSig}.`);
+          })
+          .catch((err) => showToast(`⚠️ ${err.message}`));
+        return;
+      }
+      if (activeSequence.musicxml) {
+        saveMusicXml(activeSequence.musicxml);
+        showToast(lastBeatGrid
+          ? '🎼 Partition téléchargée avec le rythme (MuseScore / Guitar Pro)'
+          : '🎼 Partition téléchargée : une noire par accord (indiquez un tempo pour le rythme)');
+        return;
+      }
       const stepAlter = [['C',0],['C',1],['D',0],['D',1],['E',0],['F',0],['F',1],['G',0],['G',1],['A',0],['A',1],['B',0]];
       const xml = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -2205,38 +2313,71 @@
     const speedSlider = document.getElementById('speedSlider');
     const speedValue = document.getElementById('speedValue');
 
+    // Lecture planifiée sur l'horloge audio : chaque tranche part à son instant réel
+    // (time_sec), sonne pendant sa durée réelle (duration_sec), sans dérive.
+    const LOOKAHEAD_SEC = 0.35;
+    let playback = null;
+
+    function stepDuration(seq, i) {
+      const d = seq[i].duration_sec;
+      if (d && d > 0) return d;
+      const next = seq[i + 1];
+      return next ? Math.max(0.1, next.time_sec - seq[i].time_sec) : 1.0;
+    }
+
     function stopPlayback() {
       isPlaying = false;
       if (playTimeoutId) {
-        clearTimeout(playTimeoutId);
+        clearInterval(playTimeoutId);
         playTimeoutId = null;
       }
+      playback = null;
+      stopAllVoices();
       playSeqBtn.textContent = '▶ Lire';
     }
 
-    function scheduleNextStep() {
-      if (!isPlaying || !activeSequence || !activeSequence.sequence.length) return;
+    function startPlayback() {
       const seq = activeSequence.sequence;
-      const curr = seq[currentStepIdx];
-      const nextIdx = (currentStepIdx + 1) % seq.length;
-      const next = seq[nextIdx];
-
+      const ctx = getAudioContext();
       const speed = parseFloat(speedSlider.value) || 1.0;
-      let deltaSec = nextIdx > currentStepIdx ? (next.time_sec - curr.time_sec) : 0.6;
-      if (isNaN(deltaSec) || deltaSec <= 0.08 || deltaSec > 2.2) {
-        deltaSec = 0.42;
+      playback = {
+        ctxStart: ctx.currentTime + 0.12,
+        seqStart: seq[currentStepIdx].time_sec,
+        speed,
+        nextToSchedule: currentStepIdx,
+      };
+      isPlaying = true;
+      playSeqBtn.textContent = '⏸ Pause';
+      renderSequenceStep(false);
+      playTimeoutId = setInterval(playbackTick, 40);
+      playbackTick();
+    }
+
+    function playbackTick() {
+      if (!isPlaying || !playback || !activeSequence) return;
+      const seq = activeSequence.sequence;
+      const ctx = getAudioContext();
+      const at = (i) => playback.ctxStart + (seq[i].time_sec - playback.seqStart) / playback.speed;
+
+      // Programmer les tranches qui commencent dans la fenêtre d'anticipation
+      while (playback.nextToSchedule < seq.length && at(playback.nextToSchedule) < ctx.currentTime + LOOKAHEAD_SEC) {
+        const i = playback.nextToSchedule;
+        strumVoicing(seq[i].positions, stepDuration(seq, i) / playback.speed, Math.max(at(i), ctx.currentTime));
+        playback.nextToSchedule++;
       }
 
-      playTimeoutId = setTimeout(() => {
-        if (!isPlaying) return;
-        currentStepIdx = nextIdx;
-        renderSequenceStep(true);
-        if (currentStepIdx === seq.length - 1) {
-          stopPlayback();
-        } else {
-          scheduleNextStep();
-        }
-      }, (deltaSec / speed) * 1000);
+      // Affichage : la dernière tranche déjà commencée
+      let shown = currentStepIdx;
+      while (shown + 1 < seq.length && at(shown + 1) <= ctx.currentTime) shown++;
+      if (shown !== currentStepIdx) {
+        currentStepIdx = shown;
+        renderSequenceStep(false);
+      }
+
+      const last = seq.length - 1;
+      if (playback.nextToSchedule > last && ctx.currentTime > at(last) + stepDuration(seq, last) / playback.speed) {
+        stopPlayback();
+      }
     }
 
     document.getElementById('loadMarioBtn').addEventListener('click', (e) => {
@@ -2295,15 +2436,13 @@
       if (isPlaying) {
         stopPlayback();
       } else {
-        isPlaying = true;
-        playSeqBtn.textContent = '⏸ Pause';
-        renderSequenceStep(true);
-        scheduleNextStep();
+        startPlayback();
       }
     });
 
     speedSlider.addEventListener('input', (e) => {
       speedValue.textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
+      if (isPlaying) { stopPlayback(); startPlayback(); }  // reprendre au nouveau tempo
     });
 
     document.getElementById('showAllToggle').addEventListener('change', (e) => {

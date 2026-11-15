@@ -23,7 +23,7 @@ import traceback
 PROJECT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, PROJECT_DIR)
 
-from benchmark.datasets import load_custom, load_guitarset  # noqa: E402
+from benchmark.datasets import load_custom, load_gaps, load_guitarset  # noqa: E402
 from benchmark.metrics import EstNote, aggregate, evaluate  # noqa: E402
 
 RESULTS_DIR = os.path.join(PROJECT_DIR, "benchmark", "results")
@@ -43,21 +43,25 @@ def _git_rev() -> str:
         return "?"
 
 
-def _solve_tab(slices) -> list[EstNote]:
+def _solve_tab(slices, notes=()) -> list[EstNote]:
     from constraints import generate_valid_voicings
     from fretboard import Fretboard
-    from solver import solve
+    from solver import solve_with_details
+    from string_model import step_cost_for
 
     fb = Fretboard()
-    cands, times = [], []
+    cands, times, kept = [], [], []
     for s in slices:
         c = generate_valid_voicings(s.pitches, fb, difficulty="hard")
         if c:
             cands.append(c)
             times.append(s.time_sec)
+            kept.append(s)
     if not cands:
         return []
-    path = solve(cands)
+    # Coût audio des cordes (étape D) si les notes en portent ; BF_NO_STRING_MODEL=1 le coupe
+    step_cost = None if os.environ.get("BF_NO_STRING_MODEL") else step_cost_for(kept, notes, fb.tuning)
+    path = solve_with_details(cands, step_cost_fn=step_cost).path
     return [
         EstNote(t, None, fb.tuning[p.string] + p.fret, p.string)
         for t, voicing in zip(times, path)
@@ -65,18 +69,22 @@ def _solve_tab(slices) -> list[EstNote]:
     ]
 
 
-def evaluate_track(track, difficulty: str, mode: str, source: str, force: bool) -> dict:
+def evaluate_track(track, difficulty: str, mode: str, source: str, force: bool,
+                   backend: str | None = None) -> dict:
     import audio_transcriber as at
 
     res: dict = {"track_id": track.track_id, **track.meta}
     t0 = time.time()
 
     if hasattr(at, "transcribe_notes"):
-        tr = at.transcribe_notes(track.audio_path, source=source, force_recompute=force)
+        tr = at.transcribe_notes(track.audio_path, source=source, force_recompute=force,
+                                 backend=backend)
         est = [EstNote(n.start, n.end, n.pitch) for n in tr.notes]
         res["notes"] = evaluate(track.notes, est, has_offsets=True)
         slices = at.arrange_transcription(tr, difficulty=difficulty, mode=mode)
+        notes = tr.notes
     else:
+        notes = ()
         kwargs = {"difficulty": difficulty, "mode": mode}
         if "source" in inspect.signature(at.transcribe_audio_to_slices).parameters:
             kwargs["source"] = source
@@ -84,7 +92,7 @@ def evaluate_track(track, difficulty: str, mode: str, source: str, force: bool) 
 
     est_slices = [EstNote(s.time_sec, None, p) for s in slices for p in s.pitches]
     res["slices"] = evaluate(track.notes, est_slices, has_offsets=False)
-    res["tab"] = evaluate(track.notes, _solve_tab(slices), has_offsets=False)
+    res["tab"] = evaluate(track.notes, _solve_tab(slices, notes), has_offsets=False)
     res["seconds"] = round(time.time() - t0, 1)
     return res
 
@@ -148,7 +156,8 @@ def compare(name_a: str, name_b: str) -> None:
 def main():
     ap = argparse.ArgumentParser(description="Banc de mesure de la transcription")
     ap.add_argument("--name", default="run", help="nom du résultat (benchmark/results/<name>.json)")
-    ap.add_argument("--dataset", choices=["guitarset", "custom", "all"], default="guitarset")
+    ap.add_argument("--dataset", choices=["guitarset", "gaps", "custom", "all"], default="guitarset")
+    ap.add_argument("--backend", default=None, help="basic_pitch | guitar_gaps | guitar_fl")
     ap.add_argument("--split", choices=["dev", "test", "all"], default="all")
     ap.add_argument("--subset", choices=["small", "full"], default="small")
     ap.add_argument("--limit", type=int, default=0, help="nombre max de morceaux (0 = tous)")
@@ -166,6 +175,8 @@ def main():
     tracks = []
     if args.dataset in ("guitarset", "all"):
         tracks += load_guitarset(split=args.split, subset=args.subset)
+    if args.dataset in ("gaps", "all"):
+        tracks += load_gaps("test")
     if args.dataset in ("custom", "all"):
         tracks += load_custom()
     if args.limit:
@@ -175,7 +186,7 @@ def main():
     results = []
     for i, tr in enumerate(tracks, 1):
         try:
-            r = evaluate_track(tr, args.difficulty, args.mode, args.source, args.force)
+            r = evaluate_track(tr, args.difficulty, args.mode, args.source, args.force, args.backend)
             stage = "notes" if "notes" in r else "slices"
             print(f"[{i}/{len(tracks)}] {tr.track_id:<28} {stage} F1={r[stage]['note_f1']:.3f} "
                   f"tab F1={r['tab'].get('tab_f1', 0):.3f} ({r['seconds']}s)", flush=True)

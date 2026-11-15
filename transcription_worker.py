@@ -15,9 +15,6 @@ import os
 import sys
 import warnings
 
-os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
-warnings.filterwarnings("ignore")
-
 # Paramètres Basic Pitch réglés sur GuitarSet (benchmark/tune_basic_pitch.py, 2026-11-14) :
 # note F1 sur le split test = 0.821 (défauts Basic Pitch : 0.779, anciens réglages : 0.786)
 DEFAULT_PARAMS = {
@@ -143,6 +140,8 @@ def main():
     ap.add_argument("--params", default="{}", help="JSON surchargeant DEFAULT_PARAMS")
     ap.add_argument("--no-harmony", action="store_true")
     args = ap.parse_args()
+    os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
+    warnings.filterwarnings("ignore")
 
     params = {**DEFAULT_PARAMS, **json.loads(args.params)}
 

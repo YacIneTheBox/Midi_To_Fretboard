@@ -129,3 +129,36 @@ def load_custom() -> list[Track]:
             Track(base, os.path.join(CUSTOM_DIR, fname), notes, {"dataset": "custom", "kind": "custom"})
         )
     return tracks
+
+
+GAPS_DIR = os.path.join(PROJECT_DIR, "data", "gaps")
+
+
+def load_gaps(split: str = "test") -> list[Track]:
+    """
+    GAPS (Riley et al., ISMIR 2024) : guitare classique réelle (enregistrements YouTube),
+    MIDI aligné note par note, sans corde/case. Seul le split officiel `test` est téléchargé :
+    le modèle `guitar_gaps` a été entraîné sur `train`.
+    """
+    import csv
+
+    from midi_parser import parse_midi_notes
+
+    meta_path = os.path.join(GAPS_DIR, "gaps_metadata_with_splits.csv")
+    if not os.path.exists(meta_path):
+        raise FileNotFoundError(f"GAPS introuvable dans {GAPS_DIR}. Voir README (section Benchmark).")
+    tracks = []
+    with open(meta_path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["split"] != split:
+                continue
+            audio = os.path.join(GAPS_DIR, row["audio_path"])
+            midi = os.path.join(GAPS_DIR, row["midi_path"])
+            if not (os.path.exists(audio) and os.path.exists(midi)):
+                continue
+            notes = [RefNote(n.start, n.end, n.pitch) for n in parse_midi_notes(midi)]
+            tracks.append(Track(row["id"], audio, notes, {
+                "dataset": "gaps", "kind": "classique",
+                "title": row["title"], "composer": row.get("composer_name_normalized", ""),
+            }))
+    return tracks

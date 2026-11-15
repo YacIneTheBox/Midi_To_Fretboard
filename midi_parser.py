@@ -1,4 +1,6 @@
 import struct
+
+import numpy as np
 from dataclasses import dataclass
 
 
@@ -9,6 +11,8 @@ class Note:
     end: float
     pitch: int
     velocity: float = 1.0
+    # Audio seulement : probabilité de chaque corde d'après le son (string_model.py), 0 = Mi grave
+    string_probs: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -17,6 +21,7 @@ class TimeSlice:
     time_sec: float
     pitches: list[int]
     label: str = ""
+    duration_sec: float = 0.0  # durée de la note la plus longue de la tranche (0 = inconnue)
 
 
 def _read_varlen(data: bytes, offset: int) -> tuple[int, int]:
@@ -70,6 +75,15 @@ def parse_midi_notes(filepath: str, ignore_drums: bool = True) -> list[Note]:
     Lit un fichier MIDI standard (.mid/.midi, Format 0 ou 1 multi-pistes) et retourne
     toutes les notes avec leur début, leur fin (Note Off) et leur vélocité, en secondes.
     """
+    return read_midi(filepath, ignore_drums)[0]
+
+
+def read_midi(filepath: str, ignore_drums: bool = True):
+    """
+    Notes + grille de temps exacte (rhythm.BeatGrid) du fichier : une noire par temps, d'après
+    la carte des tempos et la première signature rythmique. Grille None si le fichier est en
+    division SMPTE (pas de notion de noire) ou s'il n'a aucune note.
+    """
     with open(filepath, "rb") as f:
         data = f.read()
 
@@ -91,6 +105,7 @@ def parse_midi_notes(filepath: str, ignore_drums: bool = True) -> list[Note]:
         smpte_tick_sec = None
 
     tempo_changes: list[tuple[int, int]] = [(0, 500_000)]
+    time_signatures: list[tuple[int, int, int]] = []  # (tick, numérateur, dénominateur)
     raw_notes: list[tuple[int, int, int, int]] = []  # (start_tick, end_tick, pitch, velocity)
 
     for _ in range(num_tracks):
@@ -136,6 +151,8 @@ def parse_midi_notes(filepath: str, ignore_drums: bool = True) -> list[Note]:
                 if meta_type == 0x51 and len(meta_bytes) == 3:
                     tempo_us = (meta_bytes[0] << 16) | (meta_bytes[1] << 8) | meta_bytes[2]
                     tempo_changes.append((current_tick, tempo_us))
+                elif meta_type == 0x58 and len(meta_bytes) >= 2:
+                    time_signatures.append((current_tick, meta_bytes[0], 2 ** meta_bytes[1]))
                 continue
 
             if peek_byte in (0xF0, 0xF7):  # SysEx Event
@@ -190,7 +207,32 @@ def parse_midi_notes(filepath: str, ignore_drums: bool = True) -> list[Note]:
         for s, e, p, v in raw_notes
     ]
     notes.sort(key=lambda n: (n.start, n.pitch))
-    return notes
+    return notes, _beat_grid(raw_notes, time_signatures, tempo_changes, ticks_per_beat, to_sec)
+
+
+def _beat_grid(raw_notes, time_signatures, tempo_changes, ticks_per_beat, to_sec):
+    from rhythm import BeatGrid, check_time_signature
+
+    if not raw_notes or not ticks_per_beat:
+        return None
+    num, den = 4, 4
+    if time_signatures:
+        _, n, d = min(time_signatures)  # première signature ; les changements ne sont pas gérés
+        try:
+            check_time_signature(n, d)
+            num, den = n, d
+        except ValueError:
+            pass
+    last_tick = max(e for _, e, _, _ in raw_notes)
+    end_tick = (last_tick // ticks_per_beat + 2) * ticks_per_beat
+    # Chaque temps + chaque changement de tempo : la conversion temps → position reste exacte
+    ticks = sorted({k * ticks_per_beat for k in range(end_tick // ticks_per_beat)}
+                   | {t for t, _ in tempo_changes if 0 < t < end_tick})
+    beats = np.asarray([to_sec(t) for t in ticks])
+    keep = np.concatenate(([True], np.diff(beats) > 0))  # tempos en double au même tick
+    ticks = np.asarray(ticks)[keep]
+    return BeatGrid(beats=beats[keep], beats_per_bar=num, first_downbeat_index=0, beat_type=den,
+                    positions=ticks / ticks_per_beat)
 
 
 def parse_midi_file(

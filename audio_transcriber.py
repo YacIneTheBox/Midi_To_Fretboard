@@ -9,6 +9,7 @@ Pipeline audio → notes → tranches jouables.
    `transcription_worker.py`.
 2. `arrange_transcription` : simplification selon difficulté / mode (voir arrangement.py).
 """
+import dataclasses
 import functools
 import hashlib
 import json
@@ -39,6 +40,7 @@ class Transcription:
     beat_chords: list[dict] = field(default_factory=list)
     key_root: str = ""
     source: str = "solo"
+    backend: str = "basic_pitch"
 
 
 @functools.lru_cache(maxsize=1)
@@ -89,20 +91,46 @@ def _run_worker(py_exec: str, audio: str, harmonic: str, bass: str | None,
             return json.load(f)
 
 
+BACKENDS = ("basic_pitch", "guitar_gaps", "guitar_fl")
+
+
+def _default_backend() -> str:
+    """
+    Modèle guitare classique (GAPS) par défaut : F1 notes 0.938 sur GAPS test contre 0.806
+    pour Basic Pitch (benchmark du 2026-11-14). Basic Pitch si le module n'est pas installé.
+    """
+    import importlib.util
+
+    if importlib.util.find_spec("piano_transcription_inference") and importlib.util.find_spec("librosa"):
+        return "guitar_gaps"
+    return "basic_pitch"
+
+
+DEFAULT_BACKEND = _default_backend()
+
+
 def transcribe_notes(
     audio_path: str,
     source: str = "auto",
     force_recompute: bool = False,
     params: dict | None = None,
+    backend: str | None = None,
 ) -> Transcription:
-    """Transcrit fidèlement un fichier audio en notes (début, fin, hauteur, intensité)."""
+    """
+    Transcrit fidèlement un fichier audio en notes (début, fin, hauteur, intensité).
+    backend : "basic_pitch" (générique) ou "guitar_gaps" / "guitar_fl" (spécialisés guitare,
+    voir hr_transcriber.py).
+    """
+    backend = backend or DEFAULT_BACKEND
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"Fichier audio introuvable : {audio_path}")
     if source not in ("auto", "solo", "band"):
         raise ValueError(f"source inconnue : {source} (auto, solo ou band)")
+    if backend not in BACKENDS:
+        raise ValueError(f"backend inconnu : {backend} ({', '.join(BACKENDS)})")
 
-    py_exec = find_python_with_basic_pitch()
-    if not py_exec:
+    py_exec = find_python_with_basic_pitch() if backend == "basic_pitch" else None
+    if backend == "basic_pitch" and not py_exec:
         raise RuntimeError(
             "Le moteur 'basic-pitch' / 'librosa' est introuvable. "
             "Définissez BF_TRANSCRIBE_PYTHON ou voir README (Installation)."
@@ -134,13 +162,22 @@ def transcribe_notes(
         worker_hash = hashlib.sha1(f.read()).hexdigest()[:10]
     params_key = hashlib.sha1(json.dumps(params or {}, sort_keys=True).encode()).hexdigest()[:8]
     cache_path = os.path.join(
-        work_dir, f"analysis_{ANALYSIS_ENGINE_VERSION}_{used}_{worker_hash}_{params_key}.json"
+        work_dir,
+        f"analysis_{ANALYSIS_ENGINE_VERSION}_{backend}_{used}_{worker_hash}_{params_key}.json",
     )
     if os.path.exists(cache_path) and not force_recompute:
         with open(cache_path, encoding="utf-8") as f:
             analysis = json.load(f)
     else:
-        analysis = _run_worker(py_exec, audio, harmonic, bass, params)
+        if backend == "basic_pitch":
+            analysis = _run_worker(py_exec, audio, harmonic, bass, params)
+        else:
+            # Modèle guitare haute résolution + tempo/accords, dans ce processus
+            import hr_transcriber
+            from transcription_worker import analyze_harmony
+
+            analysis = {"notes": hr_transcriber.transcribe(audio, backend, params)}
+            analysis.update(analyze_harmony(harmonic, bass))
         with open(cache_path, "w", encoding="utf-8") as f:
             json.dump(analysis, f)
 
@@ -148,6 +185,7 @@ def transcribe_notes(
         Note(start=n["start"], end=n["end"], pitch=n["pitch"], velocity=n.get("amp", 1.0))
         for n in analysis.get("notes", [])
     ]
+    notes = _with_string_probs(audio, notes)
     return Transcription(
         notes=notes,
         bpm=analysis.get("bpm", 120.0),
@@ -155,7 +193,19 @@ def transcribe_notes(
         beat_chords=analysis.get("beat_chords", []),
         key_root=analysis.get("key_root", ""),
         source=used,
+        backend=backend,
     )
+
+
+def _with_string_probs(audio: str, notes: list[Note]) -> list[Note]:
+    """Ajoute à chaque note la probabilité de chaque corde (étape D) ; inchangé si pas de modèle."""
+    try:
+        import string_model
+        probs = string_model.predict_for_audio(audio, notes)
+    except Exception as exc:  # le modèle de cordes est un plus : jamais bloquant
+        print(f"⚠️ Prédiction des cordes indisponible : {exc}", file=sys.stderr)
+        return notes
+    return [dataclasses.replace(n, string_probs=p) if p else n for n, p in zip(notes, probs)]
 
 
 def arrange_transcription(
@@ -179,12 +229,13 @@ def transcribe_audio_to_slices(
     mode: str = "full",
     force_recompute: bool = False,
     source: str = "auto",
+    backend: str | None = None,
 ) -> list[TimeSlice]:
     """
     Interface historique : audio → tranches jouables.
     Modes : `full` (toutes les notes), `lead` (mélodie + doubles-cordes), `chords` (grille d'accords).
     """
-    tr = transcribe_notes(audio_path, source=source, force_recompute=force_recompute)
+    tr = transcribe_notes(audio_path, source=source, force_recompute=force_recompute, backend=backend)
     return arrange_transcription(tr, difficulty=difficulty, mode=mode, time_window_sec=time_window_sec)
 
 
