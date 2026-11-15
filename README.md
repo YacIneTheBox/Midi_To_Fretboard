@@ -74,6 +74,7 @@ python3.11 -m venv ~/Documents/GuitarJamAi/.venv
 | `-b`, `--backend` | `guitar_gaps`, `guitar_fl`, `basic_pitch` | `guitar_gaps` | audio : modèle de transcription (`guitar_gaps` = spécialisé guitare classique, le plus précis) |
 | `--bpm` | nombre (20–300) | aucun | audio : tempo approximatif en noires/min ; active le rythme écrit dans le MusicXML |
 | `--time-signature` | `4/4`, `3/4`, `6/8`… | `4/4` | audio, avec `--bpm` : signature rythmique |
+| `--guitare` | `classique`, `folk` | `classique` | façon de choisir cordes et cases : classique (nylon, cordes à vide, 1re position) ou folk (cordes métal, cordes aussi devinées au son) |
 | `-s`, `--source` | `auto`, `solo`, `band` | `auto` | audio : `solo` = guitare seule (pas de séparation, le plus précis), `band` = morceau avec groupe (Demucs isole la guitare), `auto` = détection |
 
 Exemples :
@@ -164,15 +165,25 @@ cd ../..
 # Régler les seuils de Basic Pitch (environnement de transcription)
 ~/Documents/GuitarJamAi/.venv/bin/python -m benchmark.tune_basic_pitch
 
-# Régler les poids du solveur (choix corde/case) sur les tablatures de GuitarSet
+# Régler les poids du solveur, profil folk (tablatures de GuitarSet)
 .venv/bin/python -m benchmark.tune_solver
+
+# Régler les poids du solveur, profil classique (morceaux mp3 + PDF, et GuitarSet dev)
+.venv/bin/python -m benchmark.tune_solver_classical classicalGuitarAudioPdf
 
 # Entraîner le modèle « quelle corde ? » (joueurs 00-02) et le mesurer (03-05), ~1 min sur GPU
 .venv/bin/python -m benchmark.train_string_model
 
-# Mesurer le pipeline sans le modèle de cordes (comparaison)
-BF_NO_STRING_MODEL=1 .venv/bin/python -m benchmark.run --name sans_cordes --split test --subset full --backend guitar_gaps --source solo
+# Mesurer le pipeline avec le profil folk (défaut : --guitar classical)
+.venv/bin/python -m benchmark.run --name folk --split test --subset full --backend guitar_gaps --source solo --guitar folk
+
+# Vrais morceaux classiques : un dossier par morceau avec un .mp3 et sa tablature .pdf (vectorielle)
+.venv/bin/python -m benchmark.tab_pdf_eval classicalGuitarAudioPdf
 ```
+
+Tablatures PDF : `benchmark/score_pdf.py` lit les chiffres d'une tablature gravée (PDF
+vectoriel, pas scanné) sans OCR ; `benchmark/tab_pdf_eval.py` cale la partition sur
+l'enregistrement (reprises, sauts et sons hors partition gérés) puis compare les cordes.
 
 Les réglages trouvés sont reportés à la main dans `transcription_worker.py` (`DEFAULT_PARAMS`)
 et `cost_model.py` (`STATIC_WEIGHTS`, `TRANSITION_WEIGHTS`).
@@ -184,17 +195,32 @@ Moteurs de transcription comparés (F1 notes) :
 | GAPS test (guitare classique) | 0.806 | 0.925 | **0.938** |
 | GuitarSet test (acoustique) | 0.823 | 0.904 | 0.876 |
 
-Choix de la corde depuis le son (étape D, GuitarSet test = joueurs jamais vus, `guitar_gaps`) :
+Choix de la corde, **profil folk** (cordes métal ; étape D = cordes devinées au son ; GuitarSet
+test = joueurs jamais vus, `guitar_gaps`) :
 
 | | Solveur seul | Solveur + son |
 |---|---|---|
-| Notes sur la bonne corde (`string_acc`) | 0.689 | **0.897** |
-| Tablature juste (`tab_f1`) | 0.600 | **0.783** |
-| — solos | 0.560 | 0.775 |
-| — accompagnements | 0.639 | 0.791 |
+| Notes sur la bonne corde (`string_acc`) | 0.689 | **0.899** |
+| Tablature juste (`tab_f1`) | 0.600 | **0.789** |
+| — solos | 0.560 | 0.780 |
+| — accompagnements | 0.639 | 0.798 |
 
-Avec les vraies notes (choix corde + case seul) : 0.695 → 0.890. Le son seul, sans le solveur :
-0.822. Non mesurable sur la guitare classique (GAPS n'indique pas les cordes).
+Avec les vraies notes (choix corde + case seul) : 0.704 → 0.900. Le son seul, sans le solveur :
+0.822.
+
+Choix de la corde, **profil classique** (défaut) — 3 vrais morceaux de guitare classique
+(nylon, tablatures PDF Classical Guitar Shed, 3 104 notes comparées) :
+
+| | Bonne corde |
+|---|---|
+| Profil folk, solveur seul | 61,6 % |
+| Profil folk + son (le modèle de cordes ne reconnaît pas le nylon) | 47,7 % |
+| **Profil classique** (chaque morceau mesuré avec des poids réglés sans lui) | **~72,7 %** |
+
+Profil classique = la main reste en place pendant les cordes à vide + poids réglés à parts
+égales sur les morceaux classiques et GuitarSet. Sur ces mêmes morceaux (poids réglés dessus) :
+82,4 %, chiffre optimiste. Sur GuitarSet (folk), ce profil fait moins bien (tab F1 0.546 contre
+0.789 pour le profil folk) : choisir le bon type de guitare dans Réglages.
 
 Résultats avec Basic Pitch (GuitarSet, joueurs non utilisés pour le réglage) :
 
@@ -238,11 +264,14 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
    difficulté, retrait des notes trop rapprochées et réduction des accords (mélodie + basse +
    notes internes réparties).
 3. **Voicings** : toutes les façons de jouer la tranche sur le manche, filtrées par des règles
-   physiques (une note par corde, écartement max, 4 doigts + barré…).
+   physiques (une note par corde, écartement max, 4 doigts + barré…). En Expert, jeu au doigt :
+   cordes sautées et basse à vide sous une case haute autorisées, écart jusqu'à 5 cases. Les
+   notes ne sont déplacées d'une octave que si elles sont impossibles à jouer telles quelles.
 4. **Viterbi** : choisit la suite de voicings qui minimise le coût total =
    coût statique (écartement, hauteur sur le manche) + coût de transition (déplacement de la main,
-   doigts conservés) + pour l'audio, coût « le son indique une autre corde » (`string_model.py` :
-   un petit réseau écoute chaque note et donne la probabilité de chaque corde).
+   doigts conservés). Deux profils (Réglages → Type de guitare) : **classique** (la main reste en
+   place pendant les cordes à vide, poids réglés sur de vrais morceaux classiques) et **folk**
+   (poids GuitarSet + coût « le son indique une autre corde », `string_model.py`).
 5. **Doigtés** : attribution index / majeur / annulaire / auriculaire, puis export.
 
 ### Fichiers
@@ -269,7 +298,7 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 | `rhythm.py` | grille de temps, calage des notes sur les temps, valeurs de notes |
 | `converteur.py` | conversions nom de note ↔ numéro MIDI |
 | `guitarFretVisu/index.html` | interface web (contient aussi un solveur JS pour les MIDI) |
-| `test_solver.py`, `test_arrangement.py`, `test_rhythm.py`, `test_string_model.py` | tests unitaires |
+| `test_solver.py`, `test_arrangement.py`, `test_rhythm.py`, `test_string_model.py`, `test_constraints.py` | tests unitaires |
 | `isolation_tests/` | banc de diagnostic audio |
 | `CHANGES_LOG.md` | journal des modifications |
 
@@ -289,9 +318,14 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
   écrit lié (pas de silences).
 - Rythme écrit, MIDI : exact pour un MIDI issu d'une partition ; un MIDI joué sans métronome
   donne de fausses mesures. Seule la première signature du fichier est utilisée.
-- Choix des cordes depuis le son : entraîné sur une guitare acoustique à cordes métal
-  (GuitarSet) ; sur nylon (classique) le gain n'est pas mesuré. Désactivé si l'accordage
-  n'est pas le standard ou s'il y a un capodastre. Sans effet pour un MIDI (pas de son).
+- Cordes devinées au son (profil folk) : entraîné sur cordes métal ; ne reconnaît pas le nylon,
+  d'où son absence du profil classique. Sans effet en accordage non standard, avec capodastre
+  ou pour un MIDI.
+- Profil classique réglé sur seulement 3 morceaux (dont Asturias = 78 % des notes) : chiffres
+  encore fragiles ; ajouter des morceaux (mp3 + PDF) dans `classicalGuitarAudioPdf/` et relancer
+  `benchmark.tune_solver_classical`.
 - Une seule voix rythmique : la basse tenue sous une mélodie n'est pas écrite séparément.
 - Sans serveur (page ouverte en `file://`), l'interface retombe sur l'ancien solveur JavaScript, moins précis.
-- Les notes peuvent être déplacées d'octave pour tenir sur le manche.
+- Une note est déplacée d'une octave seulement si elle (ou l'accord) est injouable telle quelle
+  (hors tessiture, accord trop étendu). Sur GAPS, le choix des positions ne coûte plus que
+  0,5 point de notes justes (0.938 → 0.933).

@@ -102,3 +102,36 @@
 - `midi_parser.Note.string_probs` ; `audio_transcriber.transcribe_notes` ajoute les probabilités (≈6 s pour Asturias complet, jamais bloquant) ; `server.py` les renvoie dans `notes` et les relit dans `/api/arrange` (validées) ; `main.py` (audio : `transcribe_notes` + arrangement) et `benchmark/run.py` (désactivable : `BF_NO_STRING_MODEL=1`) utilisent le coût.
 - Mesures, GuitarSet test (joueurs jamais vus) : vraies notes 0.695 → 0.890 (son seul 0.822) ; pipeline complet `guitar_gaps` : bonne corde 0.689 → 0.897, tab F1 0.600 → 0.783 (solos 0.560 → 0.775, accompagnements 0.639 → 0.791) ; notes inchangées.
 - Nouveau `test_string_model.py` (5 tests). 41 tests OK.
+
+## 2026-11-15 — Étape 2 : ne plus déformer les notes justes au choix des positions
+- Constat (GAPS) : notes justes 0.938 après transcription, 0.936 après arrangement, mais 0.908 après le choix des positions, avec seulement −0,3 point « à l'octave près » → des notes étaient déplacées d'une octave.
+- Cause 1 : `constraints.generate_valid_voicings` ajoutait toujours des variantes repliées / compactées (basse remontée d'une octave) même quand l'accord exact était jouable ; le solveur les choisissait si elles étaient plus confortables. Désormais : variantes seulement si l'accord exact est injouable.
+- Cause 2 : règles pensées pour le médiator. Sur les vraies positions de GuitarSet, 4,1 % des accords joués étaient déclarés injouables (cordes sautées 1,6 %, corde à vide + case > 4 1,0 %, écart > 4 0,8 %, barré 0,7 %). Niveau Expert : profil `fingerstyle` (règles B et C levées, remplacées par le coût), `max_span` 5. Facile / Normal inchangés.
+- `cost_model.py` : poids re-réglés sur GuitarSet dev (`benchmark/tune_solver.py`) ; solveur seul, test, vraies notes : 0.676 → 0.704. Anciennes caractéristiques en cache déplacées dans `data/cache/old_rules/`.
+- Poids du son re-réglé : inchangé (5). Vraies notes, solveur + son : 0.890 → 0.900.
+- Mesures de bout en bout : GAPS notes justes après positions 0.908 → 0.933 ; GuitarSet test tab F1 0.783 → 0.789, bonne corde 0.897 → 0.899.
+- Nouveau `test_constraints.py` (6 tests). Temps d'arrangement d'Asturias complet : 1,2 s.
+
+## 2026-11-15 — Mesure sur de vrais morceaux classiques (mp3 + tablature PDF)
+- Données : `classicalGuitarAudioPdf/` (Asturias, Écossaise de Giuliani, Gymnopédie n°1 ; PDF Classical Guitar Shed).
+- Nouveau `benchmark/score_pdf.py` : lit la tablature d'un PDF vectoriel sans OCR (portées de 6 lignes dessinées → corde, chiffres Arial → case, petites notes = ornements). Vérifié à la main sur la 1re ligne de l'Écossaise.
+- Nouveau `benchmark/tab_pdf_eval.py` : calage partition ↔ transcription par programmation dynamique avec sauts (reprises, D.C., sons hors partition). Alignement : coût moyen 0,02–0,27 ; structure retrouvée (retour au début et coda d'Asturias, reprises de l'Écossaise).
+- Résultats (3 104 notes, bonne corde) : solveur seul 61,6 % (Asturias 57,7, Écossaise 70,5, Gymnopédie 80,8) ; solveur + son 47,7 % ; son seul 40,9 %. Le modèle de cordes (cordes métal) ne se transpose pas au nylon. Ré-entraîné avec 2 morceaux nylon et testé sur le 3e : toujours pas mieux que le solveur seul (sauf Écossaise, isolé).
+- Décision : « cordes devinées au son » désactivé par défaut. `string_model.step_cost_for(enabled=False)` ; `server.py` : paramètre `sound_strings` ; interface : interrupteur dans Réglages ; `main.py` : `--cordes-son` ; `benchmark/run.py` : `BF_STRING_MODEL=1` pour mesurer l'option (remplace `BF_NO_STRING_MODEL`).
+- Étape 2 vérifiée sur ces morceaux : solveur seul 61,0 % (anciennes règles et poids) → 61,6 %.
+- Analyse des erreurs : le solveur joue trop haut et évite les cordes à vide (Asturias : 796 des 1 019 erreurs sont des notes jouées à vide dans la tablature ; Écossaise : tablature en 1re position, nous en cases 5–9). Cause probable : poids réglés sur GuitarSet (folk) et coût de transition qui traite une corde à vide comme un déplacement de la main vers la case 0.
+- 47 tests OK.
+
+## 2026-11-15 — .gitignore
+- `classicalGuitarAudioPdf/` exclu de Git (mp3 et PDF sous droits d'auteur).
+
+## 2026-11-15 — Choix des cordes en classique : modèle de la main + profils de guitare
+- Cause des erreurs en classique : un voicing tout à vide « téléportait » la main en case 0 (coût de transition), le solveur évitait donc les cordes à vide (Asturias : note répétée sur le Si à vide).
+- `cost_model.py` : `transition_features(..., hand_A, hand_B)`, `hand_states`, `hand_transition_allowed`, `hand_transition_cost` : la main garde sa position pendant les cordes à vide ; les sauts cachés (case 9 → vide → case 2) restent comptés (état = voicing + position de la main).
+- `solver.py` : paramètres `hand_model` et `guitar` (profil).
+- Nouveau `benchmark/tune_solver_classical.py` : réglage sur les morceaux mp3 + PDF, mesure « un morceau mis de côté ». Régler sur 2 morceaux seuls sur-apprend (87 % en interne, 72 % hors échantillon, poids extrêmes) → objectif moitié classique, moitié GuitarSet dev.
+- Mesures, bonne corde, morceau mis de côté (par note) : actuel 61,6 % ; ancien modèle re-réglé ~64,6 % ; modèle de la main re-réglé **~72,7 %** (Asturias 57,7 → 73,0 ; Écossaise 70,5 → 65,9 ; Gymnopédie 80,8 → 78,9).
+- Ces poids font moins bien sur la folk (GuitarSet) → deux profils `cost_model.GUITAR_PROFILES` : `classical` (défaut : modèle de la main, poids classiques, sans le son) et `folk` (poids GuitarSet, cordes devinées au son).
+- `server.py` : paramètre `guitar` (remplace `sound_strings`) ; interface : liste « Type de guitare » dans Réglages (remplace l'interrupteur) ; `main.py` : `--guitare classique|folk` (remplace `--cordes-son`) ; `benchmark/run.py` : `--guitar` (remplace `BF_STRING_MODEL`) ; `benchmark/tab_pdf_eval.py` : affiche aussi le profil classique.
+- Vérifié : GuitarSet test profil folk tab F1 0.789 (inchangé) ; profil classique 0.546 (attendu) ; GAPS notes justes après positions 0.933 (inchangé) ; Asturias : 41 % de cordes à vide (folk 19 %), 0,6 s.
+- `test_constraints.py` : +3 tests (modèle de la main). 50 tests OK.

@@ -222,3 +222,6 @@ __marimo__/
 # Données de benchmark (téléchargées)
 data/
 benchmark/results/
+
+# Morceaux personnels (mp3 + tablatures PDF, droits d'auteur) pour benchmark/tab_pdf_eval.py
+classicalGuitarAudioPdf/

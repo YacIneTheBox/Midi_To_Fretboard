@@ -9,35 +9,77 @@ from functools import lru_cache
 from fretboard import FretPosition
 from fingering import assign_fingers
 
-# Poids réglés sur les tablatures réelles de GuitarSet (benchmark/tune_solver.py, 2026-11-14).
-# Notes placées exactement comme le guitariste (split test, vraies notes) : 0.571 → 0.694
-# (solos 0.439 → 0.623, accompagnements 0.703 → 0.765). Anciens poids entre parenthèses.
+# Poids réglés sur les tablatures réelles de GuitarSet (benchmark/tune_solver.py), re-réglés le
+# 2026-11-15 après l'assouplissement des règles du niveau Expert (constraints.py : jeu au doigt,
+# écart de 5 cases). Notes placées exactement comme le guitariste (split test, vraies notes,
+# sans le son) : 0.676 → 0.704 (solos 0.620 → 0.623, accompagnements 0.732 → 0.786).
+# Le gros du choix des cordes vient maintenant du son (string_model.py).
 
 # Poids du coût statique (difficulté intrinsèque d'un voicing)
 STATIC_WEIGHTS: dict[str, float] = {
-    "span_pow": 5.0,        # écartement interne ** 1.6                       (0.85)
-    "max_fret": -0.4,       # hauteur sur le manche : légère préférence pour monter (0.10)
-    "above_7": 0.675,       # au-delà de la case 7                            (0.45)
-    "above_12": 7.425,      # au-delà de la case 12                           (1.1)
-    "open_high": -0.3125,   # corde à vide mélangée à une case > 3            (2.0)
-    "string_holes": 1.1,    # cordes sautées dans l'accord (sans effet mesuré, gardé prudent)
-    "n_fretted": -0.15,     # nombre de doigts posés                          (0.1)
-    "all_open": 0.075,      # voicing uniquement en cordes à vide             (0.45)
-    "n_open": 0.0,          # nombre de cordes à vide
+    "span_pow": 5.0,        # écartement interne ** 1.6
+    "max_fret": -0.3,       # hauteur sur le manche : légère préférence pour monter
+    "above_7": 0.5063,       # au-delà de la case 7
+    "above_12": 4.1765,      # au-delà de la case 12
+    "open_high": 2.5,   # corde à vide mélangée à une case > 3
+    "string_holes": 6.6,    # cordes sautées dans l'accord (remplace l'ancienne interdiction)
+    "n_fretted": -0.15,     # nombre de doigts posés
+    "all_open": 0.1125,      # voicing uniquement en cordes à vide
+    "n_open": 0.15,          # nombre de cordes à vide
     "min_fret": 0.0,        # case la plus basse frettée
 }
 
 # Poids du coût de transition (passage d'un voicing au suivant)
 TRANSITION_WEIGHTS: dict[str, float] = {
-    "open_dist": 1.65,       # vers/depuis cordes à vide : max(0, ancre - 2)  (2.2)
-    "open_switch": 2.7,      # vers/depuis cordes à vide : coût fixe          (0.6)
-    "jump": 1.8,             # déplacement de l'ancre (case la plus basse)    (1.8)
-    "jump_excess": 3.6,      # max(0, saut - 2) ** 1.5                        (1.2)
-    "centroid": 1.0,         # déplacement du centre des doigts               (0.6)
-    "string_centroid": 2.5,  # déplacement vertical (cordes)                  (0.25)
-    "common": -2.5,          # positions conservées (bonus)                   (-1.0)
-    "same_finger": -0.15,    # même doigt sur la même position (bonus)        (-0.25)
+    "open_dist": 3.3,       # vers/depuis cordes à vide : max(0, ancre - 2)
+    "open_switch": 4.05,      # vers/depuis cordes à vide : coût fixe
+    "jump": 1.8,             # déplacement de l'ancre (case la plus basse)
+    "jump_excess": 2.7,      # max(0, saut - 2) ** 1.5
+    "centroid": 1.0,         # déplacement du centre des doigts
+    "string_centroid": 2.5,  # déplacement vertical (cordes)
+    "common": -22.5,          # positions conservées (bonus)
+    "same_finger": -0.05,    # même doigt sur la même position (bonus)
 }
+
+
+# Guitare classique (nylon) : réglés sur 3 vrais morceaux classiques (mp3 + tablature PDF) et
+# GuitarSet dev à parts égales, avec le modèle de la main (benchmark/tune_solver_classical.py,
+# 2026-11-15). Bonne corde, chaque morceau mesuré avec des poids réglés sans lui : 61,6 % →
+# ~72,7 % (Asturias 57,7 → 73,0 ; Écossaise 70,5 → 65,9 ; Gymnopédie 80,8 → 78,9). Moins bons
+# sur la guitare folk (GuitarSet test 70,2 → 60,6) : d'où deux profils.
+CLASSICAL_STATIC_WEIGHTS: dict[str, float] = {
+    "span_pow": 7.5,
+    "max_fret": 0.2,
+    "above_7": 0.3796,
+    "above_12": 12.0,
+    "open_high": 5.0,
+    "string_holes": -0.4,
+    "n_fretted": 6.0,
+    "all_open": 6.0,
+    "n_open": 2.5,
+    "min_fret": -0.05,
+}
+CLASSICAL_TRANSITION_WEIGHTS: dict[str, float] = {
+    "open_dist": 3.3,
+    "open_switch": -3.75,
+    "jump": 4.5,
+    "jump_excess": 5.4,
+    "centroid": 9.0,
+    "string_centroid": -6.0,
+    "common": -50.625,
+    "same_finger": -6.0,
+}
+
+# Profils par type de guitare (réglage « Type de guitare » de l'interface, --guitare du CLI)
+#   hand_model    : la main reste en place pendant les cordes à vide (hand_states)
+#   sound_strings : cordes devinées au son (string_model.py, entraîné sur cordes métal)
+GUITAR_PROFILES: dict[str, dict] = {
+    "classical": {"label": "Classique (nylon)", "static": CLASSICAL_STATIC_WEIGHTS,
+                  "transition": CLASSICAL_TRANSITION_WEIGHTS, "hand_model": True, "sound_strings": False},
+    "folk": {"label": "Folk (cordes métal)", "static": STATIC_WEIGHTS,
+             "transition": TRANSITION_WEIGHTS, "hand_model": False, "sound_strings": True},
+}
+DEFAULT_GUITAR = "classical"
 
 
 def get_anchor_fret(voicing: tuple[FretPosition, ...]) -> int:
@@ -84,8 +126,23 @@ def static_features(voicing: tuple[FretPosition, ...]) -> dict[str, float]:
 def transition_features(
     voicing_A: tuple[FretPosition, ...],
     voicing_B: tuple[FretPosition, ...],
+    hand_A: int | None = None,
+    hand_B: int | None = None,
 ) -> dict[str, float]:
+    """
+    Caractéristiques du passage A → B. Sans `hand_*` (ancien modèle), un voicing tout à vide
+    place la main en case 0. Avec `hand_*` (position réelle de la main, voir hand_states),
+    une corde à vide ne déplace pas la main : seul compte le trajet entre positions frettées.
+    """
     f = dict.fromkeys(TRANSITION_WEIGHTS, 0.0)
+    if hand_A is not None and hand_B is not None:
+        if (not any(p.fret for p in voicing_A)) != (not any(p.fret for p in voicing_B)):
+            f["open_switch"] = 1.0
+        if hand_A and hand_B:  # 0 = main encore libre (début du morceau en cordes à vide)
+            jump = abs(hand_A - hand_B)
+            f["jump"] = float(jump)
+            f["jump_excess"] = max(0, jump - 2) ** 1.5
+        return _common_transition_features(voicing_A, voicing_B, f)
     anchor_A = get_anchor_fret(voicing_A)
     anchor_B = get_anchor_fret(voicing_B)
     if (anchor_A == 0) != (anchor_B == 0):
@@ -95,7 +152,10 @@ def transition_features(
         jump = abs(anchor_A - anchor_B)
         f["jump"] = float(jump)
         f["jump_excess"] = max(0, jump - 2) ** 1.5
+    return _common_transition_features(voicing_A, voicing_B, f)
 
+
+def _common_transition_features(voicing_A, voicing_B, f: dict[str, float]) -> dict[str, float]:
     frets_A = [p.fret for p in voicing_A if p.fret > 0]
     frets_B = [p.fret for p in voicing_B if p.fret > 0]
     if frets_A and frets_B:
@@ -112,6 +172,40 @@ def transition_features(
         sum(1 for pos, fa in _fingers(voicing_A) if fa > 0 and fingers_B.get(pos) == fa)
     )
     return f
+
+
+def hand_states(song_candidates: list[list[tuple[FretPosition, ...]]]) -> list[list[tuple]]:
+    """
+    États (voicing, position de la main) pour le Viterbi : la main se trouve à la case la plus
+    basse frettée ; pendant un voicing tout à vide, elle reste où elle était (un état par
+    position possible héritée de l'étape précédente ; 0 = main libre au début).
+    """
+    states, prev_hands = [], {0}
+    for cands in song_candidates:
+        cur = []
+        for v in cands:
+            if any(p.fret for p in v):
+                cur.append((v, get_anchor_fret(v)))
+            else:
+                cur.extend((v, h) for h in sorted(prev_hands))
+        states.append(cur)
+        prev_hands = {h for _, h in cur}
+    return states
+
+
+def hand_transition_allowed(state_A: tuple, state_B: tuple) -> bool:
+    """Un voicing tout à vide garde la main de l'état précédent."""
+    v_B, h_B = state_B
+    return any(p.fret for p in v_B) or h_B == state_A[1]
+
+
+def hand_transition_cost(state_A: tuple, state_B: tuple, weights: dict[str, float] | None = None) -> float:
+    """Coût de transition entre états (voicing, main) ; infini si la main « sauterait » sur une corde à vide."""
+    if not hand_transition_allowed(state_A, state_B):
+        return float("inf")
+    w = weights or TRANSITION_WEIGHTS
+    f = transition_features(state_A[0], state_B[0], state_A[1], state_B[1])
+    return sum(w[k] * v for k, v in f.items() if v)
 
 
 def transition_cost(

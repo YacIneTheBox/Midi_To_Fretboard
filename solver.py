@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from typing import Callable
 from fretboard import FretPosition
-from cost_model import transition_cost, static_voicing_cost
+from cost_model import (
+    GUITAR_PROFILES, hand_states, hand_transition_cost, static_voicing_cost, transition_cost,
+)
 
 Voicing = tuple[FretPosition, ...]
 
@@ -25,6 +27,8 @@ def solve_with_details(
     cost_fn: Callable[[Voicing, Voicing], float] = transition_cost,
     static_cost_fn: Callable[[Voicing], float] = static_voicing_cost,
     step_cost_fn: Callable[[int, Voicing], float] | None = None,
+    hand_model: bool = False,
+    guitar: str | None = None,
 ) -> ViterbiResult:
     """
     Exécute l'algorithme de Viterbi (Programmation Dynamique) pour trouver la séquence
@@ -33,6 +37,9 @@ def solve_with_details(
 
     `step_cost_fn(t, voicing)` : coût supplémentaire propre à l'étape t (ex. : le son indique
     plutôt une autre corde, voir string_model.string_cost).
+    `hand_model` : suit aussi la position de la main (une corde à vide ne la déplace pas).
+    `guitar` : profil de cost_model.GUITAR_PROFILES ("classical", "folk") qui fixe les poids et
+    le modèle de la main (remplace cost_fn / static_cost_fn / hand_model).
 
     Complexité temporelle : O(T * N^2) où T est le nombre d'accords et N le nombre
     moyen de voicings candidats par accord.
@@ -46,6 +53,24 @@ def solve_with_details(
             raise ValueError(
                 f"Aucun voicing jouable trouvé à l'étape temporelle t={t}."
             )
+
+    transition_weights = None
+    if guitar is not None:
+        prof = GUITAR_PROFILES[guitar]
+        transition_weights = prof["transition"]
+        hand_model = prof["hand_model"]
+        cost_fn = lambda a, b: transition_cost(a, b, transition_weights)  # noqa: E731
+        static_cost_fn = lambda v: static_voicing_cost(v, prof["static"])  # noqa: E731
+    if hand_model:
+        states = hand_states(song_candidates)
+        res = solve_with_details(
+            states,
+            cost_fn=lambda a, b: hand_transition_cost(a, b, transition_weights),
+            static_cost_fn=lambda st: static_cost_fn(st[0]),
+            step_cost_fn=(lambda t, st: step_cost_fn(t, st[0])) if step_cost_fn else None,
+            hand_model=False,
+        )
+        return ViterbiResult(path=[st[0] for st in res.path], total_cost=res.total_cost)
 
     num_steps = len(song_candidates)
 

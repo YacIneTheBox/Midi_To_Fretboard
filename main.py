@@ -9,6 +9,7 @@ from solver import solve_with_details
 from midi_parser import create_sample_midi, parse_midi_file, read_midi
 from rhythm import grid_from_onsets, parse_time_signature
 from string_model import step_cost_for
+from cost_model import GUITAR_PROFILES
 from tab_exporter import format_ascii_tab, export_to_json
 from musicxml_exporter import export_to_musicxml
 from converteur import midi_to_note
@@ -80,6 +81,14 @@ if __name__ == "__main__":
         "--time-signature",
         default="4/4",
         help="Audio, avec --bpm : signature rythmique (4/4, 3/4, 2/4, 6/8…). Défaut 4/4.",
+    )
+
+    parser.add_argument(
+        "--guitare",
+        choices=["classique", "folk"],
+        default="classique",
+        help="Type de guitare : classique (nylon, défaut) ou folk (cordes métal : les cordes sont "
+             "aussi devinées au son). Change la façon de choisir cordes et cases.",
     )
 
     args = parser.parse_args()
@@ -175,11 +184,12 @@ if __name__ == "__main__":
         sys.exit(1)
 
     # Étape D : pour l'audio, le son indique aussi sur quelle corde chaque note a été jouée
-    string_cost_fn = step_cost_for(valid_slices, notes, fb.tuning)
-    if is_audio:
-        print("🎯 Choix des cordes : confort de la main + son de chaque note" if string_cost_fn
-              else "🎯 Choix des cordes : confort de la main seulement (accordage non standard ou modèle absent)")
-    result = solve_with_details(song_candidates, step_cost_fn=string_cost_fn)
+    guitar = {"classique": "classical", "folk": "folk"}[args.guitare]
+    string_cost_fn = step_cost_for(valid_slices, notes, fb.tuning,
+                                   enabled=GUITAR_PROFILES[guitar]["sound_strings"])
+    print(f"🎯 Guitare {GUITAR_PROFILES[guitar]['label']} : choix des cordes selon le confort de la main"
+          + (" et le son de chaque note" if string_cost_fn else ""))
+    result = solve_with_details(song_candidates, guitar=guitar, step_cost_fn=string_cost_fn)
 
     print(
         f"\n✅ Chemin optimal trouvé ({len(result.path)} accords, Coût biomécanique = {result.total_cost:.2f}) :\n"

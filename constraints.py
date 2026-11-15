@@ -7,24 +7,33 @@ DIFFICULTY_PROFILES: dict[str, dict] = {
         "min_step_interval_sec": 0.36,  # Max ~2.7 notes/sec
         "max_notes_per_chord": 2,       # Mélodie ou Dyade simple (2 doigts max)
         "max_span": 3,                  # Écartement réduit à 3 cases
+        "fingerstyle": False,           # règles simples : pas de cordes sautées, pas de vide + case haute
     },
     "medium": {
         "label": "Intermédiaire (Normal)",
         "min_step_interval_sec": 0.22,  # Max ~4.5 notes/sec
         "max_notes_per_chord": 3,       # Jusqu'à 3 notes (accords / triades)
         "max_span": 4,                  # Écartement standard de 4 cases
+        "fingerstyle": False,
     },
     "hard": {
         "label": "Expert (Complet)",
         "min_step_interval_sec": 0.0,   # Aucune note retirée : transcription complète
         "max_notes_per_chord": 6,       # Polyphonie complète 6 cordes
-        "max_span": 4,                  # Écartement 4 cases + barrés 6 cordes
+        "max_span": 5,                  # Écartement jusqu'à 5 cases (mesuré chez de vrais guitaristes)
+        # Jeu au doigt : pouce sur la basse + doigts sur les cordes aiguës (cordes sautées) et
+        # basse à vide sous une mélodie haute sont autorisés ; le coût de confort les départage.
+        "fingerstyle": True,
     },
 }
 
 
-def is_playable(voicing: tuple[FretPosition, ...], max_span: int = 4) -> bool:
-    """Vérifie si une combinaison de notes est physiquement jouable par une main humaine."""
+def is_playable(voicing: tuple[FretPosition, ...], max_span: int = 4, fingerstyle: bool = False) -> bool:
+    """
+    Vérifie si une combinaison de notes est physiquement jouable par une main humaine.
+    `fingerstyle` : lève les règles B et C, pensées pour le médiator (4 % des accords réellement
+    joués dans GuitarSet les enfreignent : basse à vide sous une case haute, cordes sautées).
+    """
 
     # RÈGLE A : Pas de collision de cordes
     strings_used = set(pos.string for pos in voicing)
@@ -36,11 +45,11 @@ def is_playable(voicing: tuple[FretPosition, ...], max_span: int = 4) -> bool:
     open_notes = [pos for pos in voicing if pos.fret == 0]
 
     # RÈGLE B : Interdire le mélange corde à vide (0) + case haute (> case 4)
-    if open_notes and fretted_notes and max(fretted_notes) > 4:
+    if not fingerstyle and open_notes and fretted_notes and max(fretted_notes) > 4:
         return False
 
     # RÈGLE C : Cohérence des cordes pour les dyades et triades (évite de sauter 3 cordes au médiator)
-    if 2 <= len(voicing) <= 3:
+    if not fingerstyle and 2 <= len(voicing) <= 3:
         sorted_strings = sorted(pos.string for pos in voicing)
         max_consecutive_gap = max(
             sorted_strings[i + 1] - sorted_strings[i]
@@ -81,6 +90,7 @@ def _try_exact_voicings(
     unique_pitches: list[int],
     fretboard: Fretboard,
     max_span: int = 4,
+    fingerstyle: bool = False,
 ) -> list[tuple[FretPosition, ...]]:
     """Tente de trouver des voicings exacts pour une liste triée de notes MIDI."""
     if not unique_pitches or len(unique_pitches) > len(fretboard.tuning):
@@ -93,7 +103,7 @@ def _try_exact_voicings(
     return [
         voicing
         for voicing in itertools.product(*position_lists)
-        if is_playable(voicing, max_span=max_span)
+        if is_playable(voicing, max_span=max_span, fingerstyle=fingerstyle)
     ]
 
 
@@ -155,12 +165,17 @@ def generate_valid_voicings(
         return []
 
     profile = DIFFICULTY_PROFILES.get(difficulty, DIFFICULTY_PROFILES["hard"])
-    max_span = profile["max_span"]
     max_notes = profile["max_notes_per_chord"]
 
+    def exact(ps):
+        return _try_exact_voicings(ps, fretboard, max_span=profile["max_span"],
+                                   fingerstyle=profile.get("fingerstyle", False))
+
     unique_pitches = simplify_chord_pitches(pitches, max_notes)
-    direct_voicings = _try_exact_voicings(unique_pitches, fretboard, max_span=max_span)
-    if not adapt_piano:
+    direct_voicings = exact(unique_pitches)
+    # Les notes exactes sont jouables : on ne propose pas de variantes à l'octave (sinon le
+    # solveur peut préférer une note déplacée d'une octave, juste parce qu'elle est plus confortable)
+    if direct_voicings or not adapt_piano:
         return direct_voicings
 
     min_guitar = min(fretboard.tuning)
@@ -171,7 +186,7 @@ def generate_valid_voicings(
         set(fold_pitch_to_guitar_range(p, min_guitar, max_guitar) for p in unique_pitches)
     )
     folded = simplify_chord_pitches(folded, max_notes)
-    folded_voicings = _try_exact_voicings(folded, fretboard, max_span=max_span)
+    folded_voicings = exact(folded)
 
     # 2. Si l'accord s'étend sur plus d'une octave et demie (> 16 demi-tons),
     # on génère aussi la variante "compactée" où la basse est remontée d'une octave (+12)
@@ -185,9 +200,9 @@ def generate_valid_voicings(
             compacted.append(p)
         compacted.append(melody_pitch)
         compacted = simplify_chord_pitches(compacted, max_notes)
-        compacted_voicings = _try_exact_voicings(compacted, fretboard, max_span=max_span)
+        compacted_voicings = exact(compacted)
 
-    combined = list(dict.fromkeys(direct_voicings + folded_voicings + compacted_voicings))
+    combined = list(dict.fromkeys(folded_voicings + compacted_voicings))
     if combined:
         return combined
 
@@ -202,9 +217,9 @@ def generate_valid_voicings(
     for k in range(max_inner, -1, -1):
         for combo in itertools.combinations(inner_notes, max(0, k)):
             candidate_subset = sorted(set([bass, *combo, melody]))[:max_notes]
-            voicings = _try_exact_voicings(candidate_subset, fretboard, max_span=max_span)
+            voicings = exact(candidate_subset)
             if voicings:
                 return voicings
 
     # 4. Dernier recours : la note de mélodie seule (toujours jouable)
-    return _try_exact_voicings([melody_pitch], fretboard, max_span=max_span)
+    return exact([melody_pitch])

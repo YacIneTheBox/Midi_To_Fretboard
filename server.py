@@ -17,6 +17,7 @@ from converteur import midi_to_note
 from midi_parser import Note, read_midi
 from musicxml_exporter import export_to_musicxml
 import string_model
+from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES
 from rhythm import BeatGrid, grid_from_onsets, parse_time_signature
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
@@ -261,7 +262,11 @@ def parse_settings(query: dict) -> dict:
         raise RequestError(400, f"Mode inconnu : {mode}")
     if not 0 <= capo <= 12:
         raise RequestError(400, "capo doit être entre 0 et 12.")
-    return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo}
+    # Type de guitare : poids du solveur, modèle de la main, cordes devinées au son (folk)
+    guitar = query.get("guitar", [DEFAULT_GUITAR])[0]
+    if guitar not in GUITAR_PROFILES:
+        raise RequestError(400, f"Type de guitare inconnu : {guitar}")
+    return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo, "guitar": guitar}
 
 
 def parse_rhythm(query: dict) -> dict | None:
@@ -326,8 +331,10 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
     if not song_candidates:
         raise RequestError(422, "Impossible d'arranger ces notes sur la guitare.")
 
+    guitar = settings.get("guitar", DEFAULT_GUITAR)
     result = solve_with_details(
-        song_candidates, step_cost_fn=string_model.step_cost_for(valid_slices, notes, fb.tuning))
+        song_candidates, guitar=guitar, step_cost_fn=string_model.step_cost_for(
+            valid_slices, notes, fb.tuning, enabled=GUITAR_PROFILES[guitar]["sound_strings"]))
     labels = [
         lbl or "+".join(midi_to_note(fb.tuning[p.string] + p.fret) for p in sorted(v, key=lambda p: p.string))
         for lbl, v in zip(labels, result.path)

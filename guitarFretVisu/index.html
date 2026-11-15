@@ -688,6 +688,13 @@
               <option value="7">Case 7</option>
             </select>
           </label>
+          <label class="setting-row" title="Change la façon de choisir cordes et cases. Folk : les cordes sont aussi devinées au son.">
+            <span>Type de guitare</span>
+            <select class="studio-select" id="guitarSelect">
+              <option value="classical">Classique (nylon)</option>
+              <option value="folk">Folk (cordes métal)</option>
+            </select>
+          </label>
           <label class="setting-row">
             <span>Vitesse de lecture</span>
             <span style="display:inline-flex;align-items:center;gap:8px;">
@@ -1895,7 +1902,8 @@
     const SERVER_AVAILABLE = window.location.protocol.startsWith('http');
 
     function settingsQuery() {
-      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}`;
+      const guitar = document.getElementById('guitarSelect').value;
+      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}&guitar=${guitar}`;
     }
 
     async function postJson(url, options) {
@@ -2307,6 +2315,11 @@
       currentCapo = parseInt(e.target.value, 10) || 0;
       recomputeCurrentArrangement(true);
       showToast(`🗜️ Capodastre : ${currentCapo > 0 ? 'Case ' + currentCapo : 'Aucun'}`);
+    });
+
+    document.getElementById('guitarSelect').addEventListener('change', (e) => {
+      recomputeCurrentArrangement(true);
+      showToast(`🎸 Guitare ${e.target.options[e.target.selectedIndex].text} : cordes et cases recalculées`);
     });
 
     const playSeqBtn = document.getElementById('playSeqBtn');

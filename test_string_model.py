@@ -30,10 +30,12 @@ class TestStringCost(unittest.TestCase):
 
     def test_disabled_without_probs_or_with_other_tuning(self):
         slices = [TimeSlice(0.0, [64])]
-        self.assertIsNone(sm.step_cost_for(slices, [Note(0.0, 1.0, 64)], STANDARD_TUNING))
+        self.assertIsNone(sm.step_cost_for(slices, [Note(0.0, 1.0, 64)], STANDARD_TUNING, enabled=True))
         with_probs = [Note(0.0, 1.0, 64, 1.0, ON_3RD_STRING)]
-        self.assertIsNotNone(sm.step_cost_for(slices, with_probs, STANDARD_TUNING))
-        self.assertIsNone(sm.step_cost_for(slices, with_probs, TUNING_PRESETS["drop_d"]))
+        self.assertIsNotNone(sm.step_cost_for(slices, with_probs, STANDARD_TUNING, enabled=True))
+        self.assertIsNone(sm.step_cost_for(slices, with_probs, TUNING_PRESETS["drop_d"], enabled=True))
+        # Désactivé par défaut (moins juste que le solveur seul sur la guitare classique)
+        self.assertIsNone(sm.step_cost_for(slices, with_probs, STANDARD_TUNING))
 
     def test_solver_follows_the_sound(self):
         fb = Fretboard()
@@ -44,7 +46,7 @@ class TestStringCost(unittest.TestCase):
         target = next(s for s in (5, 4, 3) if s != plain_string)
         probs = tuple(0.9 if s == target else 0.1 / 5 for s in range(6))
         notes = [Note(s.time_sec, s.time_sec + 0.4, 64, 1.0, probs) for s in slices]
-        guided = solve_with_details(cands, step_cost_fn=sm.step_cost_for(slices, notes, fb.tuning)).path
+        guided = solve_with_details(cands, step_cost_fn=sm.step_cost_for(slices, notes, fb.tuning, enabled=True)).path
         self.assertEqual({v[0].string for v in guided}, {target})
 
 

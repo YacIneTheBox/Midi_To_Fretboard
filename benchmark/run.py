@@ -43,7 +43,7 @@ def _git_rev() -> str:
         return "?"
 
 
-def _solve_tab(slices, notes=()) -> list[EstNote]:
+def _solve_tab(slices, notes=(), guitar: str = "classical") -> list[EstNote]:
     from constraints import generate_valid_voicings
     from fretboard import Fretboard
     from solver import solve_with_details
@@ -59,9 +59,10 @@ def _solve_tab(slices, notes=()) -> list[EstNote]:
             kept.append(s)
     if not cands:
         return []
-    # Coût audio des cordes (étape D) si les notes en portent ; BF_NO_STRING_MODEL=1 le coupe
-    step_cost = None if os.environ.get("BF_NO_STRING_MODEL") else step_cost_for(kept, notes, fb.tuning)
-    path = solve_with_details(cands, step_cost_fn=step_cost).path
+    # Profil de guitare comme dans l'application (folk : cordes devinées au son en plus)
+    from cost_model import GUITAR_PROFILES
+    step_cost = step_cost_for(kept, notes, fb.tuning, enabled=GUITAR_PROFILES[guitar]["sound_strings"])
+    path = solve_with_details(cands, guitar=guitar, step_cost_fn=step_cost).path
     return [
         EstNote(t, None, fb.tuning[p.string] + p.fret, p.string)
         for t, voicing in zip(times, path)
@@ -70,7 +71,7 @@ def _solve_tab(slices, notes=()) -> list[EstNote]:
 
 
 def evaluate_track(track, difficulty: str, mode: str, source: str, force: bool,
-                   backend: str | None = None) -> dict:
+                   backend: str | None = None, guitar: str = "classical") -> dict:
     import audio_transcriber as at
 
     res: dict = {"track_id": track.track_id, **track.meta}
@@ -92,7 +93,7 @@ def evaluate_track(track, difficulty: str, mode: str, source: str, force: bool,
 
     est_slices = [EstNote(s.time_sec, None, p) for s in slices for p in s.pitches]
     res["slices"] = evaluate(track.notes, est_slices, has_offsets=False)
-    res["tab"] = evaluate(track.notes, _solve_tab(slices, notes), has_offsets=False)
+    res["tab"] = evaluate(track.notes, _solve_tab(slices, notes, guitar), has_offsets=False)
     res["seconds"] = round(time.time() - t0, 1)
     return res
 
@@ -158,6 +159,8 @@ def main():
     ap.add_argument("--name", default="run", help="nom du résultat (benchmark/results/<name>.json)")
     ap.add_argument("--dataset", choices=["guitarset", "gaps", "custom", "all"], default="guitarset")
     ap.add_argument("--backend", default=None, help="basic_pitch | guitar_gaps | guitar_fl")
+    ap.add_argument("--guitar", choices=["classical", "folk"], default="classical",
+                    help="profil du solveur (folk = poids GuitarSet + cordes devinées au son)")
     ap.add_argument("--split", choices=["dev", "test", "all"], default="all")
     ap.add_argument("--subset", choices=["small", "full"], default="small")
     ap.add_argument("--limit", type=int, default=0, help="nombre max de morceaux (0 = tous)")
@@ -186,7 +189,8 @@ def main():
     results = []
     for i, tr in enumerate(tracks, 1):
         try:
-            r = evaluate_track(tr, args.difficulty, args.mode, args.source, args.force, args.backend)
+            r = evaluate_track(tr, args.difficulty, args.mode, args.source, args.force, args.backend,
+                               args.guitar)
             stage = "notes" if "notes" in r else "slices"
             print(f"[{i}/{len(tracks)}] {tr.track_id:<28} {stage} F1={r[stage]['note_f1']:.3f} "
                   f"tab F1={r['tab'].get('tab_f1', 0):.3f} ({r['seconds']}s)", flush=True)

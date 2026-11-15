@@ -11,8 +11,12 @@ donne la probabilité de chaque corde. Le solveur de Viterbi l'utilise comme un 
 du confort de la main (`string_cost`), ce qui garde des positions jouables.
 
 Modèle entraîné sur GuitarSet, guitaristes 00-02 seulement (benchmark/train_string_model.py) ;
-les guitaristes 03-05 servent à la mesure. GuitarSet = guitare acoustique à cordes métal :
-le gain sur la guitare classique (nylon) n'est pas mesuré (GAPS n'indique pas les cordes).
+les guitaristes 03-05 servent à la mesure. GuitarSet = guitare acoustique à cordes métal.
+
+DÉSACTIVÉ PAR DÉFAUT : sur de vrais enregistrements de guitare classique (nylon, tablatures
+PDF, benchmark/tab_pdf_eval.py), il fait passer la bonne corde de 61,6 % à 47,7 % ; même
+ré-entraîné avec 2 morceaux nylon, il ne bat pas le solveur seul sur le 3e. À activer pour
+une guitare folk à cordes métal (GuitarSet : 69 % → 90 %).
 """
 import math
 import os
@@ -195,13 +199,13 @@ def string_cost(voicing, probs: dict[int, tuple[float, ...]], tuning,
     return weight * cost
 
 
-def step_cost_for(slices, notes, tuning):
+def step_cost_for(slices, notes, tuning, enabled: bool = False):
     """
-    Fonction `step_cost_fn(t, voicing)` pour solver.solve_with_details, ou None si les notes
-    n'ont pas de prédiction (MIDI, modèle absent) ou si l'accordage n'est pas le standard sans
-    capodastre (le modèle connaît les cordes d'une guitare accordée en standard).
+    Fonction `step_cost_fn(t, voicing)` pour solver.solve_with_details, ou None si l'option est
+    désactivée (défaut : nuit sur la guitare classique), si les notes n'ont pas de prédiction
+    (MIDI, modèle absent) ou si l'accordage n'est pas le standard sans capodastre.
     """
-    if tuple(tuning) != tuple(STANDARD_TUNING) or not any(getattr(n, "string_probs", None) for n in notes):
+    if not enabled or tuple(tuning) != tuple(STANDARD_TUNING) or not any(getattr(n, "string_probs", None) for n in notes):
         return None
     per_step = slice_probs(slices, notes)
     return lambda t, v: string_cost(v, per_step[t], tuning)
