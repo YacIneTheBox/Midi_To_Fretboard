@@ -59,10 +59,16 @@ def _file_key(audio_path: str, model: str) -> str:
     return h.hexdigest()[:20]
 
 
-def model_outputs(audio_path: str, model: str = "guitar_gaps", use_cache: bool = True) -> dict:
-    """Sortie brute du réseau (probabilités par trame), mise en cache sur disque."""
+def model_outputs(audio_path: str, model: str = "guitar_gaps", use_cache: bool = True,
+                  offset_sec: float = 0.0) -> dict:
+    """
+    Sortie brute du réseau (probabilités par trame), mise en cache sur disque.
+    `offset_sec` : silence ajouté au début avant l'analyse puis retiré, pour que les coupures
+    entre segments de 10 s tombent ailleurs (analyse « détaillée » : plusieurs découpages moyennés).
+    """
     os.makedirs(CACHE_DIR, exist_ok=True)
-    cache = os.path.join(CACHE_DIR, f"{_file_key(audio_path, model)}.npz")
+    suffix = f"_off{offset_sec:g}" if offset_sec else ""
+    cache = os.path.join(CACHE_DIR, f"{_file_key(audio_path, model)}{suffix}.npz")
     if use_cache and os.path.exists(cache):
         with np.load(cache) as z:
             return {k: z[k].astype(np.float32) for k in z.files}
@@ -73,16 +79,19 @@ def model_outputs(audio_path: str, model: str = "guitar_gaps", use_cache: bool =
 
     audio, _ = load(audio_path, sr=SAMPLE_RATE, mono=True)
     tr = load_transcriptor(model)
-    audio = audio[None, :]
-    audio_len = audio.shape[1]
-    pad = int(np.ceil(audio_len / tr.segment_samples)) * tr.segment_samples - audio_len
+    audio_len = audio.shape[0]
+    pad_front = int(round(offset_sec * SAMPLE_RATE))
+    audio = np.concatenate((np.zeros(pad_front, dtype=audio.dtype), audio))[None, :]
+    padded_len = audio.shape[1]
+    pad = int(np.ceil(padded_len / tr.segment_samples)) * tr.segment_samples - padded_len
     audio = np.concatenate((audio, np.zeros((1, pad), dtype=audio.dtype)), axis=1)
     with torch.no_grad():
         out = forward(tr.model, tr.enframe(audio, tr.segment_samples), batch_size=tr.batch_size)
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
     n_frames = int(np.ceil(audio_len / SAMPLE_RATE * tr.frames_per_second))
-    result = {k: tr.deframe(out[k])[:n_frames].astype(np.float32) for k in _OUTPUT_KEYS}
+    skip = int(round(offset_sec * tr.frames_per_second))
+    result = {k: tr.deframe(out[k])[skip:skip + n_frames].astype(np.float32) for k in _OUTPUT_KEYS}
     np.savez_compressed(cache, **{k: v.astype(np.float16) for k, v in result.items()})
     return result
 

@@ -2,6 +2,7 @@ import unittest
 
 from constraints import generate_valid_voicings, is_playable
 from fretboard import Fretboard, FretPosition
+from solver import solve_with_details
 
 
 def pitches_of(voicing, fb):
@@ -70,6 +71,30 @@ class TestHandModel(unittest.TestCase):
         self.assertTrue(all(cands))
         self.assertEqual(solve_with_details(cands, hand_model=False).path,
                          solve_with_details(cands, hand_model=True).path)
+
+
+class TestPositionStates(unittest.TestCase):
+    def test_hand_can_stay_below_lowest_note(self):
+        from cost_model import position_states, transition_features
+        v7 = (FretPosition(3, 7),)
+        v9 = (FretPosition(4, 9),)
+        states = position_states([[v7], [v9]])
+        self.assertEqual({h for _, h in states[0]}, {4, 5, 6, 7})   # 7 tient dans [h, h+3]
+        self.assertEqual({h for _, h in states[1]}, {6, 7, 8, 9})
+        # Rester en position VII : aucun déplacement, l'index est 2 cases sous la note
+        f = transition_features(v7, v9, 7, 7)
+        self.assertEqual(f["jump"], 0.0)
+        self.assertEqual(f["hand_offset"], 2.0)
+
+    def test_open_strings_keep_hand(self):
+        from cost_model import position_states
+        states = position_states([[(FretPosition(3, 5),)], [(FretPosition(5, 0),)]])
+        self.assertEqual({h for _, h in states[1]}, {h for _, h in states[0]})
+
+    def test_detailed_solver_runs(self):
+        fb = Fretboard()
+        cands = [generate_valid_voicings(ch, fb, difficulty="hard") for ch in ([55, 59], [57, 60], [59, 62])]
+        self.assertEqual(len(solve_with_details(cands, guitar="classical", detailed=True).path), 3)
 
 
 class TestWeightSigns(unittest.TestCase):

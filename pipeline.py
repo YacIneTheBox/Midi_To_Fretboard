@@ -23,6 +23,9 @@ from tab_exporter import export_to_json
 Voicing = tuple[FretPosition, ...]
 
 
+QUALITIES = ("fast", "detailed")
+
+
 class ArrangementError(ValueError):
     """Rien de jouable : aucune note, ou aucune tranche plaçable sur le manche."""
 
@@ -57,10 +60,16 @@ def arrange(
     mode: str = "full",
     guitar: str = DEFAULT_GUITAR,
     beat_chords: list[dict] | None = None,
+    quality: str = "fast",
 ) -> Arrangement:
-    """Notes fidèles → suite de voicings la moins fatigante (lève ArrangementError si rien n'est jouable)."""
+    """
+    Notes fidèles → suite de voicings la moins fatigante (lève ArrangementError si rien n'est jouable).
+    `quality` : "fast" ou "detailed" (variante plus lente et plus précise du profil, voir solver).
+    """
     if guitar not in GUITAR_PROFILES:
         raise ValueError(f"Type de guitare inconnu : {guitar}")
+    if quality not in QUALITIES:
+        raise ValueError(f"Qualité inconnue : {quality} ({', '.join(QUALITIES)})")
     slices = arrange_notes(notes, difficulty=difficulty, mode=mode, beat_chords=beat_chords or [])
     if not slices:
         raise ArrangementError("Aucune note à arranger.")
@@ -79,7 +88,8 @@ def arrange(
 
     step_cost = string_model.step_cost_for(kept, notes, fb.tuning,
                                            enabled=GUITAR_PROFILES[guitar]["sound_strings"])
-    result = solve_with_details(candidates, guitar=guitar, step_cost_fn=step_cost)
+    result = solve_with_details(candidates, guitar=guitar, step_cost_fn=step_cost,
+                                detailed=quality == "detailed")
     # Étiquette : nom d'accord détecté, sinon les notes réellement jouées (octave comprise)
     labels = [
         s.label or "+".join(midi_to_note(fb.tuning[p.string] + p.fret) for p in sorted(v, key=lambda p: p.string))

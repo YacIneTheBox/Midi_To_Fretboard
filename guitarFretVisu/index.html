@@ -695,6 +695,13 @@
               <option value="folk">Folk (cordes métal)</option>
             </select>
           </label>
+          <label class="setting-row" title="Détaillée (guitare classique) : suit la position réelle de la main sur le manche pour choisir cordes et cases. Calcul plus long, un peu plus précis.">
+            <span>Analyse</span>
+            <select class="studio-select" id="qualitySelect">
+              <option value="fast">Rapide</option>
+              <option value="detailed">Détaillée (plus lente, plus précise)</option>
+            </select>
+          </label>
           <label class="setting-row">
             <span>Vitesse de lecture</span>
             <span style="display:inline-flex;align-items:center;gap:8px;">
@@ -1339,7 +1346,8 @@
 
     function settingsQuery() {
       const guitar = document.getElementById('guitarSelect').value;
-      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}&guitar=${guitar}`;
+      const quality = document.getElementById('qualitySelect').value;
+      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}&guitar=${guitar}&quality=${quality}`;
     }
 
     async function postJson(url, options) {
@@ -1725,6 +1733,12 @@
       currentCapo = parseInt(e.target.value, 10) || 0;
       recomputeCurrentArrangement(true);
       showToast(`🗜️ Capodastre : ${currentCapo > 0 ? 'Case ' + currentCapo : 'Aucun'}`);
+    });
+
+    document.getElementById('qualitySelect').addEventListener('change', (e) => {
+      const detailed = e.target.value === 'detailed';
+      recomputeCurrentArrangement(true);
+      showToast(detailed ? '🔬 Analyse détaillée : position réelle de la main' : '⚡ Analyse rapide');
     });
 
     document.getElementById('guitarSelect').addEventListener('change', (e) => {

@@ -70,6 +70,7 @@ python3.11 -m venv .venv
 | `--time-signature` | `4/4`, `3/4`, `6/8`… | `4/4` | audio, avec `--bpm` : signature rythmique |
 | `--guitare` | `classique`, `folk` | `classique` | façon de choisir cordes et cases : classique (nylon, cordes à vide, 1re position) ou folk (cordes métal, cordes aussi devinées au son) |
 | `-s`, `--source` | `auto`, `solo`, `band` | `auto` | audio : `solo` = guitare seule (pas de séparation, le plus précis), `band` = morceau avec groupe (Demucs isole la guitare), `auto` = détection |
+| `--qualite` | `rapide`, `detaille` | `rapide` | `detaille` : choix des cordes plus long et un peu plus précis (guitare classique : position réelle de la main) |
 | `-o`, `--output-dir` | dossier | `.` | où écrire `solved_progression.json` et `.musicxml` |
 
 Exemples :
@@ -230,6 +231,15 @@ de guitare classique (nylon, tablatures PDF Classical Guitar Shed, 3 104 notes c
 | Profil folk, solveur seul | 61,4 % | 60,1 % | 45,0 % | 75,3 % |
 | Ancien profil classique (réglé sur les 3 morceaux, mesuré sans chacun) | 75,6 % | ~73 % | ~66 % | ~79 % |
 | **Profil classique actuel** (réglé sur classtab) | **86,0 %** | 62,0 % | **99,7 %** | **82,1 %** |
+| **Analyse détaillée** (position réelle de la main) | **86,2 %** | **63,4 %** | **100 %** | **84,7 %** |
+
+**Analyse détaillée** (`--qualite detaille`, ou Réglages → Analyse dans l'interface) : la main
+peut rester posée en position (index sur une case, les autres doigts sur les 3 suivantes) au lieu
+d'être supposée sur la note la plus basse de chaque accord (`cost_model.position_states`). Environ
+4 fois plus d'états à explorer : l'arrangement passe de ~0,1 s à ~0,5–2 s par morceau. Sans effet
+pour le profil folk. Une transcription combinant deux modèles (`guitar_gaps` + `guitar_fl`) a
+aussi été essayée (`benchmark/tune_ensemble.py`) : +0,24 point de F1 sur GAPS, mais moins bonne de
+bout en bout sur les vrais enregistrements → non retenue.
 
 Profil classique = la main reste en place pendant les cordes à vide + poids réglés sur
 classtab. Asturias recule : la tablature professionnelle joue un passage en position VII–X

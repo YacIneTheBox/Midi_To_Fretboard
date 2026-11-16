@@ -325,7 +325,12 @@ def parse_settings(query: dict) -> dict:
     guitar = query.get("guitar", [DEFAULT_GUITAR])[0]
     if guitar not in GUITAR_PROFILES:
         raise RequestError(400, f"Type de guitare inconnu : {guitar}")
-    return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo, "guitar": guitar}
+    # Analyse rapide ou détaillée (plus longue, plus précise)
+    quality = query.get("quality", ["fast"])[0]
+    if quality not in pipeline.QUALITIES:
+        raise RequestError(400, f"Qualité inconnue : {quality}")
+    return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo, "guitar": guitar,
+            "quality": quality}
 
 
 def parse_rhythm(query: dict) -> dict | None:
@@ -376,7 +381,8 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
     difficulty, mode = settings["difficulty"], settings["mode"]
     try:
         arr = pipeline.arrange(notes, tuning=settings["tuning"], capo=settings["capo"], difficulty=difficulty,
-                               mode=mode, guitar=settings.get("guitar", DEFAULT_GUITAR), beat_chords=beat_chords)
+                               mode=mode, guitar=settings.get("guitar", DEFAULT_GUITAR), beat_chords=beat_chords,
+                               quality=settings.get("quality", "fast"))
     except pipeline.ArrangementError as exc:
         raise RequestError(422, str(exc)) from exc
     payload = pipeline.to_json(arr)
@@ -389,6 +395,7 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
         musicxml=pipeline.to_musicxml(arr, grid, title=f"Arrangement ({project})" if project else "Arrangement",
                                       exact_durations=bool(rhythm and rhythm.get("grid"))),
         tuning_key=settings["tuning"],
+        quality=settings.get("quality", "fast"),
         # Notes fidèles : l'interface les renvoie à /api/arrange quand un réglage change
         notes=[_note_json(n) for n in notes],
         beat_chords=beat_chords,

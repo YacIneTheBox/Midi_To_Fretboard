@@ -39,6 +39,7 @@ TRANSITION_WEIGHTS: dict[str, float] = {
     "string_centroid": 2.5,  # déplacement vertical (cordes)
     "common": -22.5,          # positions conservées (bonus)
     "same_finger": -0.05,    # même doigt sur la même position (bonus)
+    "hand_offset": 0.0,      # index posé sous la note la plus basse (modèle « position », voir position_states)
 }
 
 
@@ -69,6 +70,7 @@ CLASSICAL_TRANSITION_WEIGHTS: dict[str, float] = {
     "string_centroid": 6.0,
     "common": -25.3125,
     "same_finger": -6.0,
+    "hand_offset": 0.0,
 }
 
 # Profils par type de guitare (réglage « Type de guitare » de l'interface, --guitare du CLI)
@@ -84,7 +86,7 @@ WEIGHT_SIGNS: dict[str, str] = {
     "span_pow": "+", "max_fret": "±", "above_7": "+", "above_12": "+", "open_high": "+",
     "string_holes": "+", "n_fretted": "±", "all_open": "±", "n_open": "±", "min_fret": "±",
     "open_dist": "+", "open_switch": "+", "jump": "+", "jump_excess": "+", "centroid": "+",
-    "string_centroid": "±", "common": "-", "same_finger": "-",
+    "string_centroid": "±", "common": "-", "same_finger": "-", "hand_offset": "+",
     "centroid_fast": "+", "jump_fast": "+",
 }
 
@@ -100,9 +102,39 @@ def clamp_weights(weights: dict[str, float]) -> dict[str, float]:
     return {k: (v if weight_allowed(k, v) else 0.0) for k, v in weights.items()}
 
 
+# Analyse « détaillée », guitare classique : position réelle de la main (position_states, plus
+# lent). Poids réglés sur classtab avec ce modèle (benchmark/tune_solver_classtab.py --hand position).
+# Mesures (bonne corde) : classtab test 86,0 → 86,2 % ; vrais enregistrements Asturias 62,0 → 63,4,
+# Écossaise 99,7 → 100, Gymnopédie 82,1 → 84,7 % (comparé au mode rapide).
+CLASSICAL_POSITION_STATIC_WEIGHTS: dict[str, float] = {
+    "span_pow": 11.25,
+    "max_fret": 6.0,
+    "above_7": 1.1388,
+    "above_12": 36.0,
+    "open_high": 5.0,
+    "string_holes": 6.0,
+    "n_fretted": 18.0,
+    "all_open": 6.0,
+    "n_open": -6.0,
+    "min_fret": 1.0,
+}
+CLASSICAL_POSITION_TRANSITION_WEIGHTS: dict[str, float] = {
+    "open_dist": 3.3,
+    "open_switch": 0.0,
+    "jump": 18.0,
+    "jump_excess": 0.0,
+    "centroid": 18.0,
+    "string_centroid": 2.5,
+    "common": -12.6562,
+    "same_finger": -6.0,
+    "hand_offset": 0.4,
+}
+
 GUITAR_PROFILES: dict[str, dict] = {
     "classical": {"label": "Classique (nylon)", "static": CLASSICAL_STATIC_WEIGHTS,
-                  "transition": CLASSICAL_TRANSITION_WEIGHTS, "hand_model": True, "sound_strings": False},
+                  "transition": CLASSICAL_TRANSITION_WEIGHTS, "hand_model": True, "sound_strings": False,
+                  "detailed": {"static": CLASSICAL_POSITION_STATIC_WEIGHTS,
+                               "transition": CLASSICAL_POSITION_TRANSITION_WEIGHTS, "hand_model": "position"}},
     "folk": {"label": "Folk (cordes métal)", "static": STATIC_WEIGHTS,
              "transition": TRANSITION_WEIGHTS, "hand_model": False, "sound_strings": True},
 }
@@ -165,6 +197,9 @@ def transition_features(
     if hand_A is not None and hand_B is not None:
         if (not any(p.fret for p in voicing_A)) != (not any(p.fret for p in voicing_B)):
             f["open_switch"] = 1.0
+        fretted_B = [p.fret for p in voicing_B if p.fret]
+        if fretted_B and hand_B:
+            f["hand_offset"] = float(min(fretted_B) - hand_B)
         if hand_A and hand_B:  # 0 = main encore libre (début du morceau en cordes à vide)
             jump = abs(hand_A - hand_B)
             f["jump"] = float(jump)
@@ -213,6 +248,28 @@ def hand_states(song_candidates: list[list[tuple[FretPosition, ...]]]) -> list[l
         for v in cands:
             if any(p.fret for p in v):
                 cur.append((v, get_anchor_fret(v)))
+            else:
+                cur.extend((v, h) for h in sorted(prev_hands))
+        states.append(cur)
+        prev_hands = {h for _, h in cur}
+    return states
+
+
+def position_states(song_candidates: list[list[tuple[FretPosition, ...]]], reach: int = 3) -> list[list[tuple]]:
+    """
+    Comme hand_states, mais la main (case de l'index) peut se trouver sous la note la plus basse :
+    toute position h telle que les cases frettées tiennent dans [h, h + reach] (sinon h = case la
+    plus basse, main écartée). Ainsi, jouer cases 7, 9, 10 puis 8 en position VII ne compte aucun
+    déplacement, alors que hand_states verrait la main bouger à chaque note. Plus d'états : plus lent.
+    """
+    states, prev_hands = [], {0}
+    for cands in song_candidates:
+        cur = []
+        for v in cands:
+            frets = [p.fret for p in v if p.fret]
+            if frets:
+                lo, hi = max(1, max(frets) - reach), min(frets)
+                cur.extend((v, h) for h in (range(lo, hi + 1) if lo <= hi else (hi,)))
             else:
                 cur.extend((v, h) for h in sorted(prev_hands))
         states.append(cur)

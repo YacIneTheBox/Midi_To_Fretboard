@@ -35,9 +35,13 @@ from midi_parser import TimeSlice  # noqa: E402
 RESULTS_PATH = os.path.join(PROJECT_DIR, "benchmark", "results", "solver_weights_classtab.json")
 
 
-def classtab_pieces(split: str, n: int | None, seed: int = 0) -> list[dict]:
-    """Caractéristiques (modèle de la main) des morceaux d'une partie, échantillon fixe de `n` morceaux."""
-    path = os.path.join(CACHE_DIR, f"classtab_{split}_{n or 'all'}_{seed}.pkl")
+def classtab_pieces(split: str, n: int | None, seed: int = 0, hand="hand") -> list[dict]:
+    """
+    Caractéristiques des morceaux d'une partie, échantillon fixe de `n` morceaux.
+    `hand` : "hand" (main sur la case la plus basse) ou "position" (cost_model.position_states).
+    """
+    suffix = "" if hand == "hand" else f"_{hand}"
+    path = os.path.join(CACHE_DIR, f"classtab_{split}_{n or 'all'}_{seed}{suffix}.pkl")
     if os.path.exists(path):
         with open(path, "rb") as fh:
             return pickle.load(fh)
@@ -47,13 +51,15 @@ def classtab_pieces(split: str, n: int | None, seed: int = 0) -> list[dict]:
     out = []
     for p in pieces:
         pl = p.pitches_and_labels()
-        d = build([TimeSlice(i * 0.3, pitches) for i, (pitches, _) in enumerate(pl)], [lab for _, lab in pl], True)
+        d = build([TimeSlice(i * 0.3, pitches) for i, (pitches, _) in enumerate(pl)], [lab for _, lab in pl],
+                  "position" if hand == "position" else True)
         if len(d["S"]) >= 2:
             d["name"] = p.name
             out.append(d)
     os.makedirs(CACHE_DIR, exist_ok=True)
-    with open(path, "wb") as fh:
+    with open(path + ".tmp", "wb") as fh:  # écriture atomique : un arrêt brutal ne laisse pas de cache tronqué
         pickle.dump(out, fh)
+    os.replace(path + ".tmp", path)
     return out
 
 
@@ -69,14 +75,17 @@ def main():
     ap.add_argument("--train", type=int, default=400, help="nombre de morceaux d'entraînement")
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--real", default=os.path.join(PROJECT_DIR, "classicalGuitarAudioPdf"))
+    ap.add_argument("--hand", choices=["hand", "position"], default="hand",
+                    help="modèle de la main : case la plus basse (hand) ou position réelle (position, plus lent)")
     args = ap.parse_args()
 
     t0 = time.time()
-    train = classtab_pieces("train", args.train)
-    dev = classtab_pieces("dev", None)
-    test = classtab_pieces("test", None)
-    real = load(args.real, True) if os.path.isdir(args.real) else {}
-    gs_test = guitarset_pieces("test", "small", True)
+    hand_arg = "position" if args.hand == "position" else True
+    train = classtab_pieces("train", args.train, hand=args.hand)
+    dev = classtab_pieces("dev", None, hand=args.hand)
+    test = classtab_pieces("test", None, hand=args.hand)
+    real = load(args.real, hand_arg) if os.path.isdir(args.real) else {}
+    gs_test = guitarset_pieces("test", "small", hand_arg)
     print(f"Données : train {len(train)}, dev {len(dev)}, test {len(test)} morceaux classtab, "
           f"{len(real)} enregistrements réels ({time.time() - t0:.0f}s)", flush=True)
 
@@ -98,10 +107,11 @@ def main():
         print(f"{name:<20} train {row['train']:.3f} | dev {row['dev']:.3f} | test {row['test']:.3f} | "
               f"réels {avg:.3f} {({k: round(v, 3) for k, v in per.items()})} | GuitarSet {row['guitarset_test']:.3f}",
               flush=True)
-    os.makedirs(os.path.dirname(RESULTS_PATH), exist_ok=True)
-    with open(RESULTS_PATH, "w", encoding="utf-8") as f:
+    path = RESULTS_PATH if args.hand == "hand" else RESULTS_PATH.replace(".json", f"_{args.hand}.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=1, ensure_ascii=False)
-    print(f"Enregistré : {RESULTS_PATH}")
+    print(f"Enregistré : {path}")
 
 
 if __name__ == "__main__":

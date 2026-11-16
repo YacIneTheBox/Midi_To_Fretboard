@@ -99,6 +99,13 @@ def build_parser() -> argparse.ArgumentParser:
              "aussi devinées au son). Change la façon de choisir cordes et cases.",
     )
     parser.add_argument(
+        "--qualite",
+        choices=["rapide", "detaille"],
+        default="rapide",
+        help="rapide (défaut) ou detaille : choix des cordes plus long et plus précis (guitare "
+             "classique : position réelle de la main sur le manche)",
+    )
+    parser.add_argument(
         "--output-dir",
         "-o",
         default=".",
@@ -144,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"❌ Format non pris en charge : '{input_path}' (audio {', '.join(AUDIO_EXTENSIONS)} ou MIDI)")
         return 1
 
+    quality = {"rapide": "fast", "detaille": "detailed"}[args.qualite]
     beat_chords: list[dict] = []
     if is_audio:
         from audio_transcriber import transcribe_notes
@@ -166,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     guitar = {"classique": "classical", "folk": "folk"}[args.guitare]
     try:
         arr = pipeline.arrange(notes, tuning=args.tuning, capo=args.capo, difficulty=args.difficulty,
-                               mode=args.mode, guitar=guitar, beat_chords=beat_chords)
+                               mode=args.mode, guitar=guitar, beat_chords=beat_chords, quality=quality)
     except pipeline.ArrangementError as exc:
         print(f"⚠️ {exc}")
         return 1

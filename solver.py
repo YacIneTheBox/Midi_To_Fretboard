@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Callable
 from fretboard import FretPosition
 from cost_model import (
-    GUITAR_PROFILES, hand_states, hand_transition_cost, static_voicing_cost, transition_cost,
+    GUITAR_PROFILES, hand_states, hand_transition_cost, position_states, static_voicing_cost, transition_cost,
 )
 
 Voicing = tuple[FretPosition, ...]
@@ -27,8 +27,9 @@ def solve_with_details(
     cost_fn: Callable[[Voicing, Voicing], float] = transition_cost,
     static_cost_fn: Callable[[Voicing], float] = static_voicing_cost,
     step_cost_fn: Callable[[int, Voicing], float] | None = None,
-    hand_model: bool = False,
+    hand_model: bool | str = False,
     guitar: str | None = None,
+    detailed: bool = False,
 ) -> ViterbiResult:
     """
     Exécute l'algorithme de Viterbi (Programmation Dynamique) pour trouver la séquence
@@ -37,9 +38,12 @@ def solve_with_details(
 
     `step_cost_fn(t, voicing)` : coût supplémentaire propre à l'étape t (ex. : le son indique
     plutôt une autre corde, voir string_model.string_cost).
-    `hand_model` : suit aussi la position de la main (une corde à vide ne la déplace pas).
+    `hand_model` : suit aussi la position de la main (une corde à vide ne la déplace pas) ;
+    "position" : la main peut rester sous la note la plus basse (cost_model.position_states, plus lent).
     `guitar` : profil de cost_model.GUITAR_PROFILES ("classical", "folk") qui fixe les poids et
     le modèle de la main (remplace cost_fn / static_cost_fn / hand_model).
+    `detailed` : avec `guitar`, utilise la variante « détaillée » du profil si elle existe
+    (ex. classique : position réelle de la main, plus lent).
 
     Complexité temporelle : O(T * N^2) où T est le nombre d'accords et N le nombre
     moyen de voicings candidats par accord.
@@ -57,12 +61,14 @@ def solve_with_details(
     transition_weights = None
     if guitar is not None:
         prof = GUITAR_PROFILES[guitar]
+        if detailed and "detailed" in prof:
+            prof = {**prof, **prof["detailed"]}
         transition_weights = prof["transition"]
         hand_model = prof["hand_model"]
         cost_fn = lambda a, b: transition_cost(a, b, transition_weights)  # noqa: E731
         static_cost_fn = lambda v: static_voicing_cost(v, prof["static"])  # noqa: E731
     if hand_model:
-        states = hand_states(song_candidates)
+        states = position_states(song_candidates) if hand_model == "position" else hand_states(song_candidates)
         res = solve_with_details(
             states,
             cost_fn=lambda a, b: hand_transition_cost(a, b, transition_weights),

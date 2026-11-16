@@ -194,6 +194,8 @@ def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(PROJECT_DIR, "classicalGuitarAudioPdf")
     tot = {"pairs": 0, "classical": 0, "solver": 0, "solver_sound": 0, "sound_only": 0, "sound_n": 0}
     for folder in sorted(d for d in glob.glob(os.path.join(root, "*")) if os.path.isdir(d)):
+        if not (glob.glob(os.path.join(folder, "*.pdf")) and glob.glob(os.path.join(folder, "*.mp3"))):
+            continue  # morceau sans tablature : rien à comparer
         r = evaluate_piece(folder)
         name = os.path.basename(folder)
         p = max(1, r["pairs"])

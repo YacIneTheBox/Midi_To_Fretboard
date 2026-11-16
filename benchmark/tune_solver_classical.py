@@ -33,7 +33,7 @@ from benchmark.score_pdf import read_tab  # noqa: E402
 from benchmark.tab_pdf_eval import align  # noqa: E402
 from constraints import generate_valid_voicings  # noqa: E402
 from cost_model import (  # noqa: E402
-    STATIC_WEIGHTS, TRANSITION_WEIGHTS, hand_states, hand_transition_allowed,
+    STATIC_WEIGHTS, TRANSITION_WEIGHTS, hand_states, hand_transition_allowed, position_states,
     static_features, transition_features, weight_allowed,
 )
 from fretboard import Fretboard  # noqa: E402
@@ -79,7 +79,11 @@ def labelled_slices(folder: str):
     return slices, labels
 
 
-def build(slices, labels, hand_model: bool) -> dict:
+def _mode_key(hand_model) -> str:
+    return "position" if hand_model == "position" else ("hand" if hand_model else "old")
+
+
+def build(slices, labels, hand_model: bool | str) -> dict:
     fb = Fretboard()
     cands, labs = [], []
     for s, lab in zip(slices, labels):
@@ -87,7 +91,10 @@ def build(slices, labels, hand_model: bool) -> dict:
         if c:
             cands.append(c)
             labs.append(lab)
-    states = hand_states(cands) if hand_model else [[(v, None) for v in c] for c in cands]
+    if hand_model == "position":
+        states = position_states(cands)
+    else:
+        states = hand_states(cands) if hand_model else [[(v, None) for v in c] for c in cands]
     S, T, M, match = [], [], [], []
     for t, st in enumerate(states):
         S.append(np.array([[static_features(v)[k] for k in S_KEYS] for v, _ in st], np.float32))
@@ -140,7 +147,7 @@ def guitarset_pieces(split: str, subset: str, hand_model: bool) -> list[dict]:
     from benchmark.datasets import load_guitarset
     from midi_parser import Note, TimeSlice
 
-    path = os.path.join(CACHE_DIR, f"classical_guard_{split}_{subset}_{'hand' if hand_model else 'old'}.pkl")
+    path = os.path.join(CACHE_DIR, f"classical_guard_{split}_{subset}_{_mode_key(hand_model)}.pkl")
     if os.path.exists(path):
         with open(path, "rb") as fh:
             return pickle.load(fh)
@@ -183,11 +190,13 @@ def coordinate_descent(pieces, w0: dict, rounds: int = 3, verbose: bool = False,
 
 
 def load(root: str, hand_model: bool) -> dict[str, dict]:
-    folders = sorted(d for d in glob.glob(os.path.join(root, "*")) if os.path.isdir(d))
+    # seuls les dossiers avec un mp3 ET sa tablature PDF servent à mesurer
+    folders = sorted(d for d in glob.glob(os.path.join(root, "*"))
+                     if os.path.isdir(d) and glob.glob(os.path.join(d, "*.pdf")) and glob.glob(os.path.join(d, "*.mp3")))
     out = {}
     for f in folders:
         name = os.path.basename(f)
-        path = os.path.join(CACHE_DIR, f"classical_{name}_{'hand' if hand_model else 'old'}.pkl")
+        path = os.path.join(CACHE_DIR, f"classical_{name}_{_mode_key(hand_model)}.pkl")
         if os.path.exists(path):
             with open(path, "rb") as fh:
                 out[name] = pickle.load(fh)

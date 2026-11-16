@@ -43,6 +43,17 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(payload["sequence"], pipeline.to_json(arr)["sequence"])
         ET.fromstring(payload["musicxml"].split("\n", 2)[2])  # MusicXML bien formé
 
+    def test_detailed_quality(self):
+        arr = pipeline.arrange(_notes(C_AM), difficulty="hard", quality="detailed")
+        self.assertEqual(len(arr.path), len(arr.slices))
+        with self.assertRaises(ValueError):
+            pipeline.arrange(_notes(C_AM), quality="ultra")
+
+    def test_server_rejects_unknown_quality(self):
+        with self.assertRaises(server.RequestError):
+            server.parse_settings({"quality": ["ultra"]})
+        self.assertEqual(server.parse_settings({})["quality"], "fast")
+
     def test_midi_rhythm_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "p.mid")
