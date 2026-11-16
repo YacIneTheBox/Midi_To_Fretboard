@@ -2,23 +2,20 @@ import http.server
 import json
 import os
 import re
-import socketserver
 import sys
 import tempfile
+import threading
+import time
 import urllib.parse
 import webbrowser
-from fretboard import Fretboard, TUNING_PRESETS
-from constraints import generate_valid_voicings, DIFFICULTY_PROFILES
-from solver import solve_with_details
-from tab_exporter import export_to_json
+from fretboard import TUNING_PRESETS
+from constraints import DIFFICULTY_PROFILES
 from arrangement import arrange_notes
 from audio_transcriber import transcribe_notes
-from converteur import midi_to_note
 from midi_parser import Note, read_midi
-from musicxml_exporter import export_to_musicxml
-import string_model
 from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES
-from rhythm import BeatGrid, grid_from_onsets, parse_time_signature
+from rhythm import BeatGrid, parse_time_signature
+import pipeline
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
 PORT = 8000
@@ -35,6 +32,43 @@ ALLOWED_ORIGINS = {f"http://{h}" for h in ALLOWED_HOSTS}
 ALLOWED_UPLOAD_EXTENSIONS = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 DEFAULT_UPLOAD_NAME = "uploaded_audio.wav"
 MAX_UPLOAD_BYTES = 300 * 2**20  # S4 : taille maximale d'un envoi
+
+# Une seule analyse audio à la fois (GPU / mémoire) ; les autres requêtes restent servies.
+TRANSCRIBE_LOCK = threading.Lock()
+
+
+class ProgressBoard:
+    """
+    Avancement des analyses en cours, lu par l'interface (GET /api/progress?job=…).
+    L'identifiant est choisi par le navigateur et envoyé avec la requête d'analyse.
+    """
+    JOB_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+    KEEP_SEC = 120  # durée de conservation d'une analyse terminée
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._jobs: dict[str, dict] = {}
+
+    def update(self, job: str | None, stage: str, done: bool = False) -> None:
+        if not job:
+            return
+        now = time.monotonic()
+        with self._lock:
+            entry = self._jobs.setdefault(job, {"started": now})
+            entry.update(stage=stage, done=done, updated=now)
+            for key in [k for k, v in self._jobs.items() if v["done"] and now - v["updated"] > self.KEEP_SEC]:
+                del self._jobs[key]
+
+    def get(self, job: str) -> dict | None:
+        with self._lock:
+            entry = self._jobs.get(job)
+            if entry is None:
+                return None
+            return {"stage": entry["stage"], "done": entry["done"],
+                    "elapsed_sec": round(time.monotonic() - entry["started"], 1)}
+
+
+PROGRESS = ProgressBoard()
 
 
 def safe_upload_name(
@@ -72,6 +106,15 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(301)
             self.send_header("Location", self.path[len(LEGACY_PREFIX):] or "/")
             self.end_headers()
+            return
+        parsed_url = urllib.parse.urlparse(self.path)
+        if parsed_url.path == "/api/progress":
+            job = urllib.parse.parse_qs(parsed_url.query).get("job", [""])[0]
+            state = PROGRESS.get(job) if ProgressBoard.JOB_ID.match(job) else None
+            if state is None:
+                self._send_json_error(404, "Analyse inconnue.")
+            else:
+                self._send_json(state)
             return
         super().do_GET()
 
@@ -174,18 +217,34 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
         backend = query.get("backend", [None])[0]
         if backend not in (None, "guitar_gaps", "guitar_fl", "basic_pitch"):
             raise RequestError(400, f"Moteur inconnu : {backend}")
+        job = query.get("job", [""])[0]
+        job = job if ProgressBoard.JOB_ID.match(job) else None
 
-        with tempfile.TemporaryDirectory() as tmpdir:
-            file_path = self._save_upload(tmpdir, DEFAULT_UPLOAD_NAME, ALLOWED_UPLOAD_EXTENSIONS)
-            transcription = transcribe_notes(file_path, source=source, force_recompute=force_reload,
-                                             backend=backend)
+        def report(stage: str) -> None:
+            PROGRESS.update(job, stage)
 
-        payload = build_payload(transcription.notes, transcription.beat_chords, settings,
-                                project=os.path.basename(file_path), rhythm=parse_rhythm(query))
-        payload["source"] = transcription.source
-        payload["backend"] = transcription.backend
-        write_last_result(payload)
-        self._send_json(payload)
+        try:
+            report("Réception du fichier")
+            with tempfile.TemporaryDirectory() as tmpdir:
+                file_path = self._save_upload(tmpdir, DEFAULT_UPLOAD_NAME, ALLOWED_UPLOAD_EXTENSIONS)
+                if not TRANSCRIBE_LOCK.acquire(blocking=False):
+                    report("En attente de la fin d'une autre analyse")
+                    TRANSCRIBE_LOCK.acquire()
+                try:
+                    transcription = transcribe_notes(file_path, source=source, force_recompute=force_reload,
+                                                     backend=backend, progress=report)
+                finally:
+                    TRANSCRIBE_LOCK.release()
+
+            report("Choix des positions sur le manche")
+            payload = build_payload(transcription.notes, transcription.beat_chords, settings,
+                                    project=os.path.basename(file_path), rhythm=parse_rhythm(query))
+            payload["source"] = transcription.source
+            payload["backend"] = transcription.backend
+            write_last_result(payload)
+            self._send_json(payload)
+        finally:
+            PROGRESS.update(job, "Terminé", done=True)
 
     def handle_midi(self, query: dict):
         """Fichier MIDI → notes → arrangement + tablature (même code que le CLI)."""
@@ -310,62 +369,32 @@ def _slices_json(slices) -> list[dict]:
 def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, project: str,
                   rhythm: dict | None = None) -> dict:
     """
-    Notes fidèles → arrangement (difficulté/mode) → Viterbi → réponse JSON de l'interface.
+    Notes fidèles → arrangement (pipeline.arrange, même code que le CLI) → réponse JSON de l'interface.
     `rhythm` = {"grid": BeatGrid} (MIDI : grille exacte) ou {"bpm", "time_signature"} (audio :
     grille suivie sur les attaques). Sans lui, le MusicXML met une noire par accord.
     """
     difficulty, mode = settings["difficulty"], settings["mode"]
-    slices = arrange_notes(notes, difficulty=difficulty, mode=mode, beat_chords=beat_chords)
-    if not slices:
-        raise RequestError(422, "Aucune note à arranger.")
-
-    fb = Fretboard(tuning=settings["tuning"], capo=settings["capo"])
-    song_candidates, times_sec, labels, valid_slices = [], [], [], []
-    for s in slices:
-        cands = generate_valid_voicings(s.pitches, fb, difficulty=difficulty)
-        if cands:
-            song_candidates.append(cands)
-            times_sec.append(s.time_sec)
-            labels.append(s.label)
-            valid_slices.append(s)
-    if not song_candidates:
-        raise RequestError(422, "Impossible d'arranger ces notes sur la guitare.")
-
-    guitar = settings.get("guitar", DEFAULT_GUITAR)
-    result = solve_with_details(
-        song_candidates, guitar=guitar, step_cost_fn=string_model.step_cost_for(
-            valid_slices, notes, fb.tuning, enabled=GUITAR_PROFILES[guitar]["sound_strings"]))
-    labels = [
-        lbl or "+".join(midi_to_note(fb.tuning[p.string] + p.fret) for p in sorted(v, key=lambda p: p.string))
-        for lbl, v in zip(labels, result.path)
-    ]
-    payload = export_to_json(
-        result.path, None, labels=labels, times_sec=times_sec,
-        durations_sec=[s.duration_sec or None for s in valid_slices], total_cost=result.total_cost,
-        tuning=fb.base_tuning, capo=fb.capo, difficulty=difficulty,
-    )
-    grid = None
-    if rhythm:
-        grid = rhythm.get("grid") or grid_from_onsets(
-            times_sec, [len(v) for v in result.path], rhythm["bpm"], rhythm["time_signature"])
-    last = valid_slices[-1].duration_sec or 1.0
+    try:
+        arr = pipeline.arrange(notes, tuning=settings["tuning"], capo=settings["capo"], difficulty=difficulty,
+                               mode=mode, guitar=settings.get("guitar", DEFAULT_GUITAR), beat_chords=beat_chords)
+    except pipeline.ArrangementError as exc:
+        raise RequestError(422, str(exc)) from exc
+    payload = pipeline.to_json(arr)
+    grid = pipeline.beat_grid_for(arr, rhythm)
     payload.update(
         project=project,
         mode=mode,
         beat_grid=grid.to_dict() if grid else None,
-        musicxml=export_to_musicxml(
-            result.path, None, title=f"Arrangement ({project})" if project else "Arrangement",
-            tuning=fb.base_tuning, capo=fb.capo, times_sec=times_sec if grid else None, grid=grid,
-            last_duration_sec=last,
-            # Durées exactes seulement pour un MIDI (grille du fichier) : silences écrits
-            durations_sec=[s.duration_sec or None for s in valid_slices] if rhythm and rhythm.get("grid") else None),
+        # Durées exactes seulement pour un MIDI (grille du fichier) : silences écrits
+        musicxml=pipeline.to_musicxml(arr, grid, title=f"Arrangement ({project})" if project else "Arrangement",
+                                      exact_durations=bool(rhythm and rhythm.get("grid"))),
         tuning_key=settings["tuning"],
         # Notes fidèles : l'interface les renvoie à /api/arrange quand un réglage change
         notes=[_note_json(n) for n in notes],
         beat_chords=beat_chords,
-        raw_slices=_slices_json(valid_slices),
+        raw_slices=_slices_json(arr.slices),
         modes_slices={
-            m: _slices_json(slices if m == mode else arrange_notes(
+            m: _slices_json(arr.slices if m == mode else arrange_notes(
                 notes, difficulty=difficulty, mode=m, beat_chords=beat_chords))
             for m in ("full", "chords", "lead")
         },
@@ -373,15 +402,21 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
     return payload
 
 
+_LAST_RESULT_LOCK = threading.Lock()
+
+
 def write_last_result(payload: dict) -> None:
     """Garde une copie du dernier résultat (solved_progression.json) comme le CLI."""
-    with open(os.path.join(PROJECT_DIR, "solved_progression.json"), "w", encoding="utf-8") as f:
+    with _LAST_RESULT_LOCK, open(os.path.join(PROJECT_DIR, "solved_progression.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
 
 
 def start_server():
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer((HOST, PORT), StudioServerHandler) as httpd:
+    # Un fil par requête : la page, les réarrangements et le suivi de progression restent
+    # disponibles pendant une longue analyse audio.
+    http.server.ThreadingHTTPServer.allow_reuse_address = True
+    http.server.ThreadingHTTPServer.daemon_threads = True
+    with http.server.ThreadingHTTPServer((HOST, PORT), StudioServerHandler) as httpd:
         print("=" * 76)
         print(f"🚀 Studio Workstation démarré sur : http://localhost:{PORT}/index.html")
         print("🎙️ Glisser-déposer de fichiers Audio (.mp3, .wav) et MIDI (.mid) actif !")

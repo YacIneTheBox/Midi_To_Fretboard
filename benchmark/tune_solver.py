@@ -30,6 +30,7 @@ from cost_model import (  # noqa: E402
     TRANSITION_WEIGHTS,
     static_features,
     transition_features,
+    weight_allowed,
 )
 from fretboard import Fretboard, FretPosition  # noqa: E402
 from midi_parser import Note  # noqa: E402
@@ -131,7 +132,7 @@ def coordinate_descent(data, w0: dict, rounds: int = 3) -> tuple[dict, float]:
             cands = {cur * m for m in (0.0, 0.25, 0.5, 0.75, 1.5, 2.0, 3.0)}
             cands |= {s * a for s in (1, -1) for a in (0.05, 0.15, 0.4, 1.0, 2.5)}
             for v in sorted(cands):
-                if v == cur:
+                if v == cur or not weight_allowed(k, v):
                     continue
                 trial = {**w, k: round(v, 4)}
                 sc = score(data, trial)

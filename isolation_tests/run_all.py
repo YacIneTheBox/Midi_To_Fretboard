@@ -62,7 +62,7 @@ def run_full_isolation_diagnostic(
     stage3_dir = os.path.join(song_dir, "stage3")
     os.makedirs(stage3_dir, exist_ok=True)
 
-    # Comparer fenêtre étroite (60ms recommandée par IsolationTest.txt) vs fenêtre large (240ms)
+    # Comparer fenêtre étroite (60ms recommandée par docs/IsolationTest.txt) vs fenêtre large (240ms)
     slices_60ms, stats_60ms = simulate_slicing_pipeline(
         raw_notes, difficulty=difficulty, time_window_sec=0.060, apply_scale_filter=False
     )

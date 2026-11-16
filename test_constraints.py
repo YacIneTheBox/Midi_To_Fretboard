@@ -71,5 +71,21 @@ class TestHandModel(unittest.TestCase):
         self.assertEqual(solve_with_details(cands, hand_model=False).path,
                          solve_with_details(cands, hand_model=True).path)
 
+
+class TestWeightSigns(unittest.TestCase):
+    def test_profiles_respect_signs(self):
+        """Aucun profil ne récompense une gêne (cordes sautées, grands déplacements…)."""
+        from cost_model import GUITAR_PROFILES, WEIGHT_SIGNS, weight_allowed
+        for name, prof in GUITAR_PROFILES.items():
+            for k, v in {**prof["static"], **prof["transition"]}.items():
+                self.assertIn(k, WEIGHT_SIGNS)
+                self.assertTrue(weight_allowed(k, v), f"{name}.{k} = {v}")
+
+    def test_clamp(self):
+        from cost_model import clamp_weights
+        self.assertEqual(clamp_weights({"jump": -1.0, "common": -2.0, "max_fret": -0.3}),
+                         {"jump": 0.0, "common": -2.0, "max_fret": -0.3})
+
+
 if __name__ == "__main__":
     unittest.main()

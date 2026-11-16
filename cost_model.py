@@ -42,37 +42,64 @@ TRANSITION_WEIGHTS: dict[str, float] = {
 }
 
 
-# Guitare classique (nylon) : réglés sur 3 vrais morceaux classiques (mp3 + tablature PDF) et
-# GuitarSet dev à parts égales, avec le modèle de la main (benchmark/tune_solver_classical.py,
-# 2026-11-15). Bonne corde, chaque morceau mesuré avec des poids réglés sans lui : 61,6 % →
-# ~72,7 % (Asturias 57,7 → 73,0 ; Écossaise 70,5 → 65,9 ; Gymnopédie 80,8 → 78,9). Moins bons
-# sur la guitare folk (GuitarSet test 70,2 → 60,6) : d'où deux profils.
+# Guitare classique (nylon) : réglés sur 400 tablatures de classtab.org avec le modèle de la main
+# (benchmark/tune_solver_classtab.py, 2026-11-16). Bonne corde sur 264 tablatures de compositeurs
+# jamais vus : 75,6 % (anciens poids) → 86,0 %. Vrais enregistrements, jamais utilisés pour
+# régler : Asturias 62,0 %, Écossaise 99,7 %, Gymnopédie 82,1 % (Asturias joue un passage en
+# position VII–X par choix de timbre ; ces poids préfèrent la 1re position). Moins bons sur la
+# guitare folk (GuitarSet test 70,2 → 45,7) : d'où deux profils.
 CLASSICAL_STATIC_WEIGHTS: dict[str, float] = {
-    "span_pow": 7.5,
-    "max_fret": 0.2,
-    "above_7": 0.3796,
-    "above_12": 12.0,
+    "span_pow": 11.25,
+    "max_fret": 6.0,
+    "above_7": 1.1388,
+    "above_12": 36.0,
     "open_high": 5.0,
-    "string_holes": -0.4,
-    "n_fretted": 6.0,
+    "string_holes": 6.0,
+    "n_fretted": 18.0,
     "all_open": 6.0,
-    "n_open": 2.5,
-    "min_fret": -0.05,
+    "n_open": -6.0,
+    "min_fret": 1.0,
 }
 CLASSICAL_TRANSITION_WEIGHTS: dict[str, float] = {
     "open_dist": 3.3,
-    "open_switch": -3.75,
-    "jump": 4.5,
+    "open_switch": 0.0,
+    "jump": 6.0,
     "jump_excess": 5.4,
-    "centroid": 9.0,
-    "string_centroid": -6.0,
-    "common": -50.625,
+    "centroid": 18.0,
+    "string_centroid": 6.0,
+    "common": -25.3125,
     "same_finger": -6.0,
 }
 
 # Profils par type de guitare (réglage « Type de guitare » de l'interface, --guitare du CLI)
 #   hand_model    : la main reste en place pendant les cordes à vide (hand_states)
 #   sound_strings : cordes devinées au son (string_model.py, entraîné sur cordes métal)
+# Sens imposé à chaque poids lors du réglage (benchmark/tune_solver*.py) :
+#   "+" pénalité (≥ 0), "-" bonus (≤ 0), "±" préférence libre (ex. monter ou rester bas).
+# Sans ces bornes, le réglage sur peu de morceaux pouvait récompenser une gêne (cordes sautées,
+# passage forcé vers les cordes à vide). Exception mesurée : `string_centroid` (changement de
+# corde) reste libre : réglé sur 3 morceaux, il devenait négatif (Asturias) ; réglé sur les
+# tablatures de classtab, il redevient une pénalité. On laisse les données trancher.
+WEIGHT_SIGNS: dict[str, str] = {
+    "span_pow": "+", "max_fret": "±", "above_7": "+", "above_12": "+", "open_high": "+",
+    "string_holes": "+", "n_fretted": "±", "all_open": "±", "n_open": "±", "min_fret": "±",
+    "open_dist": "+", "open_switch": "+", "jump": "+", "jump_excess": "+", "centroid": "+",
+    "string_centroid": "±", "common": "-", "same_finger": "-",
+    "centroid_fast": "+", "jump_fast": "+",
+}
+
+
+def weight_allowed(key: str, value: float) -> bool:
+    """Vrai si `value` respecte le sens imposé au poids `key` (WEIGHT_SIGNS)."""
+    sign = WEIGHT_SIGNS.get(key, "±")
+    return sign == "±" or (value >= 0 if sign == "+" else value <= 0)
+
+
+def clamp_weights(weights: dict[str, float]) -> dict[str, float]:
+    """Ramène à 0 les poids de mauvais signe."""
+    return {k: (v if weight_allowed(k, v) else 0.0) for k, v in weights.items()}
+
+
 GUITAR_PROFILES: dict[str, dict] = {
     "classical": {"label": "Classique (nylon)", "static": CLASSICAL_STATIC_WEIGHTS,
                   "transition": CLASSICAL_TRANSITION_WEIGHTS, "hand_model": True, "sound_strings": False},

@@ -135,3 +135,26 @@
 - `server.py` : paramètre `guitar` (remplace `sound_strings`) ; interface : liste « Type de guitare » dans Réglages (remplace l'interrupteur) ; `main.py` : `--guitare classique|folk` (remplace `--cordes-son`) ; `benchmark/run.py` : `--guitar` (remplace `BF_STRING_MODEL`) ; `benchmark/tab_pdf_eval.py` : affiche aussi le profil classique.
 - Vérifié : GuitarSet test profil folk tab F1 0.789 (inchangé) ; profil classique 0.546 (attendu) ; GAPS notes justes après positions 0.933 (inchangé) ; Asturias : 41 % de cordes à vide (folk 19 %), 0,6 s.
 - `test_constraints.py` : +3 tests (modèle de la main). 50 tests OK.
+
+## 2026-11-16 — Nettoyage, serveur non bloquant, pipeline commun, bornes des poids, CI
+- **Dépôt** : `isolation_tests/out/` (15 `.wav` dont des extraits sous droits d'auteur, MIDI/JSON bruts) et `solved_progression.json/.musicxml` retirés du suivi Git (fichiers locaux conservés) et ajoutés au `.gitignore`. L'historique Git n'a pas été réécrit : ces fichiers restent dans les anciens commits. Notes de conception déplacées dans `docs/` (`IsolationTest.txt`, `resumeProjet.txt`, `rapport_de_projet.md`).
+- **Serveur** : `ThreadingHTTPServer` (un fil par requête) → la page et les réarrangements restent disponibles pendant une analyse audio (vérifié : page servie en ~1 ms pendant une transcription de 22 s). Une seule analyse audio à la fois (`TRANSCRIBE_LOCK`, GPU). Nouveau `GET /api/progress?job=…` (`ProgressBoard`) ; `audio_transcriber.transcribe_notes(progress=…)` publie l'étape en cours (décodage, Demucs, transcription, cordes). Interface : bannière « Analyse : <étape>… (N s) ».
+- **Pipeline commun** : nouveau `pipeline.py` (`arrange`, `beat_grid_for`, `to_json`, `to_musicxml`) utilisé par `main.py` et `server.py` (même tablature pour les mêmes réglages). `main.py` : fonction `main(argv)`, option `-o/--output-dir`, sans argument → démo (plus de choix du premier fichier du dossier), `--mode` appliqué aussi aux MIDI, `--capo` validé (0–12), format inconnu refusé.
+- **Interface** : ancien solveur JavaScript retiré (~600 lignes : voicings, coûts, Viterbi, lecteur MIDI, doigtés JS). En `file://`, message demandant de lancer `server.py`.
+- **Poids** : `cost_model.WEIGHT_SIGNS`, `weight_allowed`, `clamp_weights` ; bornes appliquées dans `benchmark/tune_solver.py` et `tune_solver_classical.py`. Profil classique : `string_holes` −0.4 → 0 et `open_switch` −3.75 → 0 (effet mesuré : bonne corde par note 82,4 → 82,1 % sur les morceaux de réglage ; GuitarSet test 0.606 → 0.608). `string_centroid` (−6) gardé et laissé libre : le retirer coûte 10 points (Asturias 80 → 68 %), changer de corde étant le travail de la main droite en classique. Réglage borné, morceau mis de côté : 68,4 % par note (sans bornes ~72,7 %).
+- **Installation / CI** : `pyproject.toml` (extras `audio`, `bench`, commandes `fretboard-arranger` / `fretboard-studio`, config ruff) ; un seul environnement suffit (Basic Pitch = environnement séparé facultatif, documenté). `.github/workflows/tests.yml` : tests unitaires + CLI démo sur CPU.
+- **Tests** : `test_pipeline.py` (9 tests : pipeline, accord serveur/CLI, CLI `-o`, suivi de progression) ; `test_constraints.py` +2 (signes des poids). 61 tests OK.
+
+## 2026-11-16 — Phase 1 : régler le choix des cordes sur les tablatures de classtab.org
+- Données : archive officielle `classtab.zip` (3 977 tablatures texte, 2 341 MIDI) dans `data/classtab/` (ignoré par Git). Aucune licence sur le site ; les fichiers indiquent « private study, scholarship, or research » → usage local uniquement, rien de redistribué.
+- Nouveau `benchmark/classtab.py` : lecture des tablatures texte (portées de 6 lignes, colonnes alignées, cases à 2 chiffres) ; notes liées (h, p, /, \, s, g), harmoniques (<>, []) et notes entre parenthèses ignorées ; accordage standard seulement, capodastre et duos exclus. 1 903 morceaux lisibles (574 000 attaques). Découpage par compositeur (train 1 414 / dev 225 / test 264 morceaux, 261 / 51 / 60 compositeurs). Sur 120 morceaux tirés au hasard, la position réelle figure toujours parmi les voicings générés.
+- Nouveau `benchmark/tune_solver_classtab.py` : réglage (bornes de signe) sur 400 morceaux train, mesure sur dev, test, les 3 enregistrements réels (désormais jamais utilisés pour régler) et GuitarSet.
+- Résultats (bonne corde) :
+  | | classtab dev | classtab test | Asturias | Écossaise | Gymnopédie | réels (par note) |
+  |---|---|---|---|---|---|---|
+  | poids classiques actuels | 0.736 | 0.756 | 0.803* | 0.956* | 0.795* | 0.821* (~0.727 honnête) |
+  | réglés sur classtab | 0.859 | **0.860** | 0.620 | 0.997 | 0.821 | 0.687 |
+  (* morceaux qui ont servi à régler ces poids : chiffres optimistes.)
+- Analyse d'Asturias : les poids classtab préfèrent la 1re position (cases 2–4) là où la tablature professionnelle joue en position VII–X (choix de timbre) ; les tablatures classtab, souvent amateurs, n'apprennent pas ce choix.
+- Nouveau `test_classtab.py` (6 tests du lecteur, sans dépendre des données téléchargées).
+- Décision : poids réglés sur classtab adoptés comme profil classique par défaut (`cost_model.CLASSICAL_*_WEIGHTS`). Vérifié avec le solveur du programme : Asturias 0.620, Écossaise 0.997, Gymnopédie 0.821. `string_centroid` réglé sur classtab redevient une pénalité (+6). README : tableau des résultats et limites mis à jour. 67 tests OK.

@@ -225,3 +225,8 @@ benchmark/results/
 
 # Morceaux personnels (mp3 + tablatures PDF, droits d'auteur) pour benchmark/tab_pdf_eval.py
 classicalGuitarAudioPdf/
+
+# Sorties générées (stems audio, MIDI bruts, résultats du solveur)
+isolation_tests/out/
+solved_progression.json
+solved_progression.musicxml

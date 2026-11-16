@@ -838,27 +838,6 @@
       half_step_down: [39, 44, 49, 54, 58, 63]
     };
 
-    const DIFFICULTY_PROFILES = {
-      easy: {
-        label: "Facile (Max ~2.8 notes/s · 2 doigts)",
-        minStepIntervalSec: 0.36,
-        maxNotesPerChord: 2,
-        maxSpan: 3
-      },
-      medium: {
-        label: "Normal (Max ~6 notes/s · 4 doigts)",
-        minStepIntervalSec: 0.16,
-        maxNotesPerChord: 4,
-        maxSpan: 4
-      },
-      hard: {
-        label: "Expert (Vélocité & Polyphonie complètes)",
-        minStepIntervalSec: 0.035,
-        maxNotesPerChord: 6,
-        maxSpan: 4
-      }
-    };
-
     const FINGER_SHORT = { 0: 'Vide', 1: 'D1', 2: 'D2', 3: 'D3', 4: 'D4' };
     const FINGER_FULL  = { 0: 'à vide', 1: 'index', 2: 'majeur', 3: 'annulaire', 4: 'auriculaire' };
     const LEVEL_NAMES = { easy: 'Facile', medium: 'Normal', hard: 'Expert' };
@@ -872,7 +851,6 @@
     let currentCapo = 0;
     let currentDifficulty = 'medium';
     let currentAudioMode = 'full';
-    let lastRawMidiBuffer = null;
     let lastRawPitchesList = null;
     let lastAudioModesSlices = null;
     // Notes fidèles (début, fin, hauteur) : le serveur Python les arrange à chaque changement de réglage
@@ -1033,551 +1011,9 @@
     }
 
     // ============================================================================
-    // 2. ATTRIBUTION ANATOMIQUE DES DOIGTS (1=Index, 2=Majeur, 3=Annulaire, 4=Auriculaire)
+    // 2-3. ARRANGEMENT : calculé par le serveur Python (pipeline.py), seul moteur du projet.
+    //      L'ancien solveur JavaScript (moins précis, divergent) a été retiré.
     // ============================================================================
-    function assignFingersJS(voicing) {
-      const map = new Map();
-      const fretted = [];
-
-      for (const pos of voicing) {
-        if (pos.fret === 0) {
-          map.set(`${pos.string}:${pos.fret}`, 0);
-        } else {
-          fretted.push(pos);
-        }
-      }
-      if (!fretted.length) return map;
-
-      const minFret = Math.min(...fretted.map(p => p.fret));
-      const maxFret = Math.max(...fretted.map(p => p.fret));
-
-      if (fretted.length === 1) {
-        const p = fretted[0];
-        map.set(`${p.string}:${p.fret}`, maxFret <= 3 ? Math.min(4, p.fret) : 1);
-        return map;
-      }
-
-      const sorted = fretted.slice().sort((a, b) => a.fret - b.fret || a.string - b.string);
-      const atMin = sorted.filter(p => p.fret === minFret);
-      const aboveMin = sorted.filter(p => p.fret > minFret);
-      const isBarre = fretted.length > 4 || (atMin.length >= 2 && fretted.length >= 4);
-
-      if (isBarre) {
-        atMin.forEach(p => map.set(`${p.string}:${p.fret}`, 1));
-        aboveMin.forEach((p, idx) => map.set(`${p.string}:${p.fret}`, Math.min(4, 2 + idx)));
-        return map;
-      }
-
-      const distinctFrets = new Set(sorted.map(p => p.fret)).size;
-      if (maxFret <= 3 && distinctFrets === sorted.length) {
-        sorted.forEach(p => map.set(`${p.string}:${p.fret}`, Math.min(4, p.fret)));
-        return map;
-      }
-
-      let nextFinger = 1;
-      let prevFret = minFret;
-      sorted.forEach((p, idx) => {
-        const fretStep = p.fret - prevFret;
-        if (idx > 0) {
-          nextFinger = Math.max(nextFinger + 1, nextFinger + fretStep);
-        }
-        const remaining = sorted.length - 1 - idx;
-        const maxAllowed = 4 - remaining;
-        const chosen = Math.min(maxAllowed, Math.max(1, nextFinger));
-        map.set(`${p.string}:${p.fret}`, chosen);
-        nextFinger = chosen;
-        prevFret = p.fret;
-      });
-
-      return map;
-    }
-
-    // ============================================================================
-    // 3. MOTEUR CONTRAINTES + SIMPLIFICATION PAR DIFFICULTÉ + VITERBI
-    // ============================================================================
-    function buildPitchMap() {
-      const eff = getEffectiveTuning();
-      const map = {};
-      for (let s = 0; s < 6; s++) {
-        for (let f = 0; f <= TOTAL_FRETS; f++) {
-          const p = eff[s] + f;
-          if (!map[p]) map[p] = [];
-          map[p].push({ string: s, fret: f });
-        }
-      }
-      return map;
-    }
-
-    function isPlayable(voicing, maxSpan = 4) {
-      const stringsUsed = new Set(voicing.map(p => p.string));
-      if (stringsUsed.size < voicing.length) return false;
-
-      const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
-      const openNotes = voicing.filter(p => p.fret === 0);
-
-      if (openNotes.length > 0 && fretted.length > 0 && Math.max(...fretted) > 4) {
-        return false;
-      }
-
-      if (voicing.length >= 2 && voicing.length <= 3 && openNotes.length === 0) {
-        const sortedStrings = voicing.map(p => p.string).sort((a, b) => a - b);
-        let maxGap = 0;
-        for (let i = 0; i < sortedStrings.length - 1; i++) {
-          maxGap = Math.max(maxGap, sortedStrings[i + 1] - sortedStrings[i]);
-        }
-        if (maxGap > 2) return false;
-      }
-
-      if (fretted.length < 2) return true;
-
-      const minFret = Math.min(...fretted);
-      const maxFret = Math.max(...fretted);
-      if (maxFret - minFret > maxSpan) return false;
-
-      if (fretted.length <= 4) return true;
-
-      const extraFingers = fretted.filter(f => f > minFret).length;
-      if (extraFingers > 3) return false;
-
-      const lowestBarreString = Math.min(...voicing.filter(p => p.fret === minFret).map(p => p.string));
-      for (const pos of voicing) {
-        if (pos.fret === 0 && pos.string > lowestBarreString) return false;
-      }
-      return true;
-    }
-
-    function cartesianProduct(arrays) {
-      return arrays.reduce(
-        (acc, curr) => acc.flatMap(d => curr.map(e => [...d, e])),
-        [[]]
-      );
-    }
-
-    function simplifyChordPitches(pitches, maxNotes) {
-      const rawUnique = Array.from(new Set(pitches)).sort((a, b) => a - b);
-      if (!rawUnique.length) return [];
-
-      const filteredDesc = [rawUnique[rawUnique.length - 1]];
-      for (let i = rawUnique.length - 2; i >= 0; i--) {
-        const p = rawUnique[i];
-        if (filteredDesc.every(ex => Math.abs(ex - p) >= 2)) {
-          filteredDesc.push(p);
-        }
-      }
-      const unique = filteredDesc.sort((a, b) => a - b);
-
-      if (unique.length <= maxNotes) return unique;
-      if (maxNotes <= 1) return [unique[unique.length - 1]];
-      if (maxNotes === 2) {
-        const melody = unique[unique.length - 1];
-        const consonantSet = new Set([3, 4, 5, 7, 8, 9, 12, 15, 16]);
-        const candidates = unique.slice(0, -1).filter(p => consonantSet.has(melody - p));
-        if (candidates.length > 0) {
-          candidates.sort((a, b) => Math.abs((melody - a) - 7) - Math.abs((melody - b) - 7));
-          return [candidates[0], melody].sort((a, b) => a - b);
-        }
-        return [unique[0], melody];
-      }
-      const inner = unique.slice(1, -1).slice(0, maxNotes - 2);
-      return Array.from(new Set([unique[0], ...inner, unique[unique.length - 1]])).sort((a, b) => a - b);
-    }
-
-    function generateValidVoicings(pitches, pitchMap, profile) {
-      if (!pitches || !pitches.length) return [];
-      const maxSpan = profile.maxSpan;
-      const maxNotes = profile.maxNotesPerChord;
-
-      function tryExact(uPitches) {
-        if (!uPitches.length || uPitches.length > 6) return [];
-        const posLists = uPitches.map(p => pitchMap[p] || []);
-        if (posLists.some(l => l.length === 0)) return [];
-        return cartesianProduct(posLists).filter(v => isPlayable(v, maxSpan));
-      }
-
-      const eff = getEffectiveTuning();
-      const minG = Math.min(...eff);
-      const maxG = Math.max(...eff) + TOTAL_FRETS;
-
-      function foldP(p) {
-        while (p < minG) p += 12;
-        while (p > maxG) p -= 12;
-        return p;
-      }
-
-      const simp = simplifyChordPitches(pitches, maxNotes);
-      const direct = tryExact(simp);
-
-      const folded = simplifyChordPitches(simp.map(foldP), maxNotes);
-      const foldedVoicings = tryExact(folded);
-
-      const melody = folded[folded.length - 1];
-      let compactedVoicings = [];
-      if (folded.length >= 2 && (melody - folded[0] > 16)) {
-        const compacted = folded.slice(0, -1).map(p => {
-          while (melody - p > 16 && p + 12 < melody) p += 12;
-          return p;
-        });
-        compacted.push(melody);
-        compactedVoicings = tryExact(simplifyChordPitches(compacted, maxNotes));
-      }
-
-      const seen = new Set();
-      const combined = [];
-      for (const v of [...direct, ...foldedVoicings, ...compactedVoicings]) {
-        const key = v.map(p => `${p.string}:${p.fret}`).join(',');
-        if (!seen.has(key)) {
-          seen.add(key);
-          combined.push(v);
-        }
-      }
-      if (combined.length > 0) return combined;
-
-      let bass = folded[0];
-      while (melody - bass > 19 && bass + 12 < melody) bass += 12;
-      const inner = folded.slice(1, -1).filter(p => p !== bass);
-
-      for (let k = Math.min(maxNotes - 2, 2, inner.length); k >= 0; k--) {
-        const subset = simplifyChordPitches([bass, ...inner.slice(0, Math.max(0, k)), melody], maxNotes);
-        const v = tryExact(subset);
-        if (v.length > 0) return v;
-      }
-
-      return tryExact([melody]);
-    }
-
-    function getAnchorFret(voicing) {
-      const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
-      return fretted.length ? Math.min(...fretted) : 0;
-    }
-
-    function staticVoicingCost(voicing) {
-      const fretted = voicing.filter(p => p.fret > 0).map(p => p.fret);
-      const openNotes = voicing.filter(p => p.fret === 0);
-      if (!fretted.length) return 0.45;
-
-      const minFret = Math.min(...fretted);
-      const maxFret = Math.max(...fretted);
-      const span = fretted.length >= 2 ? (maxFret - minFret) : 0;
-      const spanCost = Math.pow(span, 1.6) * 0.85;
-      const heightCost = maxFret * 0.10 + Math.max(0, maxFret - 7) * 0.45 + Math.max(0, maxFret - 12) * 1.1;
-      const openHighMismatch = (openNotes.length && maxFret > 3) ? (maxFret - 2) * 2.0 : 0.0;
-
-      const strings = voicing.map(p => p.string).sort((a, b) => a - b);
-      const stringHoles = strings.length >= 2 ? ((strings[strings.length - 1] - strings[0] + 1) - strings.length) : 0;
-      return spanCost + heightCost + openHighMismatch + stringHoles * 1.1 + fretted.length * 0.1;
-    }
-
-    function transitionCost(vA, vB) {
-      let cost = 0.0;
-      const anchorA = getAnchorFret(vA);
-      const anchorB = getAnchorFret(vB);
-
-      if (anchorA === 0 && anchorB === 0) {
-        cost += 0.0;
-      } else if (anchorA === 0 || anchorB === 0) {
-        cost += Math.max(0.0, Math.max(anchorA, anchorB) - 2) * 2.2 + 0.6;
-      } else {
-        const jump = Math.abs(anchorA - anchorB);
-        cost += jump * 1.8 + Math.pow(Math.max(0, jump - 2), 1.5) * 1.2;
-      }
-
-      const fretsA = vA.filter(p => p.fret > 0).map(p => p.fret);
-      const fretsB = vB.filter(p => p.fret > 0).map(p => p.fret);
-      if (fretsA.length && fretsB.length) {
-        const cA = fretsA.reduce((a, b) => a + b, 0) / fretsA.length;
-        const cB = fretsB.reduce((a, b) => a + b, 0) / fretsB.length;
-        cost += Math.abs(cA - cB) * 0.6;
-      }
-
-      const strA = vA.map(p => p.string);
-      const strB = vB.map(p => p.string);
-      if (strA.length && strB.length) {
-        const sA = strA.reduce((a, b) => a + b, 0) / strA.length;
-        const sB = strB.reduce((a, b) => a + b, 0) / strB.length;
-        cost += Math.abs(sA - sB) * 0.25;
-      }
-
-      const setA = new Set(vA.map(p => `${p.string}:${p.fret}`));
-      let common = 0;
-      for (const p of vB) {
-        if (setA.has(`${p.string}:${p.fret}`)) common++;
-      }
-      cost -= common * 1.0;
-      return cost;
-    }
-
-    function solveViterbiJS(songCandidates) {
-      if (!songCandidates.length) return { path: [], totalCost: 0 };
-      const T = songCandidates.length;
-      const lattice = [];
-
-      lattice.push(songCandidates[0].map(v => ({
-        cost: staticVoicingCost(v),
-        prev: null
-      })));
-
-      for (let t = 1; t < T; t++) {
-        const prevCands = songCandidates[t - 1];
-        const currCands = songCandidates[t];
-        const prevNodes = lattice[t - 1];
-        const currNodes = [];
-
-        for (const currV of currCands) {
-          const sCost = staticVoicingCost(currV);
-          let bestCost = Infinity;
-          let bestPrev = 0;
-          for (let i = 0; i < prevCands.length; i++) {
-            const c = prevNodes[i].cost + transitionCost(prevCands[i], currV) + sCost;
-            if (c < bestCost) {
-              bestCost = c;
-              bestPrev = i;
-            }
-          }
-          currNodes.push({ cost: bestCost, prev: bestPrev });
-        }
-        lattice.push(currNodes);
-      }
-
-      const lastNodes = lattice[T - 1];
-      let bestFinalIdx = 0;
-      for (let j = 1; j < lastNodes.length; j++) {
-        if (lastNodes[j].cost < lastNodes[bestFinalIdx].cost) bestFinalIdx = j;
-      }
-
-      const totalCost = lastNodes[bestFinalIdx].cost;
-      const path = new Array(T);
-      let currIdx = bestFinalIdx;
-      for (let t = T - 1; t >= 0; t--) {
-        path[t] = songCandidates[t][currIdx];
-        currIdx = lattice[t][currIdx].prev;
-      }
-      return { path, totalCost };
-    }
-
-    function parseMidiArrayBuffer(buffer, timeWindowSec = 0.16, maxNotes = 4) {
-      const bytes = new Uint8Array(buffer);
-      const view = new DataView(buffer);
-
-      const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-      if (magic !== 'MThd') {
-        throw new Error('En-tête MIDI MThd invalide.');
-      }
-
-      const headerLen = view.getUint32(4, false);
-      const numTracks = view.getUint16(10, false);
-      const division = view.getUint16(12, false);
-      const ticksPerBeat = (division & 0x8000) ? 480 : division;
-
-      let offset = 8 + headerLen;
-      const tempoChanges = [{ tick: 0, tempoUs: 500000 }];
-      const rawEvents = [];
-
-      function readVarlen(pos) {
-        let value = 0;
-        while (pos < bytes.length) {
-          const b = bytes[pos++];
-          value = (value << 7) | (b & 0x7f);
-          if (!(b & 0x80)) break;
-        }
-        return [value, pos];
-      }
-
-      for (let trk = 0; trk < numTracks; trk++) {
-        if (offset + 8 > bytes.length) break;
-        const chunkType = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
-        const chunkLen = view.getUint32(offset + 4, false);
-        const trackEnd = Math.min(bytes.length, offset + 8 + chunkLen);
-        let pos = offset + 8;
-        offset = trackEnd;
-
-        if (chunkType !== 'MTrk') continue;
-
-        let currentTick = 0;
-        let runningStatus = 0;
-
-        while (pos < trackEnd) {
-          const [delta, nextPos] = readVarlen(pos);
-          pos = nextPos;
-          currentTick += delta;
-          if (pos >= trackEnd) break;
-
-          const peek = bytes[pos];
-          if (peek === 0xff) {
-            pos++;
-            if (pos >= trackEnd) break;
-            const metaType = bytes[pos++];
-            const [metaLen, dataPos] = readVarlen(pos);
-            pos = dataPos;
-            if (metaType === 0x51 && metaLen === 3 && pos + 3 <= trackEnd) {
-              const tempoUs = (bytes[pos] << 16) | (bytes[pos + 1] << 8) | bytes[pos + 2];
-              tempoChanges.push({ tick: currentTick, tempoUs });
-            }
-            pos += metaLen;
-            continue;
-          }
-
-          if (peek === 0xf0 || peek === 0xf7) {
-            pos++;
-            const [sysexLen, dataPos] = readVarlen(pos);
-            pos = dataPos + sysexLen;
-            continue;
-          }
-
-          let status = runningStatus;
-          if (peek >= 0x80) {
-            status = peek;
-            runningStatus = status;
-            pos++;
-          }
-
-          const msgType = status & 0xf0;
-          const channel = status & 0x0f;
-
-          if (msgType === 0x90) {
-            const pitch = bytes[pos++];
-            const vel = bytes[pos++];
-            if (vel > 0 && channel !== 9) {
-              rawEvents.push({ tick: currentTick, pitch });
-            }
-          } else if (msgType === 0x80 || msgType === 0xa0 || msgType === 0xb0 || msgType === 0xe0) {
-            pos += 2;
-          } else if (msgType === 0xc0 || msgType === 0xd0) {
-            pos += 1;
-          } else {
-            break;
-          }
-        }
-      }
-
-      if (!rawEvents.length) return [];
-      tempoChanges.sort((a, b) => a.tick - b.tick);
-
-      function tickToSec(tick) {
-        let sec = 0;
-        let prevTick = 0;
-        let currTempo = 500000;
-        for (const tc of tempoChanges) {
-          if (tick <= tc.tick) break;
-          sec += ((tc.tick - prevTick) / ticksPerBeat) * (currTempo / 1000000);
-          prevTick = tc.tick;
-          currTempo = tc.tempoUs;
-        }
-        sec += ((tick - prevTick) / ticksPerBeat) * (currTempo / 1000000);
-        return sec;
-      }
-
-      const noteEvents = rawEvents
-        .map(e => ({ timeSec: tickToSec(e.tick), pitch: e.pitch }))
-        .sort((a, b) => a.timeSec - b.timeSec || a.pitch - b.pitch);
-
-      const slices = [];
-      let groupStart = noteEvents[0].timeSec;
-      let groupPitches = [noteEvents[0].pitch];
-
-      for (let i = 1; i < noteEvents.length; i++) {
-        const ev = noteEvents[i];
-        if (ev.timeSec - groupStart <= timeWindowSec) {
-          groupPitches.push(ev.pitch);
-        } else {
-          slices.push({
-            timeSec: Number(groupStart.toFixed(3)),
-            pitches: simplifyChordPitches(groupPitches, maxNotes)
-          });
-          groupStart = ev.timeSec;
-          groupPitches = [ev.pitch];
-        }
-      }
-      slices.push({
-        timeSec: Number(groupStart.toFixed(3)),
-        pitches: simplifyChordPitches(groupPitches, maxNotes)
-      });
-
-      return slices;
-    }
-
-    function solveSlicesToSequence(slices, title) {
-      const profile = DIFFICULTY_PROFILES[currentDifficulty] || DIFFICULTY_PROFILES.medium;
-      const pitchMap = buildPitchMap();
-      const effTuning = getEffectiveTuning();
-
-      // Regrouper les tranches trop rapprochées selon minStepIntervalSec du mode de difficulté
-      const filteredSlices = [];
-      for (const s of slices) {
-        if (!filteredSlices.length) {
-          filteredSlices.push({
-            timeSec: s.timeSec,
-            pitches: simplifyChordPitches(s.pitches, profile.maxNotesPerChord),
-            label: s.label || ''
-          });
-        } else {
-          const prev = filteredSlices[filteredSlices.length - 1];
-          if (s.timeSec - prev.timeSec < profile.minStepIntervalSec) {
-            prev.pitches = simplifyChordPitches([...prev.pitches, ...s.pitches], profile.maxNotesPerChord);
-            if (!prev.label && s.label) prev.label = s.label;
-          } else {
-            filteredSlices.push({
-              timeSec: s.timeSec,
-              pitches: simplifyChordPitches(s.pitches, profile.maxNotesPerChord),
-              label: s.label || ''
-            });
-          }
-        }
-      }
-
-      const songCandidates = [];
-      const validSlices = [];
-
-      for (const s of filteredSlices) {
-        const cands = generateValidVoicings(s.pitches, pitchMap, profile);
-        if (cands.length > 0) {
-          songCandidates.push(cands);
-          validSlices.push(s);
-        }
-      }
-
-      if (!songCandidates.length) {
-        throw new Error('Aucun accord jouable trouvé avec ces paramètres.');
-      }
-
-      const { path, totalCost } = solveViterbiJS(songCandidates);
-
-      const sequence = path.map((voicing, idx) => {
-        const s = validSlices[idx];
-        const fingerMap = assignFingersJS(voicing);
-        const positions = voicing
-          .slice()
-          .sort((a, b) => a.string - b.string)
-          .map(pos => {
-            const midi = effTuning[pos.string] + pos.fret;
-            return {
-              python_string: pos.string,
-              guitar_string: 6 - pos.string,
-              fret: pos.fret,
-              finger: fingerMap.get(`${pos.string}:${pos.fret}`) || 0,
-              midi: midi,
-              pitch: midiToNoteName(midi)
-            };
-          });
-
-        const label = s.label || positions.map(p => p.pitch).join('+');
-        return {
-          step: idx,
-          label: label,
-          time_sec: s.timeSec,
-          positions: positions
-        };
-      });
-
-      return {
-        project: `${title}`,
-        num_steps: sequence.length,
-        difficulty: currentDifficulty,
-        tuning: currentTuningKey,
-        capo: currentCapo,
-        total_biomechanical_cost: Number(totalCost.toFixed(2)),
-        sequence: sequence
-      };
-    }
 
     // ============================================================================
     // 4. PARTITIONS PRÉ-CHARGÉES (MARIO & C-Am-F-G)
@@ -1941,31 +1377,20 @@
       buildInteractiveTab();
     }
 
-    // Ancien solveur JavaScript : utilisé seulement si le serveur ne répond pas
-    function recomputeWithJs() {
-      if (lastRawMidiBuffer) {
-        const prof = DIFFICULTY_PROFILES[currentDifficulty];
-        const slices = parseMidiArrayBuffer(lastRawMidiBuffer, prof.minStepIntervalSec, prof.maxNotesPerChord);
-        activeSequence = solveSlicesToSequence(slices, currentSourceTitle);
-      } else if (lastAudioModesSlices && lastAudioModesSlices[currentAudioMode]) {
-        activeSequence = solveSlicesToSequence(lastAudioModesSlices[currentAudioMode], currentSourceTitle);
-      } else if (lastRawPitchesList) {
-        activeSequence = solveSlicesToSequence(lastRawPitchesList, currentSourceTitle);
-      } else {
-        return;
-      }
-      currentStepIdx = Math.min(currentStepIdx, Math.max(0, (activeSequence.sequence.length - 1)));
-      buildInteractiveTab();
-    }
+    const SERVER_HELP = "Lancez « python server.py » puis ouvrez http://localhost:8000/index.html : l'arrangement est calculé par le serveur.";
 
     function recomputeCurrentArrangement(playFirstStep = false) {
       stopPlayback();
       initFretboard();
       updateHints();
-      if (!lastNotes && lastRawPitchesList && !lastRawMidiBuffer) {
+      if (!lastNotes && lastRawPitchesList) {
         lastNotes = slicesToNotes(lastRawPitchesList);
       }
-      if (SERVER_AVAILABLE && lastNotes) {
+      if (!SERVER_AVAILABLE) {
+        showToast(SERVER_HELP);
+        return Promise.resolve();
+      }
+      if (lastNotes) {
         const requestId = ++arrangeRequestId;
         const body = JSON.stringify({
           notes: lastNotes, beat_chords: lastBeatChords, project: currentSourceTitle, source: lastSourceKind,
@@ -1982,25 +1407,10 @@
           .catch((err) => {
             if (requestId !== arrangeRequestId) return;
             console.warn(err);
-            if (err instanceof TypeError) {
-              showToast('Serveur injoignable : arrangement calculé par le navigateur (moins précis).');
-              recomputeWithJsSafe(playFirstStep);
-            } else {
-              showToast(`⚠️ ${err.message}`);
-            }
+            showToast(err instanceof TypeError ? `Serveur injoignable. ${SERVER_HELP}` : `⚠️ ${err.message}`);
           });
       }
-      recomputeWithJsSafe(playFirstStep);
       return Promise.resolve();
-    }
-
-    function recomputeWithJsSafe(playFirstStep) {
-      try {
-        recomputeWithJs();
-        if (activeSequence) renderSequenceStep(playFirstStep);
-      } catch (err) {
-        showToast(`⚠️ ${err.message}`);
-      }
     }
 
     // ============================================================================
@@ -2024,14 +1434,24 @@
         showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un fichier audio.");
         return Promise.resolve();
       }
-      setBusy(`Analyse de « ${name} » : séparation des instruments, tempo et accords. Quelques secondes à quelques dizaines de secondes.`);
+      setBusy(`Analyse de « ${name} » : envoi du fichier…`);
       const formData = new FormData();
       formData.append('audio', file);
 
+      // Suivi de l'avancement : le serveur publie l'étape en cours sous cet identifiant
+      const job = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      const progressTimer = setInterval(() => {
+        fetch(`/api/progress?job=${job}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((state) => {
+            if (state && !state.done) setBusy(`Analyse de « ${name} » : ${state.stage}… (${Math.round(state.elapsed_sec)} s)`);
+          })
+          .catch(() => {});
+      }, 1000);
+
       arrangeRequestId++;  // annule un réarrangement en cours
-      return postJson(`/api/transcribe?${settingsQuery()}`, { method: 'POST', body: formData })
+      return postJson(`/api/transcribe?${settingsQuery()}&job=${job}`, { method: 'POST', body: formData })
         .then((parsed) => {
-          lastRawMidiBuffer = null;
           lastNotes = null;
           lastRawPitchesList = null;
           currentStepIdx = 0;
@@ -2049,7 +1469,10 @@
             showToast(`L'analyse a échoué : ${firstLine.slice(0, 160)}`);
           }
         })
-        .finally(() => setBusy(null));
+        .finally(() => {
+          clearInterval(progressTimer);
+          setBusy(null);
+        });
     }
 
     function handleIncomingFile(file) {
@@ -2078,8 +1501,7 @@
             if (!parsed || !Array.isArray(parsed.sequence)) {
               throw new Error('Structure JSON invalide.');
             }
-            lastRawMidiBuffer = null;
-            lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
+              lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
             lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
             lastBeatGrid = parsed.beat_grid || null;
             lastAudioModesSlices = parsed.modes_slices || null;
@@ -2103,8 +1525,7 @@
           setBusy(`Arrangement de « ${name} »…`);
           postJson(`/api/midi?${settingsQuery()}`, { method: 'POST', body: formData })
             .then((parsed) => {
-              lastRawMidiBuffer = null;
-              lastNotes = null;
+                  lastNotes = null;
               lastRawPitchesList = null;
               lastSourceKind = null;
               currentStepIdx = 0;
@@ -2116,18 +1537,7 @@
             .finally(() => setBusy(null));
           return;
         }
-        // Sans serveur (page ouverte en file://) : ancien solveur du navigateur
-        const reader = new FileReader();
-        reader.onload = (evt) => {
-          lastRawMidiBuffer = evt.target.result;
-          lastNotes = null;
-          lastAudioModesSlices = null;
-          lastRawPitchesList = null;
-          currentSourceTitle = name;
-          recomputeCurrentArrangement(true);
-          if (activeSequence) showToast(`🎸 « ${name} » arrangé dans le navigateur : ${activeSequence.num_steps} étapes.`);
-        };
-        reader.readAsArrayBuffer(file);
+        showToast(SERVER_HELP);
       } else {
         showToast('⚠️ Déposez un fichier .mid, .midi ou .json.');
       }
@@ -2397,7 +1807,6 @@
       stopPlayback();
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
-      lastRawMidiBuffer = null;
       lastAudioModesSlices = null;
       lastAudioFile = null;
       lastRawPitchesList = MARIO_RAW_SLICES;
@@ -2413,7 +1822,6 @@
       stopPlayback();
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
-      lastRawMidiBuffer = null;
       lastAudioModesSlices = null;
       lastAudioFile = null;
       lastRawPitchesList = DEMO_RAW_SLICES;

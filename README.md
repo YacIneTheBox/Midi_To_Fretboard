@@ -26,36 +26,30 @@ cd ~/Documents/GitHub/Midi_To_Fretboard
 
 ## Installation
 
-Le projet utilise **deux environnements Python** (historique, à unifier un jour) :
-
-| Environnement | Sert à | Paquets nécessaires |
-|---|---|---|
-| `.venv/` (dans ce dépôt, Python 3.11) | programme principal, Demucs | `numpy torch demucs soundfile scipy` |
-| `~/Documents/GuitarJamAi/.venv/` | transcription (lancée en sous-processus) | `basic-pitch librosa` (+ `mir_eval` pour le réglage) |
-
-Pour un **MIDI**, seul le Python standard suffit (aucune dépendance externe).
-Pour un **fichier audio**, il faut les deux environnements **et `ffmpeg`** installé sur le système.
-
-Recréer les environnements sur une nouvelle machine :
+Un seul environnement Python (3.11) suffit pour tout le projet, MIDI et audio :
 
 ```bash
-# Environnement principal
 python3.11 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-
-# Environnement de transcription
-python3.11 -m venv ~/Documents/GuitarJamAi/.venv
-~/Documents/GuitarJamAi/.venv/bin/pip install -r requirements-transcription.txt
+.venv/bin/pip install -r requirements.txt     # versions exactes testées
+# ou, équivalent avec des versions minimales : .venv/bin/pip install -e ".[audio,bench]"
 ```
 
-> Pour utiliser un autre environnement de transcription :
-> `export BF_TRANSCRIBE_PYTHON=/chemin/vers/python`. Par défaut le programme essaie
-> `~/Documents/GuitarJamAi/.venv/bin/python`, puis le Python courant.
->
-> Demucs utilise le GPU (CUDA) s'il est disponible, sinon le CPU (beaucoup plus lent).
-> Le premier lancement télécharge le modèle `htdemucs_6s`.
+- **MIDI seul** : `numpy` suffit (`pip install -e .`).
+- **Audio** : il faut aussi **`ffmpeg`** installé sur le système. Le moteur par défaut
+  (`guitar_gaps`), Demucs et le modèle des cordes tournent dans cet environnement.
+  Demucs et le modèle de transcription utilisent le GPU (CUDA) s'il est disponible, sinon le
+  CPU (beaucoup plus lent). Le premier lancement télécharge les modèles.
+- **Basic Pitch** (moteur facultatif `-b basic_pitch`) : il impose TensorFlow et numpy < 2,
+  incompatibles avec l'environnement principal. Il tourne donc dans un second environnement,
+  appelé en sous-processus :
 
----
+  ```bash
+  python3.11 -m venv ~/.venvs/basic-pitch
+  ~/.venvs/basic-pitch/bin/pip install -r requirements-transcription.txt
+  export BF_TRANSCRIBE_PYTHON=~/.venvs/basic-pitch/bin/python
+  ```
+  Sans `BF_TRANSCRIBE_PYTHON`, le programme essaie `~/Documents/GuitarJamAi/.venv/bin/python`
+  (ancien emplacement), puis le Python courant.
 
 ## Utilisation
 
@@ -76,6 +70,7 @@ python3.11 -m venv ~/Documents/GuitarJamAi/.venv
 | `--time-signature` | `4/4`, `3/4`, `6/8`… | `4/4` | audio, avec `--bpm` : signature rythmique |
 | `--guitare` | `classique`, `folk` | `classique` | façon de choisir cordes et cases : classique (nylon, cordes à vide, 1re position) ou folk (cordes métal, cordes aussi devinées au son) |
 | `-s`, `--source` | `auto`, `solo`, `band` | `auto` | audio : `solo` = guitare seule (pas de séparation, le plus précis), `band` = morceau avec groupe (Demucs isole la guitare), `auto` = détection |
+| `-o`, `--output-dir` | dossier | `.` | où écrire `solved_progression.json` et `.musicxml` |
 
 Exemples :
 
@@ -86,10 +81,11 @@ Exemples :
 .venv/bin/python main.py valse.mp3 --bpm 90 --time-signature 3/4   # partition avec le rythme
 ```
 
-- Sans argument, `main.py` prend **le premier fichier audio/MIDI trouvé dans le dossier courant**
-  (attention : `testmar.mid` etc.), sinon génère et utilise `demo_progression.mid`.
-- Les fichiers `solved_progression.json` et `solved_progression.musicxml` sont écrits
-  **dans le dossier courant**.
+- Sans argument, `main.py` arrange la progression de démonstration `demo_progression.mid`.
+- Les fichiers `solved_progression.json` et `solved_progression.musicxml` sont écrits dans le
+  dossier donné par `-o` (par défaut le dossier courant). Ils ne sont pas suivis par Git.
+- Le CLI et l'interface web passent par le même code (`pipeline.py`) : mêmes réglages, même
+  tablature. `--mode` s'applique aussi aux MIDI.
 - Audio : le morceau entier est analysé ; les résultats sont mis en cache
   (`/tmp/bf_demucs_stems_cache`), le 2e lancement est instantané.
 - **Rythme du MusicXML** : pour un MIDI, il vient du fichier (carte des tempos, signature,
@@ -112,19 +108,24 @@ Ouvrir **http://localhost:8000/index.html** puis glisser-déposer :
 - un **audio** (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`) → envoyé au serveur, transcrit, arrangé ;
 - un **JSON** (`solved_progression.json`) → rechargé tel quel.
 
+Le serveur traite chaque requête dans son propre fil : la page reste utilisable pendant une
+analyse audio, dont l'étape en cours (décodage, séparation, transcription…) s'affiche avec le
+temps écoulé. Une seule analyse audio tourne à la fois (GPU), les suivantes attendent leur tour.
+
 L'interface affiche le manche, les doigtés, la tablature, joue les accords et permet
 d'exporter JSON / MusicXML. Le MusicXML vient du serveur : rythme exact pour un MIDI ; pour
 un audio, indiquer le tempo (et la mesure) dans le menu **Exporter** avant de télécharger.
 
 > Sécurité : le serveur n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'autres
-> sites. Ouvrir `index.html` directement (en `file://`) ne permet plus d'envoyer de l'audio :
-> passer par `http://localhost:8000/`.
+> sites. L'interface a besoin du serveur : ouverte directement (`file://`), elle indique de
+> lancer `server.py` (l'ancien solveur JavaScript, moins précis, a été retiré).
 
 ### 3. Tests
 
 ```bash
-# Tests unitaires (solveur, contraintes, doigtés, exports, arrangement)
-.venv/bin/python -m unittest test_solver test_arrangement
+# Tous les tests unitaires (solveur, contraintes, doigtés, exports, arrangement, rythme,
+# modèle des cordes, pipeline commun, CLI, suivi de progression du serveur)
+.venv/bin/python -m unittest discover -p "test_*.py"
 
 # Banc de diagnostic audio étape par étape (Demucs → Basic Pitch → découpage → solveur)
 .venv/bin/python -m isolation_tests.run_all "chemin/vers/morceau.mp3" --duration 45 --difficulty medium
@@ -132,7 +133,10 @@ un audio, indiquer le tempo (et la mesure) dans le menu **Exporter** avant de t�
 
 Le banc écrit ses résultats dans `isolation_tests/out/<morceau>/` (stems, MIDI brut,
 `REPORT.md`). Chaque étape peut aussi être lancée seule (`test1_demucs.py` … `test4_solver.py`).
-Le protocole est décrit dans `IsolationTest.txt`.
+Le protocole est décrit dans `docs/IsolationTest.txt`. Ces sorties ne sont pas suivies par Git.
+
+Les tests unitaires tournent aussi sur GitHub à chaque push / pull request
+(`.github/workflows/tests.yml`, CPU uniquement).
 
 ### 4. Benchmark de précision — `benchmark/`
 
@@ -162,13 +166,14 @@ cd ../..
 # Comparer deux mesures
 .venv/bin/python -m benchmark.run --compare baseline essai
 
-# Régler les seuils de Basic Pitch (environnement de transcription)
-~/Documents/GuitarJamAi/.venv/bin/python -m benchmark.tune_basic_pitch
+# Régler les seuils de Basic Pitch (environnement Basic Pitch, voir Installation)
+"$BF_TRANSCRIBE_PYTHON" -m benchmark.tune_basic_pitch
 
 # Régler les poids du solveur, profil folk (tablatures de GuitarSet)
 .venv/bin/python -m benchmark.tune_solver
 
-# Régler les poids du solveur, profil classique (morceaux mp3 + PDF, et GuitarSet dev)
+# Ancien réglage du profil classique (3 morceaux mp3 + PDF et GuitarSet dev) — remplacé par
+# benchmark.tune_solver_classtab (voir plus bas)
 .venv/bin/python -m benchmark.tune_solver_classical classicalGuitarAudioPdf
 
 # Entraîner le modèle « quelle corde ? » (joueurs 00-02) et le mesurer (03-05), ~1 min sur GPU
@@ -176,6 +181,13 @@ cd ../..
 
 # Mesurer le pipeline avec le profil folk (défaut : --guitar classical)
 .venv/bin/python -m benchmark.run --name folk --split test --subset full --backend guitar_gaps --source solo --guitar folk
+
+# Tablatures classtab.org (~4 000 tablatures texte de guitare classique, usage privé / recherche
+# uniquement, ne rien redistribuer) dans data/classtab/ (ignoré par Git)
+mkdir -p data/classtab && curl -sSfL -o data/classtab/classtab.zip https://www.classtab.org/zip/classtab.zip
+unzip -q data/classtab/classtab.zip -d data/classtab/site
+.venv/bin/python -m benchmark.classtab                       # morceaux lisibles par partie
+.venv/bin/python -m benchmark.tune_solver_classtab --train 400   # réglage du profil classique (~15 min)
 
 # Vrais morceaux classiques : un dossier par morceau avec un .mp3 et sa tablature .pdf (vectorielle)
 .venv/bin/python -m benchmark.tab_pdf_eval classicalGuitarAudioPdf
@@ -208,19 +220,23 @@ test = joueurs jamais vus, `guitar_gaps`) :
 Avec les vraies notes (choix corde + case seul) : 0.704 → 0.900. Le son seul, sans le solveur :
 0.822.
 
-Choix de la corde, **profil classique** (défaut) — 3 vrais morceaux de guitare classique
-(nylon, tablatures PDF Classical Guitar Shed, 3 104 notes comparées) :
+Choix de la corde, **profil classique** (défaut). Poids réglés sur 400 tablatures de
+classtab.org (`benchmark.tune_solver_classtab`), mesurés sur des données jamais utilisées pour
+régler : 264 tablatures de compositeurs absents de l'entraînement, et 3 vrais enregistrements
+de guitare classique (nylon, tablatures PDF Classical Guitar Shed, 3 104 notes comparées) :
 
-| | Bonne corde |
-|---|---|
-| Profil folk, solveur seul | 61,6 % |
-| Profil folk + son (le modèle de cordes ne reconnaît pas le nylon) | 47,7 % |
-| **Profil classique** (chaque morceau mesuré avec des poids réglés sans lui) | **~72,7 %** |
+| Bonne corde | classtab test | Asturias | Écossaise | Gymnopédie |
+|---|---|---|---|---|
+| Profil folk, solveur seul | 61,4 % | 60,1 % | 45,0 % | 75,3 % |
+| Ancien profil classique (réglé sur les 3 morceaux, mesuré sans chacun) | 75,6 % | ~73 % | ~66 % | ~79 % |
+| **Profil classique actuel** (réglé sur classtab) | **86,0 %** | 62,0 % | **99,7 %** | **82,1 %** |
 
-Profil classique = la main reste en place pendant les cordes à vide + poids réglés à parts
-égales sur les morceaux classiques et GuitarSet. Sur ces mêmes morceaux (poids réglés dessus) :
-82,4 %, chiffre optimiste. Sur GuitarSet (folk), ce profil fait moins bien (tab F1 0.546 contre
-0.789 pour le profil folk) : choisir le bon type de guitare dans Réglages.
+Profil classique = la main reste en place pendant les cordes à vide + poids réglés sur
+classtab. Asturias recule : la tablature professionnelle joue un passage en position VII–X
+(choix de timbre) alors que ces poids préfèrent la 1re position, majoritaire dans classtab.
+Les poids ont un sens imposé au réglage (`cost_model.WEIGHT_SIGNS` : une pénalité reste ≥ 0,
+un bonus ≤ 0). Sur GuitarSet (folk), ce profil fait nettement moins bien (vraies notes, solveur
+seul : 45,7 % contre 70,2 % pour le profil folk) : choisir le bon type de guitare dans Réglages.
 
 Résultats avec Basic Pitch (GuitarSet, joueurs non utilisés pour le réglage) :
 
@@ -279,7 +295,8 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 | Fichier | Rôle |
 |---|---|
 | `main.py` | point d'entrée en ligne de commande |
-| `server.py` | serveur web local + API `POST /api/transcribe` (audio), `/api/midi`, `/api/arrange` (nouveaux réglages) |
+| `pipeline.py` | notes → tranches → voicings → Viterbi → exports : code commun au CLI et au serveur |
+| `server.py` | serveur web local (un fil par requête) + API `POST /api/transcribe` (audio), `/api/midi`, `/api/arrange` (nouveaux réglages), `GET /api/progress` (avancement d'une analyse) |
 | `fretboard.py` | modèle du manche, accordages, capodastre |
 | `constraints.py` | profils de difficulté, règles de jouabilité, génération des voicings |
 | `cost_model.py` | coûts biomécaniques (statique et transition) |
@@ -297,8 +314,10 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 | `musicxml_exporter.py` | export MusicXML (avec le rythme si une grille de temps est fournie) |
 | `rhythm.py` | grille de temps, calage des notes sur les temps, valeurs de notes |
 | `converteur.py` | conversions nom de note ↔ numéro MIDI |
-| `guitarFretVisu/index.html` | interface web (contient aussi un solveur JS pour les MIDI) |
-| `test_solver.py`, `test_arrangement.py`, `test_rhythm.py`, `test_string_model.py`, `test_constraints.py` | tests unitaires |
+| `guitarFretVisu/index.html` | interface web (affichage, lecture, exports ; l'arrangement vient du serveur) |
+| `test_*.py` | tests unitaires |
+| `pyproject.toml` | dépendances (`.[audio]`, `.[bench]`), commandes `fretboard-arranger` / `fretboard-studio` |
+| `docs/` | notes de conception (rapport, résumé, protocole des tests d'isolation) |
 | `isolation_tests/` | banc de diagnostic audio |
 | `CHANGES_LOG.md` | journal des modifications |
 
@@ -321,11 +340,11 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 - Cordes devinées au son (profil folk) : entraîné sur cordes métal ; ne reconnaît pas le nylon,
   d'où son absence du profil classique. Sans effet en accordage non standard, avec capodastre
   ou pour un MIDI.
-- Profil classique réglé sur seulement 3 morceaux (dont Asturias = 78 % des notes) : chiffres
-  encore fragiles ; ajouter des morceaux (mp3 + PDF) dans `classicalGuitarAudioPdf/` et relancer
-  `benchmark.tune_solver_classical`.
+- Profil classique réglé sur des tablatures classtab (souvent amateurs, 1re position privilégiée) :
+  les choix de timbre des interprètes (passage joué haut sur le manche, comme dans Asturias) ne
+  sont pas appris. Seulement 3 vrais enregistrements pour vérifier : en ajouter (mp3 + PDF)
+  dans `classicalGuitarAudioPdf/`.
 - Une seule voix rythmique : la basse tenue sous une mélodie n'est pas écrite séparément.
-- Sans serveur (page ouverte en `file://`), l'interface retombe sur l'ancien solveur JavaScript, moins précis.
 - Une note est déplacée d'une octave seulement si elle (ou l'accord) est injouable telle quelle
   (hors tessiture, accord trop étendu). Sur GAPS, le choix des positions ne coûte plus que
   0,5 point de notes justes (0.938 → 0.933).

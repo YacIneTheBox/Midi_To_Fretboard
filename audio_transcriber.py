@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass, field
+from typing import Callable
 
 from arrangement import arrange_notes, find_active_chord_name  # noqa: F401 (réexport)
 from midi_parser import Note, TimeSlice
@@ -115,13 +116,17 @@ def transcribe_notes(
     force_recompute: bool = False,
     params: dict | None = None,
     backend: str | None = None,
+    progress: "Callable[[str], None] | None" = None,
 ) -> Transcription:
     """
+    `progress(message)` est appelé au début de chaque étape (affichage de l'avancement).
+
     Transcrit fidèlement un fichier audio en notes (début, fin, hauteur, intensité).
     backend : "basic_pitch" (générique) ou "guitar_gaps" / "guitar_fl" (spécialisés guitare,
     voir hr_transcriber.py).
     """
     backend = backend or DEFAULT_BACKEND
+    report = progress or (lambda _msg: None)
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"Fichier audio introuvable : {audio_path}")
     if source not in ("auto", "solo", "band"):
@@ -136,6 +141,7 @@ def transcribe_notes(
             "Définissez BF_TRANSCRIBE_PYTHON ou voir README (Installation)."
         )
 
+    report("Lecture du fichier")
     file_hash = _file_sha1(audio_path)[:16]
     work_dir = os.path.join(CACHE_DIR, file_hash)
     os.makedirs(work_dir, exist_ok=True)
@@ -145,12 +151,14 @@ def transcribe_notes(
     if source == "solo":
         audio = os.path.join(work_dir, "mix_22k.wav")
         if not os.path.exists(audio):
+            report("Décodage de l'audio")
             from demucs_separator import decode_to_wav
             decode_to_wav(audio_path, audio, 22050, 1)
         harmonic = audio
         used = "solo"
     else:
         from demucs_separator import separate_guitar_stems
+        report("Séparation des instruments (Demucs)")
         stems = separate_guitar_stems(audio_path)
         if source == "auto" and stems.get("is_solo") == "true":
             audio, harmonic, used = stems["mix"], stems["mix"], "solo"
@@ -169,6 +177,7 @@ def transcribe_notes(
         with open(cache_path, encoding="utf-8") as f:
             analysis = json.load(f)
     else:
+        report(f"Transcription des notes ({backend})")
         if backend == "basic_pitch":
             analysis = _run_worker(py_exec, audio, harmonic, bass, params)
         else:
@@ -185,6 +194,7 @@ def transcribe_notes(
         Note(start=n["start"], end=n["end"], pitch=n["pitch"], velocity=n.get("amp", 1.0))
         for n in analysis.get("notes", [])
     ]
+    report("Analyse du son de chaque corde")
     notes = _with_string_probs(audio, notes)
     return Transcription(
         notes=notes,

@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "midi-to-fretboard"
+version = "0.1.0"
+description = "MIDI ou audio → tablature de guitare jouable (solveur biomécanique de Viterbi)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+# MIDI seul : numpy suffit (lecteur MIDI, solveur et exports sont en Python pur).
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+# Audio : transcription guitare (guitar_gaps / guitar_fl), Demucs, modèle des cordes.
+# Versions exactes testées : requirements.txt.
+audio = [
+    "scipy>=1.11",
+    "soundfile>=0.12",
+    "torch>=2.2",
+    "demucs>=4.0",
+    "librosa>=0.10",
+    "huggingface-hub>=0.20",
+    "piano-transcription-inference @ git+https://github.com/xavriley/piano_transcription_inference.git",
+]
+# Banc de mesure (benchmark/)
+bench = ["mir_eval>=0.7"]
+# Basic Pitch n'est PAS listé ici : il impose TensorFlow et numpy < 2, incompatibles avec
+# l'environnement principal. Moteur facultatif, dans un environnement séparé
+# (requirements-transcription.txt + variable BF_TRANSCRIBE_PYTHON).
+
+[project.scripts]
+fretboard-arranger = "main:main"
+fretboard-studio = "server:start_server"
+
+[tool.setuptools]
+py-modules = [
+    "main", "server", "pipeline", "arrangement", "audio_transcriber", "constraints", "converteur",
+    "cost_model", "demucs_separator", "fingering", "fretboard", "hr_transcriber", "midi_parser",
+    "musicxml_exporter", "rhythm", "solver", "string_model", "tab_exporter", "transcription_worker",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["data", "classicalGuitarAudioPdf", "isolation_tests/out"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E731"]

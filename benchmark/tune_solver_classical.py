@@ -34,7 +34,7 @@ from benchmark.tab_pdf_eval import align  # noqa: E402
 from constraints import generate_valid_voicings  # noqa: E402
 from cost_model import (  # noqa: E402
     STATIC_WEIGHTS, TRANSITION_WEIGHTS, hand_states, hand_transition_allowed,
-    static_features, transition_features,
+    static_features, transition_features, weight_allowed,
 )
 from fretboard import Fretboard  # noqa: E402
 
@@ -169,7 +169,7 @@ def coordinate_descent(pieces, w0: dict, rounds: int = 3, verbose: bool = False,
             cands = {cur * m for m in (0.0, 0.25, 0.5, 0.75, 1.5, 2.0, 3.0)}
             cands |= {sg * a for sg in (1, -1) for a in (0.05, 0.15, 0.4, 1.0, 2.5, 6.0)}
             for v in sorted(cands):
-                if v == cur:
+                if v == cur or not weight_allowed(k, v):
                     continue
                 trial = {**w, k: round(v, 4)}
                 sc = score(pieces, trial, guard)

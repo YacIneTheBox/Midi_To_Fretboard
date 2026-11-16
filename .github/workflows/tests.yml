@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Dépendances (CPU uniquement)
+        run: |
+          python -m pip install --upgrade pip
+          # torch CPU (bien plus léger que la version CUDA) pour le modèle des cordes
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy librosa
+
+      - name: Tests unitaires
+        run: python -m unittest discover -p "test_*.py" -v
+
+      - name: CLI sur la démo MIDI
+        run: python main.py -o "$RUNNER_TEMP/out" && test -s "$RUNNER_TEMP/out/solved_progression.musicxml"
