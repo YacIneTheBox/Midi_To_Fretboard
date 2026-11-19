@@ -110,6 +110,14 @@ def _default_backend() -> str:
 DEFAULT_BACKEND = _default_backend()
 
 
+def backend_for(guitar: str | None) -> str:
+    """Moteur par défaut selon le type de guitare (cost_model.GUITAR_PROFILES[…]["backend"])."""
+    if DEFAULT_BACKEND == "basic_pitch" or guitar is None:
+        return DEFAULT_BACKEND  # modèles guitare non installés, ou type de guitare inconnu
+    from cost_model import GUITAR_PROFILES
+    return GUITAR_PROFILES[guitar].get("backend", DEFAULT_BACKEND)
+
+
 def transcribe_notes(
     audio_path: str,
     source: str = "auto",
@@ -117,15 +125,17 @@ def transcribe_notes(
     params: dict | None = None,
     backend: str | None = None,
     progress: "Callable[[str], None] | None" = None,
+    guitar: str | None = None,
 ) -> Transcription:
     """
     `progress(message)` est appelé au début de chaque étape (affichage de l'avancement).
+    `guitar` : type de guitare ("classical", "folk") ; sans `backend`, choisit le moteur adapté.
 
     Transcrit fidèlement un fichier audio en notes (début, fin, hauteur, intensité).
     backend : "basic_pitch" (générique) ou "guitar_gaps" / "guitar_fl" (spécialisés guitare,
     voir hr_transcriber.py).
     """
-    backend = backend or DEFAULT_BACKEND
+    backend = backend or backend_for(guitar)
     report = progress or (lambda _msg: None)
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"Fichier audio introuvable : {audio_path}")

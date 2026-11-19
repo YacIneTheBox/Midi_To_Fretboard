@@ -8,6 +8,7 @@ l'interface web donnent donc toujours le même résultat pour les mêmes réglag
 """
 from dataclasses import dataclass, field
 
+import parts
 import string_model
 from arrangement import arrange_notes
 from constraints import generate_valid_voicings
@@ -41,6 +42,7 @@ class Arrangement:
     slices: list[TimeSlice]                 # tranches retenues (une par voicing de `path`)
     labels: list[str]
     skipped: list[TimeSlice] = field(default_factory=list)  # tranches sans voicing jouable
+    notes: list[Note] = field(default_factory=list)          # notes arrangées (après choix de la partie)
     uses_sound: bool = False                # le son a aidé à choisir les cordes (profil folk)
 
     @property
@@ -61,18 +63,21 @@ def arrange(
     guitar: str = DEFAULT_GUITAR,
     beat_chords: list[dict] | None = None,
     quality: str = "fast",
+    part: str = "all",
 ) -> Arrangement:
     """
     Notes fidèles → suite de voicings la moins fatigante (lève ArrangementError si rien n'est jouable).
     `quality` : "fast" ou "detailed" (variante plus lente et plus précise du profil, voir solver).
+    `part` : "all", ou "solo" / "comp" quand deux guitares jouent ensemble (voir parts.py).
     """
     if guitar not in GUITAR_PROFILES:
         raise ValueError(f"Type de guitare inconnu : {guitar}")
     if quality not in QUALITIES:
         raise ValueError(f"Qualité inconnue : {quality} ({', '.join(QUALITIES)})")
+    notes = parts.select_part(notes, part)
     slices = arrange_notes(notes, difficulty=difficulty, mode=mode, beat_chords=beat_chords or [])
     if not slices:
-        raise ArrangementError("Aucune note à arranger.")
+        raise ArrangementError("Aucune note à arranger." if part == "all" else "Aucune note dans cette partie.")
 
     fb = Fretboard(tuning=tuning, capo=capo)
     candidates, kept, skipped = [], [], []
@@ -96,7 +101,7 @@ def arrange(
         for s, v in zip(kept, result.path)
     ]
     return Arrangement(fb, difficulty, mode, guitar, result.path, result.total_cost, kept, labels,
-                       skipped, uses_sound=step_cost is not None)
+                       skipped, notes=notes, uses_sound=step_cost is not None)
 
 
 def beat_grid_for(arr: Arrangement, rhythm: dict | None) -> BeatGrid | None:

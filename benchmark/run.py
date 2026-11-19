@@ -79,7 +79,7 @@ def evaluate_track(track, difficulty: str, mode: str, source: str, force: bool,
 
     if hasattr(at, "transcribe_notes"):
         tr = at.transcribe_notes(track.audio_path, source=source, force_recompute=force,
-                                 backend=backend)
+                                 backend=backend, guitar=guitar)
         est = [EstNote(n.start, n.end, n.pitch) for n in tr.notes]
         res["notes"] = evaluate(track.notes, est, has_offsets=True)
         slices = at.arrange_transcription(tr, difficulty=difficulty, mode=mode)

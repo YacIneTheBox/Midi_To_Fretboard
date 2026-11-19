@@ -7,5 +7,6 @@ demucs==4.1.0
 mir_eval==0.8.2   # banc de mesure (benchmark/)
 # Transcription guitare haute résolution (moteur par défaut)
 librosa==0.11.0
+scikit-learn==1.9.1   # tri solo / accompagnement (parts.py) ; déjà requis par librosa
 huggingface-hub==1.33.0
 piano-transcription-inference @ git+https://github.com/xavriley/piano_transcription_inference.git

@@ -20,6 +20,7 @@ audio = [
     "torch>=2.2",
     "demucs>=4.0",
     "librosa>=0.10",
+    "scikit-learn>=1.3",  # tri solo / accompagnement (parts.py), déjà requis par librosa
     "huggingface-hub>=0.20",
     "piano-transcription-inference @ git+https://github.com/xavriley/piano_transcription_inference.git",
 ]
@@ -37,7 +38,7 @@ fretboard-studio = "server:start_server"
 py-modules = [
     "main", "server", "pipeline", "arrangement", "audio_transcriber", "constraints", "converteur",
     "cost_model", "demucs_separator", "fingering", "fretboard", "hr_transcriber", "midi_parser",
-    "musicxml_exporter", "rhythm", "solver", "string_model", "tab_exporter", "transcription_worker",
+    "musicxml_exporter", "parts", "rhythm", "solver", "string_model", "tab_exporter", "transcription_worker",
 ]
 
 [tool.ruff]

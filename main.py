@@ -75,7 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
         "-b",
         choices=["guitar_gaps", "guitar_fl", "basic_pitch"],
         default=None,
-        help="Audio : modèle de transcription (défaut guitar_gaps : guitare classique ; guitar_fl ; basic_pitch)",
+        help="Audio : modèle de transcription (défaut selon --guitare : guitar_gaps en classique, guitar_fl en folk ; ou basic_pitch)",
     )
 
     parser.add_argument(
@@ -104,6 +104,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="rapide",
         help="rapide (défaut) ou detaille : choix des cordes plus long et plus précis (guitare "
              "classique : position réelle de la main sur le manche)",
+    )
+    parser.add_argument(
+        "--partie",
+        choices=["tout", "solo", "accompagnement"],
+        default="tout",
+        help="Deux guitares en même temps (rythmique + solo) : ne garder que le solo ou l'accompagnement",
     )
     parser.add_argument(
         "--output-dir",
@@ -152,13 +158,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     quality = {"rapide": "fast", "detaille": "detailed"}[args.qualite]
+    guitar = {"classique": "classical", "folk": "folk"}[args.guitare]
     beat_chords: list[dict] = []
     if is_audio:
         from audio_transcriber import transcribe_notes
         print(f"🎙️ Fichier Audio détecté : '{input_path}' (Mode: {args.mode.upper()})")
         print(f"🧠 Transcription en cours (source={args.source})...")
         transcription = transcribe_notes(input_path, source=args.source, backend=args.backend,
-                                         progress=lambda msg: print(f"   … {msg}"))
+                                         progress=lambda msg: print(f"   … {msg}"), guitar=guitar)
         notes, beat_chords = transcription.notes, transcription.beat_chords
         rhythm = {"bpm": args.bpm, "time_signature": time_signature} if args.bpm else None
         print(f"📥 Audio transcrit : {len(notes)} notes.")
@@ -171,10 +178,10 @@ def main(argv: list[str] | None = None) -> int:
         rhythm = {"grid": grid} if grid else None
         print(f"📥 Fichier MIDI '{input_path}' lu : {len(notes)} notes.")
 
-    guitar = {"classique": "classical", "folk": "folk"}[args.guitare]
     try:
         arr = pipeline.arrange(notes, tuning=args.tuning, capo=args.capo, difficulty=args.difficulty,
-                               mode=args.mode, guitar=guitar, beat_chords=beat_chords, quality=quality)
+                               mode=args.mode, guitar=guitar, beat_chords=beat_chords, quality=quality,
+                               part={"tout": "all", "solo": "solo", "accompagnement": "comp"}[args.partie])
     except pipeline.ArrangementError as exc:
         print(f"⚠️ {exc}")
         return 1

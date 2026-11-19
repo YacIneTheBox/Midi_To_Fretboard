@@ -65,11 +65,12 @@ python3.11 -m venv .venv
 | `-t`, `--tuning` | `standard`, `drop_d`, `dadgad`, `open_g`, `half_step_down` | `standard` | accordage |
 | `-c`, `--capo` | entier | `0` | case du capodastre |
 | `-m`, `--mode` | `full`, `chords`, `lead` | `full` | arrangement complet / grille d'accords (audio) / mélodie + doubles-cordes |
-| `-b`, `--backend` | `guitar_gaps`, `guitar_fl`, `basic_pitch` | `guitar_gaps` | audio : modèle de transcription (`guitar_gaps` = spécialisé guitare classique, le plus précis) |
+| `-b`, `--backend` | `guitar_gaps`, `guitar_fl`, `basic_pitch` | selon `--guitare` | audio : modèle de transcription ; par défaut `guitar_gaps` en classique (le plus précis sur nylon), `guitar_fl` en folk (le plus précis sur cordes métal) |
 | `--bpm` | nombre (20–300) | aucun | audio : tempo approximatif en noires/min ; active le rythme écrit dans le MusicXML |
 | `--time-signature` | `4/4`, `3/4`, `6/8`… | `4/4` | audio, avec `--bpm` : signature rythmique |
 | `--guitare` | `classique`, `folk` | `classique` | façon de choisir cordes et cases : classique (nylon, cordes à vide, 1re position) ou folk (cordes métal, cordes aussi devinées au son) |
 | `-s`, `--source` | `auto`, `solo`, `band` | `auto` | audio : `solo` = guitare seule (pas de séparation, le plus précis), `band` = morceau avec groupe (Demucs isole la guitare), `auto` = détection |
+| `--partie` | `tout`, `solo`, `accompagnement` | `tout` | deux guitares en même temps (rythmique + solo) : ne garder qu'une partie (voir « Deux guitares ») |
 | `--qualite` | `rapide`, `detaille` | `rapide` | `detaille` : choix des cordes plus long et un peu plus précis (guitare classique : position réelle de la main) |
 | `-o`, `--output-dir` | dossier | `.` | où écrire `solved_progression.json` et `.musicxml` |
 
@@ -211,12 +212,13 @@ Moteurs de transcription comparés (F1 notes) :
 Choix de la corde, **profil folk** (cordes métal ; étape D = cordes devinées au son ; GuitarSet
 test = joueurs jamais vus, `guitar_gaps`) :
 
-| | Solveur seul | Solveur + son |
-|---|---|---|
-| Notes sur la bonne corde (`string_acc`) | 0.689 | **0.899** |
-| Tablature juste (`tab_f1`) | 0.600 | **0.789** |
-| — solos | 0.560 | 0.780 |
-| — accompagnements | 0.639 | 0.798 |
+| | Solveur seul | Solveur + son | Solveur + son, transcription `guitar_fl` (défaut folk) |
+|---|---|---|---|
+| Notes justes (`note_f1`) | 0.876 | 0.876 | **0.904** |
+| Notes sur la bonne corde (`string_acc`) | 0.689 | 0.899 | **0.902** |
+| Tablature juste (`tab_f1`) | 0.600 | 0.789 | **0.816** |
+| — solos | 0.560 | 0.780 | **0.794** |
+| — accompagnements | 0.639 | 0.798 | **0.838** |
 
 Avec les vraies notes (choix corde + case seul) : 0.704 → 0.900. Le son seul, sans le solveur :
 0.822.
@@ -247,6 +249,26 @@ classtab. Asturias recule : la tablature professionnelle joue un passage en posi
 Les poids ont un sens imposé au réglage (`cost_model.WEIGHT_SIGNS` : une pénalité reste ≥ 0,
 un bonus ≤ 0). Sur GuitarSet (folk), ce profil fait nettement moins bien (vraies notes, solveur
 seul : 45,7 % contre 70,2 % pour le profil folk) : choisir le bon type de guitare dans Réglages.
+
+**Deux guitares** (`--partie solo|accompagnement`, ou Réglages → Partie dans l'interface) :
+quand une guitare rythmique et une guitare solo jouent ensemble, la transcription mélange les deux
+(accords injouables pour un seul guitariste). `parts.py` trie chaque note transcrite d'après son
+contexte (hauteur, place dans l'accord, voisins mélodiques, densité…) avec un classifieur
+(`models/parts_classifier.joblib`, scikit-learn). Banc `benchmark/duo.py` : les versions solo et
+accompagnement de chaque extrait GuitarSet, mixées (vérité connue pour chaque partie) ; entraîné
+sur les joueurs 00-02, mesuré sur 03-05 (F1 des notes de chaque partie) :
+
+| | Solo | Accompagnement |
+|---|---|---|
+| Tout garder | 0.410 | 0.716 |
+| Mode « lead » existant | 0.472 | — |
+| Note du haut de chaque attaque | 0.564 | 0.640 |
+| **Tri appris** | **0.660** | **0.772** |
+| Plafond (tri parfait des notes transcrites) | 0.919 | 0.819 |
+
+Limites : appris sur deux guitares acoustiques du même guitariste (GuitarSet) ; non vérifié sur
+de vrais enregistrements de groupe (guitares électriques, après Demucs). Sur une guitare seule,
+laisser « Tout » (le tri retirerait des notes à tort).
 
 Résultats avec Basic Pitch (GuitarSet, joueurs non utilisés pour le réglage) :
 
@@ -316,6 +338,7 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 | `audio_transcriber.py` | pipeline audio : choix de la source, cache, appel du worker |
 | `transcription_worker.py` | Basic Pitch + tempo/accords (tourne dans l'environnement de transcription) |
 | `hr_transcriber.py` | modèles guitare haute résolution `guitar_gaps` / `guitar_fl` (moteur par défaut, GPU) |
+| `parts.py` | deux guitares : tri des notes entre partie solo et accompagnement (`models/parts_classifier.joblib`) |
 | `string_model.py` | étape D : probabilité de chaque corde d'après le son, coût ajouté au solveur (`models/string_classifier.pt`) |
 | `arrangement.py` | notes fidèles → tranches jouables selon difficulté et mode |
 | `benchmark/` | banc de mesure de précision (GuitarSet, morceaux personnels) |

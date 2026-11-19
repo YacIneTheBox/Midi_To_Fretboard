@@ -54,6 +54,21 @@ class TestPipeline(unittest.TestCase):
             server.parse_settings({"quality": ["ultra"]})
         self.assertEqual(server.parse_settings({})["quality"], "fast")
 
+    def test_part_selection(self):
+        import parts
+        if not os.path.exists(parts.MODEL_PATH):
+            self.skipTest("modèle de tri absent")
+        # Accords graves tenus + ligne mélodique aiguë rapide
+        notes = [Note(t, t + 1.0, p) for t in (0.0, 1.0, 2.0, 3.0) for p in (40, 47, 52)]
+        notes += [Note(t / 4, t / 4 + 0.2, 76 + (t % 5)) for t in range(16)]
+        solo = pipeline.arrange(notes, difficulty="hard", part="solo")
+        comp = pipeline.arrange(notes, difficulty="hard", part="comp")
+        self.assertEqual(len(solo.notes) + len(comp.notes), len(notes))
+        self.assertGreater(sum(n.pitch for n in solo.notes) / len(solo.notes),
+                           sum(n.pitch for n in comp.notes) / len(comp.notes))
+        with self.assertRaises(ValueError):
+            pipeline.arrange(notes, part="basse")
+
     def test_midi_rhythm_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "p.mid")
@@ -63,6 +78,16 @@ class TestPipeline(unittest.TestCase):
         xml = pipeline.to_musicxml(arr, pipeline.beat_grid_for(arr, {"grid": grid}), "t", exact_durations=True)
         self.assertIn("<measure", xml)
         self.assertIn("<time>", xml)
+
+
+class TestBackendByGuitar(unittest.TestCase):
+    def test_backend_follows_profile(self):
+        import audio_transcriber as at
+        if at.DEFAULT_BACKEND == "basic_pitch":
+            self.skipTest("modèles guitare non installés")
+        self.assertEqual(at.backend_for("classical"), "guitar_gaps")
+        self.assertEqual(at.backend_for("folk"), "guitar_fl")
+        self.assertEqual(at.backend_for(None), at.DEFAULT_BACKEND)
 
 
 class TestCli(unittest.TestCase):

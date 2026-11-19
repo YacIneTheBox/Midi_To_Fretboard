@@ -15,6 +15,7 @@ from audio_transcriber import transcribe_notes
 from midi_parser import Note, read_midi
 from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES
 from rhythm import BeatGrid, parse_time_signature
+import parts
 import pipeline
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
@@ -232,7 +233,8 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
                     TRANSCRIBE_LOCK.acquire()
                 try:
                     transcription = transcribe_notes(file_path, source=source, force_recompute=force_reload,
-                                                     backend=backend, progress=report)
+                                                     backend=backend, progress=report,
+                                                     guitar=settings["guitar"])
                 finally:
                     TRANSCRIBE_LOCK.release()
 
@@ -329,8 +331,12 @@ def parse_settings(query: dict) -> dict:
     quality = query.get("quality", ["fast"])[0]
     if quality not in pipeline.QUALITIES:
         raise RequestError(400, f"Qualité inconnue : {quality}")
+    # Deux guitares : garder la partie solo ou l'accompagnement (parts.py)
+    part = query.get("part", ["all"])[0]
+    if part not in parts.PARTS:
+        raise RequestError(400, f"Partie inconnue : {part}")
     return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo, "guitar": guitar,
-            "quality": quality}
+            "quality": quality, "part": part}
 
 
 def parse_rhythm(query: dict) -> dict | None:
@@ -382,7 +388,7 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
     try:
         arr = pipeline.arrange(notes, tuning=settings["tuning"], capo=settings["capo"], difficulty=difficulty,
                                mode=mode, guitar=settings.get("guitar", DEFAULT_GUITAR), beat_chords=beat_chords,
-                               quality=settings.get("quality", "fast"))
+                               quality=settings.get("quality", "fast"), part=settings.get("part", "all"))
     except pipeline.ArrangementError as exc:
         raise RequestError(422, str(exc)) from exc
     payload = pipeline.to_json(arr)
@@ -396,13 +402,14 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
                                       exact_durations=bool(rhythm and rhythm.get("grid"))),
         tuning_key=settings["tuning"],
         quality=settings.get("quality", "fast"),
+        part=settings.get("part", "all"),
         # Notes fidèles : l'interface les renvoie à /api/arrange quand un réglage change
         notes=[_note_json(n) for n in notes],
         beat_chords=beat_chords,
         raw_slices=_slices_json(arr.slices),
         modes_slices={
             m: _slices_json(arr.slices if m == mode else arrange_notes(
-                notes, difficulty=difficulty, mode=m, beat_chords=beat_chords))
+                arr.notes, difficulty=difficulty, mode=m, beat_chords=beat_chords))
             for m in ("full", "chords", "lead")
         },
     )

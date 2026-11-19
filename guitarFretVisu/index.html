@@ -688,11 +688,19 @@
               <option value="7">Case 7</option>
             </select>
           </label>
-          <label class="setting-row" title="Change la façon de choisir cordes et cases. Folk : les cordes sont aussi devinées au son.">
+          <label class="setting-row" title="Change le modèle de transcription (classique : guitar_gaps, folk : guitar_fl) et la façon de choisir cordes et cases. Folk : les cordes sont aussi devinées au son.">
             <span>Type de guitare</span>
             <select class="studio-select" id="guitarSelect">
               <option value="classical">Classique (nylon)</option>
               <option value="folk">Folk (cordes métal)</option>
+            </select>
+          </label>
+          <label class="setting-row" title="Quand deux guitares jouent ensemble (rythmique + solo) : ne garder que l'une des deux parties. Laisser « Tout » pour une guitare seule.">
+            <span>Partie (deux guitares)</span>
+            <select class="studio-select" id="partSelect">
+              <option value="all">Tout</option>
+              <option value="solo">Solo</option>
+              <option value="comp">Accompagnement</option>
             </select>
           </label>
           <label class="setting-row" title="Détaillée (guitare classique) : suit la position réelle de la main sur le manche pour choisir cordes et cases. Calcul plus long, un peu plus précis.">
@@ -1347,7 +1355,8 @@
     function settingsQuery() {
       const guitar = document.getElementById('guitarSelect').value;
       const quality = document.getElementById('qualitySelect').value;
-      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}&guitar=${guitar}&quality=${quality}`;
+      const part = document.getElementById('partSelect').value;
+      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}&guitar=${guitar}&quality=${quality}&part=${part}`;
     }
 
     async function postJson(url, options) {
@@ -1735,6 +1744,11 @@
       showToast(`🗜️ Capodastre : ${currentCapo > 0 ? 'Case ' + currentCapo : 'Aucun'}`);
     });
 
+    document.getElementById('partSelect').addEventListener('change', (e) => {
+      recomputeCurrentArrangement(true);
+      showToast(`🎸 Partie : ${e.target.options[e.target.selectedIndex].text}`);
+    });
+
     document.getElementById('qualitySelect').addEventListener('change', (e) => {
       const detailed = e.target.value === 'detailed';
       recomputeCurrentArrangement(true);
@@ -1742,6 +1756,13 @@
     });
 
     document.getElementById('guitarSelect').addEventListener('change', (e) => {
+      if (lastAudioFile) {
+        // Chaque type de guitare a son modèle de transcription : le morceau est réanalysé
+        stopPlayback();
+        uploadAudio(lastAudioFile);
+        showToast(`🎸 Guitare ${e.target.options[e.target.selectedIndex].text} : morceau réanalysé avec le modèle adapté`);
+        return;
+      }
       recomputeCurrentArrangement(true);
       showToast(`🎸 Guitare ${e.target.options[e.target.selectedIndex].text} : cordes et cases recalculées`);
     });

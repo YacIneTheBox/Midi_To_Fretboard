@@ -76,6 +76,8 @@ CLASSICAL_TRANSITION_WEIGHTS: dict[str, float] = {
 # Profils par type de guitare (réglage « Type de guitare » de l'interface, --guitare du CLI)
 #   hand_model    : la main reste en place pendant les cordes à vide (hand_states)
 #   sound_strings : cordes devinées au son (string_model.py, entraîné sur cordes métal)
+#   backend       : modèle de transcription audio par défaut (F1 notes, voir README) :
+#                   guitar_gaps (classique, GAPS 0.938) / guitar_fl (folk, GuitarSet 0.899 contre 0.870)
 # Sens imposé à chaque poids lors du réglage (benchmark/tune_solver*.py) :
 #   "+" pénalité (≥ 0), "-" bonus (≤ 0), "±" préférence libre (ex. monter ou rester bas).
 # Sans ces bornes, le réglage sur peu de morceaux pouvait récompenser une gêne (cordes sautées,
@@ -133,10 +135,12 @@ CLASSICAL_POSITION_TRANSITION_WEIGHTS: dict[str, float] = {
 GUITAR_PROFILES: dict[str, dict] = {
     "classical": {"label": "Classique (nylon)", "static": CLASSICAL_STATIC_WEIGHTS,
                   "transition": CLASSICAL_TRANSITION_WEIGHTS, "hand_model": True, "sound_strings": False,
+                  "backend": "guitar_gaps",
                   "detailed": {"static": CLASSICAL_POSITION_STATIC_WEIGHTS,
                                "transition": CLASSICAL_POSITION_TRANSITION_WEIGHTS, "hand_model": "position"}},
     "folk": {"label": "Folk (cordes métal)", "static": STATIC_WEIGHTS,
-             "transition": TRANSITION_WEIGHTS, "hand_model": False, "sound_strings": True},
+             "transition": TRANSITION_WEIGHTS, "hand_model": False, "sound_strings": True,
+             "backend": "guitar_fl"},
 }
 DEFAULT_GUITAR = "classical"
 
