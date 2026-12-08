@@ -1,8 +1,19 @@
 from dataclasses import dataclass
 from typing import Callable
+
+import numpy as np
+
 from fretboard import FretPosition
 from cost_model import (
-    GUITAR_PROFILES, hand_states, hand_transition_cost, position_states, static_voicing_cost, transition_cost,
+    GUITAR_PROFILES,
+    STATIC_WEIGHTS,
+    TRANSITION_WEIGHTS,
+    hand_states,
+    hand_transition_cost,
+    position_states,
+    static_voicing_cost,
+    transition_cost,
+    transition_cost_matrix,
 )
 
 Voicing = tuple[FretPosition, ...]
@@ -22,6 +33,70 @@ class ViterbiResult:
     total_cost: float
 
 
+def _solve_vectorized(
+    states: list[list],
+    static_weights: dict[str, float],
+    transition_weights: dict[str, float],
+    hand_model: bool,
+    step_cost_fn: Callable[[int, Voicing], float] | None,
+    times_sec: list[float] | None,
+    sustain_pitches: list[frozenset[int]] | None,
+    tuning: tuple[int, ...] | None,
+) -> ViterbiResult:
+    """Marche en avant et backtracking de Viterbi vectorisés en NumPy."""
+    num_steps = len(states)
+
+    def step_static_vec(t: int) -> np.ndarray:
+        st = states[t]
+        voicings = [s[0] for s in st] if hand_model else st
+        vec = np.fromiter(
+            (static_voicing_cost(v, static_weights) for v in voicings),
+            dtype=np.float64,
+            count=len(voicings),
+        )
+        if step_cost_fn is not None:
+            vec += np.fromiter(
+                (step_cost_fn(t, v) for v in voicings),
+                dtype=np.float64,
+                count=len(voicings),
+            )
+        return vec
+
+    cum = step_static_vec(0)
+    if num_steps == 1:
+        j = int(np.argmin(cum))
+        best = states[0][j][0] if hand_model else states[0][j]
+        return ViterbiResult(path=[best], total_cost=float(cum[j]))
+
+    back: list[np.ndarray] = []
+    for t in range(1, num_steps):
+        dt = (times_sec[t] - times_sec[t - 1]) if times_sec is not None else None
+        sust = sustain_pitches[t - 1] if sustain_pitches is not None else None
+        trans = transition_cost_matrix(
+            states[t - 1],
+            states[t],
+            weights=transition_weights,
+            hand_model=hand_model,
+            dt=dt,
+            sustain_pitches=sust,
+            tuning=tuning,
+        )
+        curr_static = step_static_vec(t)
+        tot = cum[:, None] + trans + curr_static[None, :]
+        idx = np.argmin(tot, axis=0)
+        back.append(idx)
+        cum = tot[idx, np.arange(tot.shape[1])]
+
+    j = int(np.argmin(cum))
+    total_min_cost = float(cum[j])
+    optimal_path: list[Voicing] = [states[-1][j][0] if hand_model else states[-1][j]]
+    for t in range(num_steps - 2, -1, -1):
+        j = int(back[t][j])
+        optimal_path.append(states[t][j][0] if hand_model else states[t][j])
+    optimal_path.reverse()
+    return ViterbiResult(path=optimal_path, total_cost=total_min_cost)
+
+
 def solve_with_details(
     song_candidates: list[list[Voicing]],
     cost_fn: Callable[[Voicing, Voicing], float] = transition_cost,
@@ -30,6 +105,9 @@ def solve_with_details(
     hand_model: bool | str = False,
     guitar: str | None = None,
     detailed: bool = False,
+    times_sec: list[float] | None = None,
+    sustain_pitches: list[frozenset[int]] | None = None,
+    tuning: tuple[int, ...] | None = None,
 ) -> ViterbiResult:
     """
     Exécute l'algorithme de Viterbi (Programmation Dynamique) pour trouver la séquence
@@ -44,6 +122,8 @@ def solve_with_details(
     le modèle de la main (remplace cost_fn / static_cost_fn / hand_model).
     `detailed` : avec `guitar`, utilise la variante « détaillée » du profil si elle existe
     (ex. classique : position réelle de la main, plus lent).
+    `times_sec` : instants d'attaque (s) des étapes, pour pondérer les déplacements rapides (`dt`).
+    `sustain_pitches` + `tuning` : notes encore tenues entre `t-1` et `t` (pénalité `sustain_cut`).
 
     Complexité temporelle : O(T * N^2) où T est le nombre d'accords et N le nombre
     moyen de voicings candidats par accord.
@@ -58,15 +138,32 @@ def solve_with_details(
                 f"Aucun voicing jouable trouvé à l'étape temporelle t={t}."
             )
 
-    transition_weights = None
+    use_vectorized = False
+    static_weights = STATIC_WEIGHTS
+    transition_weights = TRANSITION_WEIGHTS
     if guitar is not None:
         prof = GUITAR_PROFILES[guitar]
         if detailed and "detailed" in prof:
             prof = {**prof, **prof["detailed"]}
+        static_weights = prof["static"]
         transition_weights = prof["transition"]
         hand_model = prof["hand_model"]
-        cost_fn = lambda a, b: transition_cost(a, b, transition_weights)  # noqa: E731
-        static_cost_fn = lambda v: static_voicing_cost(v, prof["static"])  # noqa: E731
+        use_vectorized = True
+    elif cost_fn is transition_cost and static_cost_fn is static_voicing_cost:
+        use_vectorized = True
+
+    if use_vectorized:
+        if hand_model:
+            states = position_states(song_candidates) if hand_model == "position" else hand_states(song_candidates)
+            return _solve_vectorized(
+                states, static_weights, transition_weights, True, step_cost_fn,
+                times_sec, sustain_pitches, tuning,
+            )
+        return _solve_vectorized(
+            song_candidates, static_weights, transition_weights, False, step_cost_fn,
+            times_sec, sustain_pitches, tuning,
+        )
+
     if hand_model:
         states = position_states(song_candidates) if hand_model == "position" else hand_states(song_candidates)
         res = solve_with_details(

@@ -13,7 +13,7 @@ import string_model
 from arrangement import arrange_notes
 from constraints import generate_valid_voicings
 from converteur import midi_to_note
-from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES
+from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES, ringing_pitches_per_step
 from fretboard import Fretboard, FretPosition
 from midi_parser import Note, TimeSlice
 from musicxml_exporter import export_to_musicxml
@@ -93,8 +93,12 @@ def arrange(
 
     step_cost = string_model.step_cost_for(kept, notes, fb.tuning,
                                            enabled=GUITAR_PROFILES[guitar]["sound_strings"])
-    result = solve_with_details(candidates, guitar=guitar, step_cost_fn=step_cost,
-                                detailed=quality == "detailed")
+    result = solve_with_details(
+        candidates, guitar=guitar, step_cost_fn=step_cost, detailed=quality == "detailed",
+        times_sec=[s.time_sec for s in kept],
+        sustain_pitches=ringing_pitches_per_step(kept, notes),
+        tuning=fb.tuning,
+    )
     # Étiquette : nom d'accord détecté, sinon les notes réellement jouées (octave comprise)
     labels = [
         s.label or "+".join(midi_to_note(fb.tuning[p.string] + p.fret) for p in sorted(v, key=lambda p: p.string))

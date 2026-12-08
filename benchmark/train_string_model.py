@@ -34,9 +34,9 @@ from cost_model import STATIC_WEIGHTS, TRANSITION_WEIGHTS  # noqa: E402
 from fretboard import Fretboard  # noqa: E402
 from midi_parser import Note  # noqa: E402
 
-CACHE_PATH = os.path.join(PROJECT_DIR, "data", "cache", "string_feats_v1.pkl")
+CACHE_PATH = os.path.join(PROJECT_DIR, "data", "cache", "string_feats_v2_tuned.pkl")
 RESULTS_PATH = os.path.join(PROJECT_DIR, "benchmark", "results", "string_model.json")
-LAMBDAS = (0.0, 0.5, 1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0, 25.0)
+LAMBDAS = (0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0)
 
 
 # --- 1. Caractéristiques --------------------------------------------------------------------
@@ -140,8 +140,7 @@ def audio_costs(track, fb: Fretboard, probs: dict) -> list[np.ndarray]:
 
 def solver_accuracy(solver_data, costs, lam: float) -> float:
     ws = np.array([STATIC_WEIGHTS[k] for k in ts.S_KEYS], np.float32)
-    w_t = {**TRANSITION_WEIGHTS, "centroid_fast": 0.0, "jump_fast": 0.0}
-    wt = np.array([w_t[k] for k in ts.T_KEYS], np.float32)
+    wt = np.array([TRANSITION_WEIGHTS[k] for k in ts.T_KEYS], np.float32)
     accs = []
     for d in solver_data:
         a = costs.get(d["id"])
@@ -175,10 +174,12 @@ def main():
     data = load_features()
     print(f"{sum(len(d['y']) for d in data)} notes, {len(data)} morceaux ({time.time() - t0:.0f}s)")
 
+    from benchmark.train_crf import prepare_guitarset_v2
+
     fb = Fretboard()
     tracks = {t.track_id: t for t in load_guitarset("all", "full")}
-    dev_solver = ts.prepare("dev", "full")
-    test_solver = ts.prepare("test", "full")
+    dev_solver = prepare_guitarset_v2("dev", "full")
+    test_solver = prepare_guitarset_v2("test", "full")
 
     # Réglage du poids : modèle 00-01 → joueur 02
     net = train(data, {0, 1}, args.epochs)
@@ -197,6 +198,7 @@ def main():
     os.makedirs(os.path.dirname(sm.MODEL_PATH), exist_ok=True)
     import torch
     torch.save(net.state_dict(), sm.MODEL_PATH)
+    sm.export_npz(sm.MODEL_PATH, sm.NPZ_MODEL_PATH)
     probs = predict_tracks(net, data, {3, 4, 5})
     costs = {i: audio_costs(tracks[i], fb, p) for i, p in probs.items()}
     res = {

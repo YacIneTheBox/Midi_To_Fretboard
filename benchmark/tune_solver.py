@@ -39,8 +39,7 @@ CACHE_DIR = os.path.join(PROJECT_DIR, "data", "cache")
 RESULTS_PATH = os.path.join(PROJECT_DIR, "benchmark", "results", "solver_weights.json")
 
 S_KEYS = list(STATIC_WEIGHTS)
-# Caractéristiques supplémentaires dépendant du temps (réglage uniquement pour l'instant)
-T_KEYS = list(TRANSITION_WEIGHTS) + ["centroid_fast", "jump_fast"]
+T_KEYS = list(TRANSITION_WEIGHTS)
 FAST_TAU = 0.3  # s : un déplacement compte pleinement s'il doit se faire en moins de ~0,3 s
 
 
@@ -65,13 +64,12 @@ def prepare_track(track, fb: Fretboard) -> dict | None:
         match.append(np.array([len(ref_pos & set(v)) for v in cands], np.float32))
         n_ref.append(len(ref_pos))
         if prev_c is not None:
-            decay = math.exp(-max(0.0, t - prev_t) / FAST_TAU)
+            dt = t - prev_t
             tt = np.zeros((len(prev_c), len(cands), len(T_KEYS)), np.float32)
             for i, a in enumerate(prev_c):
                 for j, b in enumerate(cands):
-                    f = transition_features(a, b)
-                    row = [f[k] for k in TRANSITION_WEIGHTS]
-                    tt[i, j] = row + [f["centroid"] * decay, f["jump"] * decay]
+                    f = transition_features(a, b, dt=dt)
+                    tt[i, j] = [f[k] for k in T_KEYS]
             T.append(tt)
         prev_t, prev_c = t, cands
     return {"id": track.track_id, "kind": track.meta["kind"], "S": S, "T": T,

@@ -35,6 +35,22 @@ class TestParts(unittest.TestCase):
         self.assertEqual([n.pitch for n in solo], [67, 69])
         self.assertEqual([n.pitch for n in comp], [48, 52])
 
+    def test_npz_matches_joblib(self):
+        import os
+        import parts
+        if not (os.path.exists(parts.MODEL_PATH) and os.path.exists(parts.NPZ_MODEL_PATH)):
+            self.skipTest("modèles .joblib/.npz requis")
+        try:
+            import joblib
+        except ImportError:
+            self.skipTest("joblib non installé")
+        sk_model = joblib.load(parts.MODEL_PATH)["model"]
+        parts.load_model.cache_clear()
+        np_model = parts.load_model()
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(200, len(FEATURE_NAMES))).astype(np.float32)
+        self.assertTrue(np.allclose(sk_model.predict_proba(X), np_model.predict_proba(X), atol=1e-6))
+
 
 if __name__ == "__main__":
     unittest.main()

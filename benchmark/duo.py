@@ -124,7 +124,7 @@ def save_model(items, log) -> None:
     import sklearn
     from sklearn.ensemble import HistGradientBoostingClassifier
 
-    from parts import FEATURE_NAMES, MODEL_PATH
+    from parts import FEATURE_NAMES, MODEL_PATH, NPZ_MODEL_PATH, export_npz
 
     X = np.concatenate([it["X"] for it in items])
     y = np.concatenate([it["y"] for it in items])
@@ -133,7 +133,8 @@ def save_model(items, log) -> None:
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
     joblib.dump({"model": model, "features": FEATURE_NAMES, "sklearn": sklearn.__version__,
                  "trained_on": f"{len(items)} mixages GuitarSet solo + accompagnement"}, MODEL_PATH, compress=3)
-    log(f"Modèle enregistré : {MODEL_PATH} ({os.path.getsize(MODEL_PATH) // 1024} Ko)")
+    export_npz(MODEL_PATH, NPZ_MODEL_PATH)
+    log(f"Modèle enregistré : {MODEL_PATH} ({os.path.getsize(MODEL_PATH) // 1024} Ko) + {NPZ_MODEL_PATH} ({os.path.getsize(NPZ_MODEL_PATH) // 1024} Ko)")
 
 
 def main():

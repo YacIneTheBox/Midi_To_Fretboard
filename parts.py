@@ -14,6 +14,7 @@ import numpy as np
 from midi_parser import Note
 
 MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "parts_classifier.joblib")
+NPZ_MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "parts_classifier.npz")
 PARTS = ("all", "solo", "comp")
 
 CHORD_WINDOW = 0.05     # notes attaquées ensemble (même fenêtre que arrangement.CHORD_WINDOW_SEC)
@@ -68,9 +69,87 @@ def note_features(notes: list[Note]) -> np.ndarray:
     return out
 
 
+class _NumpyGBDT:
+    """Évaluateur NumPy pur d'un HistGradientBoostingClassifier binaire (sans pickle ni sklearn)."""
+
+    def __init__(self, data: dict[str, np.ndarray]):
+        self.baseline = float(data["baseline"].ravel()[0])
+        self.tree_offsets = data["tree_offsets"]
+        self.feature_idx = data["feature_idx"]
+        self.threshold = data["threshold"]
+        self.missing_left = data["missing_left"]
+        self.left = data["left"]
+        self.right = data["right"]
+        self.is_leaf = data["is_leaf"]
+        self.value = data["value"]
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        x = np.asarray(X, dtype=np.float64)
+        n = len(x)
+        raw = np.full(n, self.baseline, dtype=np.float64)
+        if not n:
+            return np.zeros((0, 2), dtype=np.float64)
+        rows = np.arange(n)
+        for off in self.tree_offsets:
+            idx = np.full(n, int(off), dtype=np.int64)
+            while True:
+                active = ~self.is_leaf[idx]
+                if not np.any(active):
+                    break
+                act_rows = rows[active]
+                act_idx = idx[active]
+                vals = x[act_rows, self.feature_idx[act_idx]]
+                go_left = np.where(
+                    np.isnan(vals),
+                    self.missing_left[act_idx],
+                    vals <= self.threshold[act_idx],
+                )
+                idx[active] = np.where(go_left, off + self.left[act_idx], off + self.right[act_idx])
+            raw += self.value[idx]
+        p1 = 1.0 / (1.0 + np.exp(-np.clip(raw, -50.0, 50.0)))
+        return np.column_stack([1.0 - p1, p1])
+
+
+def export_npz(joblib_path: str = MODEL_PATH, npz_path: str = NPZ_MODEL_PATH) -> str:
+    """Exporte le modèle scikit-learn (.joblib) en archive NumPy portable (.npz, sans pickle)."""
+    import joblib
+
+    model = joblib.load(joblib_path)["model"]
+    offsets, feat, thresh, miss_l, left, right, leaf, val = [], [], [], [], [], [], [], []
+    cur = 0
+    for pred_row in model._predictors:
+        nodes = pred_row[0].nodes
+        offsets.append(cur)
+        feat.append(nodes["feature_idx"].astype(np.int32))
+        thresh.append(nodes["num_threshold"].astype(np.float64))
+        miss_l.append(nodes["missing_go_to_left"].astype(bool))
+        left.append(nodes["left"].astype(np.int32))
+        right.append(nodes["right"].astype(np.int32))
+        leaf.append(nodes["is_leaf"].astype(bool))
+        val.append(nodes["value"].astype(np.float64))
+        cur += len(nodes)
+    os.makedirs(os.path.dirname(npz_path), exist_ok=True)
+    np.savez_compressed(
+        npz_path,
+        baseline=np.asarray(model._baseline_prediction, dtype=np.float64),
+        tree_offsets=np.asarray(offsets, dtype=np.int32),
+        feature_idx=np.concatenate(feat),
+        threshold=np.concatenate(thresh),
+        missing_left=np.concatenate(miss_l),
+        left=np.concatenate(left),
+        right=np.concatenate(right),
+        is_leaf=np.concatenate(leaf),
+        value=np.concatenate(val),
+    )
+    return npz_path
+
+
 @functools.lru_cache(maxsize=1)
 def load_model():
-    """Classifieur entraîné par `benchmark/duo.py --save` (scikit-learn, installé avec librosa)."""
+    """Classifieur entraîné par `benchmark/duo.py --save` : préfère .npz (NumPy pur), repli .joblib."""
+    if os.path.exists(NPZ_MODEL_PATH):
+        with np.load(NPZ_MODEL_PATH, allow_pickle=False) as z:
+            return _NumpyGBDT({k: z[k] for k in z.files})
     import joblib
 
     if not os.path.exists(MODEL_PATH):

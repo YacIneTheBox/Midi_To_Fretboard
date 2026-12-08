@@ -156,14 +156,18 @@ def transcribe_notes(
     work_dir = os.path.join(CACHE_DIR, file_hash)
     os.makedirs(work_dir, exist_ok=True)
 
-    # 1. Choix de l'audio à transcrire
+    # 1. Choix de l'audio à transcrire (float32, sans double rééchantillonnage pour hr_transcriber)
     bass = None
     if source == "solo":
         audio = os.path.join(work_dir, "mix_22k.wav")
+        audio_16k = os.path.join(work_dir, "mix_16k.wav")
         if not os.path.exists(audio):
             report("Décodage de l'audio")
             from demucs_separator import decode_to_wav
             decode_to_wav(audio_path, audio, 22050, 1)
+        if backend != "basic_pitch" and not os.path.exists(audio_16k):
+            from demucs_separator import decode_to_wav
+            decode_to_wav(audio_path, audio_16k, 16000, 1)
         harmonic = audio
         used = "solo"
     else:
@@ -171,9 +175,11 @@ def transcribe_notes(
         report("Séparation des instruments (Demucs)")
         stems = separate_guitar_stems(audio_path)
         if source == "auto" and stems.get("is_solo") == "true":
-            audio, harmonic, used = stems["mix"], stems["mix"], "solo"
+            audio, audio_16k, harmonic, used = stems["mix"], stems.get("mix_16k", stems["mix"]), stems["mix"], "solo"
         else:
-            audio, harmonic, bass, used = stems["guitar"], stems["harmonic"], stems["bass"], "band"
+            audio = stems["guitar"]
+            audio_16k = stems.get("guitar_16k", stems["guitar"])
+            harmonic, bass, used = stems["harmonic"], stems["bass"], "band"
 
     # 2. Transcription (cache par fichier + source + version du worker + paramètres)
     with open(WORKER_PATH, "rb") as f:
@@ -195,7 +201,7 @@ def transcribe_notes(
             import hr_transcriber
             from transcription_worker import analyze_harmony
 
-            analysis = {"notes": hr_transcriber.transcribe(audio, backend, params)}
+            analysis = {"notes": hr_transcriber.transcribe(audio_16k, backend, params)}
             analysis.update(analyze_harmony(harmonic, bass))
         with open(cache_path, "w", encoding="utf-8") as f:
             json.dump(analysis, f)

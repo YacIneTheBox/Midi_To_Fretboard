@@ -60,9 +60,12 @@ def _solve_tab(slices, notes=(), guitar: str = "classical") -> list[EstNote]:
     if not cands:
         return []
     # Profil de guitare comme dans l'application (folk : cordes devinées au son en plus)
-    from cost_model import GUITAR_PROFILES
+    from cost_model import GUITAR_PROFILES, ringing_pitches_per_step
     step_cost = step_cost_for(kept, notes, fb.tuning, enabled=GUITAR_PROFILES[guitar]["sound_strings"])
-    path = solve_with_details(cands, guitar=guitar, step_cost_fn=step_cost).path
+    path = solve_with_details(
+        cands, guitar=guitar, step_cost_fn=step_cost,
+        times_sec=times, sustain_pitches=ringing_pitches_per_step(kept, notes), tuning=fb.tuning,
+    ).path
     return [
         EstNote(t, None, fb.tuning[p.string] + p.fret, p.string)
         for t, voicing in zip(times, path)

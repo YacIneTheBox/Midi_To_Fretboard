@@ -5,72 +5,83 @@ Chaque coût est une somme pondérée de caractéristiques (features) : cela per
 les poids sur des tablatures réelles (benchmark/tune_solver.py) sans toucher au code.
 """
 from functools import lru_cache
+import math
+
+import numpy as np
 
 from fretboard import FretPosition
 from fingering import assign_fingers
 
-# Poids réglés sur les tablatures réelles de GuitarSet (benchmark/tune_solver.py), re-réglés le
-# 2026-11-15 après l'assouplissement des règles du niveau Expert (constraints.py : jeu au doigt,
-# écart de 5 cases). Notes placées exactement comme le guitariste (split test, vraies notes,
-# sans le son) : 0.676 → 0.704 (solos 0.620 → 0.623, accompagnements 0.732 → 0.786).
-# Le gros du choix des cordes vient maintenant du son (string_model.py).
+FAST_TAU = 0.3       # constante de temps (s) pour les déplacements rapides (jump_fast / centroid_fast)
+SUSTAIN_TOL = 0.06   # marge (s) au-delà de l'attaque suivante pour considérer une note comme tenue
 
-# Poids du coût statique (difficulté intrinsèque d'un voicing)
+# Poids du profil folk entraînés par CRF linéaire (benchmark/train_crf.py --profile folk,
+# L2 alpha=1e-3, pondération uniforme par morceau, incluant dt et sustain_cut).
+# Évaluation GuitarSet test (joueurs 03-05, jamais vus) :
+#   - solveur + son (string_model, λ=1.0, calibrage log-probabilité natif) : 0.9023
+#     (solos 0.8637, accompagnements 0.9410 ; joueur validation 02 : 0.9054 vs 0.8940 avant)
+#   - solveur seul (sans son) : 0.6930 (comp 0.7945, solo 0.5914)
+
+# Poids du coût statique (difficulté intrinsèque d'un voicing, profil folk)
 STATIC_WEIGHTS: dict[str, float] = {
-    "span_pow": 5.0,        # écartement interne ** 1.6
-    "max_fret": -0.3,       # hauteur sur le manche : légère préférence pour monter
-    "above_7": 0.5063,       # au-delà de la case 7
-    "above_12": 4.1765,      # au-delà de la case 12
-    "open_high": 2.5,   # corde à vide mélangée à une case > 3
-    "string_holes": 6.6,    # cordes sautées dans l'accord (remplace l'ancienne interdiction)
-    "n_fretted": -0.15,     # nombre de doigts posés
-    "all_open": 0.1125,      # voicing uniquement en cordes à vide
-    "n_open": 0.15,          # nombre de cordes à vide
-    "min_fret": 0.0,        # case la plus basse frettée
+    "span_pow": 0.3206,     # écartement interne ** 1.6
+    "max_fret": -0.1366,    # hauteur sur le manche
+    "above_7": 0.0563,      # au-delà de la case 7
+    "above_12": 0.1444,     # au-delà de la case 12
+    "open_high": 0.3335,    # corde à vide mélangée à une case > 3
+    "string_holes": 1.2514, # cordes sautées dans l'accord
+    "n_fretted": 0.039,     # nombre de doigts posés
+    "all_open": 0.2049,     # voicing uniquement en cordes à vide
+    "n_open": -0.039,       # nombre de cordes à vide
+    "min_fret": 0.1035,     # case la plus basse frettée
 }
 
-# Poids du coût de transition (passage d'un voicing au suivant)
+# Poids du coût de transition (passage d'un voicing au suivant, profil folk)
 TRANSITION_WEIGHTS: dict[str, float] = {
-    "open_dist": 3.3,       # vers/depuis cordes à vide : max(0, ancre - 2)
-    "open_switch": 4.05,      # vers/depuis cordes à vide : coût fixe
-    "jump": 1.8,             # déplacement de l'ancre (case la plus basse)
-    "jump_excess": 2.7,      # max(0, saut - 2) ** 1.5
-    "centroid": 1.0,         # déplacement du centre des doigts
-    "string_centroid": 2.5,  # déplacement vertical (cordes)
-    "common": -22.5,          # positions conservées (bonus)
-    "same_finger": -0.05,    # même doigt sur la même position (bonus)
-    "hand_offset": 0.0,      # index posé sous la note la plus basse (modèle « position », voir position_states)
+    "open_dist": 0.3198,    # vers/depuis cordes à vide : max(0, ancre - 2)
+    "open_switch": 0.5272,  # vers/depuis cordes à vide : coût fixe
+    "jump": 0.0,            # déplacement de l'ancre (case la plus basse)
+    "jump_excess": 0.1508,  # max(0, saut - 2) ** 1.5
+    "centroid": 0.2436,     # déplacement du centre des doigts
+    "string_centroid": 0.7968,  # déplacement vertical (cordes)
+    "common": -1.3056,      # positions conservées (bonus)
+    "same_finger": -0.1798, # même doigt sur la même position (bonus)
+    "hand_offset": 0.0,     # index posé sous la note la plus basse (modèle « position »)
+    "centroid_fast": 0.5284,  # déplacement rapide du centre des doigts (exp(-dt / FAST_TAU))
+    "jump_fast": 0.0,       # saut rapide de l'ancre (exp(-dt / FAST_TAU))
+    "sustain_cut": 2.9548,  # étouffement d'une corde portant une note encore tenue
 }
 
 
-# Guitare classique (nylon) : réglés sur 400 tablatures de classtab.org avec le modèle de la main
-# (benchmark/tune_solver_classtab.py, 2026-11-16). Bonne corde sur 264 tablatures de compositeurs
-# jamais vus : 75,6 % (anciens poids) → 86,0 %. Vrais enregistrements, jamais utilisés pour
-# régler : Asturias 62,0 %, Écossaise 99,7 %, Gymnopédie 82,1 % (Asturias joue un passage en
-# position VII–X par choix de timbre ; ces poids préfèrent la 1re position). Moins bons sur la
-# guitare folk (GuitarSet test 70,2 → 45,7) : d'où deux profils.
+# Guitare classique (nylon) : entraînés par CRF linéaire (benchmark/train_crf.py --profile classical,
+# L2 alpha=1e-3, 400 tablatures classtab.org). Bonne corde : classtab test 85,9 % (compositeurs
+# jamais vus) ; vrais enregistrements (jamais utilisés) : 69,0 % par note (Asturias 62,5 %,
+# Écossaise 99,2 %, Gymnopédie 81,5 % — contre 68,7 % en descente de coordonnées).
 CLASSICAL_STATIC_WEIGHTS: dict[str, float] = {
-    "span_pow": 11.25,
-    "max_fret": 6.0,
-    "above_7": 1.1388,
-    "above_12": 36.0,
-    "open_high": 5.0,
-    "string_holes": 6.0,
-    "n_fretted": 18.0,
-    "all_open": 6.0,
-    "n_open": -6.0,
-    "min_fret": 1.0,
+    "span_pow": 0.5406,
+    "max_fret": -0.1452,
+    "above_7": 0.0,
+    "above_12": 0.3764,
+    "open_high": 0.2252,
+    "string_holes": 0.3668,
+    "n_fretted": 0.4691,
+    "all_open": 0.5828,
+    "n_open": -0.4691,
+    "min_fret": 0.2877,
 }
 CLASSICAL_TRANSITION_WEIGHTS: dict[str, float] = {
-    "open_dist": 3.3,
-    "open_switch": 0.0,
-    "jump": 6.0,
-    "jump_excess": 5.4,
-    "centroid": 18.0,
-    "string_centroid": 6.0,
-    "common": -25.3125,
-    "same_finger": -6.0,
+    "open_dist": 0.0,
+    "open_switch": 0.5831,
+    "jump": 0.3537,
+    "jump_excess": 0.0232,
+    "centroid": 0.3241,
+    "string_centroid": 0.1122,
+    "common": -0.4544,
+    "same_finger": -0.458,
     "hand_offset": 0.0,
+    "centroid_fast": 0.0,
+    "jump_fast": 0.0,
+    "sustain_cut": 0.0,
 }
 
 # Profils par type de guitare (réglage « Type de guitare » de l'interface, --guitare du CLI)
@@ -89,7 +100,7 @@ WEIGHT_SIGNS: dict[str, str] = {
     "string_holes": "+", "n_fretted": "±", "all_open": "±", "n_open": "±", "min_fret": "±",
     "open_dist": "+", "open_switch": "+", "jump": "+", "jump_excess": "+", "centroid": "+",
     "string_centroid": "±", "common": "-", "same_finger": "-", "hand_offset": "+",
-    "centroid_fast": "+", "jump_fast": "+",
+    "centroid_fast": "+", "jump_fast": "+", "sustain_cut": "+",
 }
 
 
@@ -130,6 +141,9 @@ CLASSICAL_POSITION_TRANSITION_WEIGHTS: dict[str, float] = {
     "common": -12.6562,
     "same_finger": -6.0,
     "hand_offset": 0.4,
+    "centroid_fast": 0.0,
+    "jump_fast": 0.0,
+    "sustain_cut": 0.0,
 }
 
 GUITAR_PROFILES: dict[str, dict] = {
@@ -191,11 +205,16 @@ def transition_features(
     voicing_B: tuple[FretPosition, ...],
     hand_A: int | None = None,
     hand_B: int | None = None,
+    dt: float | None = None,
+    sustain_pitches: frozenset[int] | set[int] | None = None,
+    tuning: tuple[int, ...] | None = None,
 ) -> dict[str, float]:
     """
     Caractéristiques du passage A → B. Sans `hand_*` (ancien modèle), un voicing tout à vide
     place la main en case 0. Avec `hand_*` (position réelle de la main, voir hand_states),
     une corde à vide ne déplace pas la main : seul compte le trajet entre positions frettées.
+    `dt` : écart temporel (s) entre A et B ; alimente `jump_fast` et `centroid_fast`.
+    `sustain_pitches` + `tuning` : notes de A encore tenues à l'attaque de B (`sustain_cut`).
     """
     f = dict.fromkeys(TRANSITION_WEIGHTS, 0.0)
     if hand_A is not None and hand_B is not None:
@@ -208,7 +227,7 @@ def transition_features(
             jump = abs(hand_A - hand_B)
             f["jump"] = float(jump)
             f["jump_excess"] = max(0, jump - 2) ** 1.5
-        return _common_transition_features(voicing_A, voicing_B, f)
+        return _common_transition_features(voicing_A, voicing_B, f, dt, sustain_pitches, tuning)
     anchor_A = get_anchor_fret(voicing_A)
     anchor_B = get_anchor_fret(voicing_B)
     if (anchor_A == 0) != (anchor_B == 0):
@@ -218,10 +237,17 @@ def transition_features(
         jump = abs(anchor_A - anchor_B)
         f["jump"] = float(jump)
         f["jump_excess"] = max(0, jump - 2) ** 1.5
-    return _common_transition_features(voicing_A, voicing_B, f)
+    return _common_transition_features(voicing_A, voicing_B, f, dt, sustain_pitches, tuning)
 
 
-def _common_transition_features(voicing_A, voicing_B, f: dict[str, float]) -> dict[str, float]:
+def _common_transition_features(
+    voicing_A,
+    voicing_B,
+    f: dict[str, float],
+    dt: float | None = None,
+    sustain_pitches: frozenset[int] | set[int] | None = None,
+    tuning: tuple[int, ...] | None = None,
+) -> dict[str, float]:
     frets_A = [p.fret for p in voicing_A if p.fret > 0]
     frets_B = [p.fret for p in voicing_B if p.fret > 0]
     if frets_A and frets_B:
@@ -237,7 +263,241 @@ def _common_transition_features(voicing_A, voicing_B, f: dict[str, float]) -> di
     f["same_finger"] = float(
         sum(1 for pos, fa in _fingers(voicing_A) if fa > 0 and fingers_B.get(pos) == fa)
     )
+    if dt is not None:
+        decay = math.exp(-max(0.0, dt) / FAST_TAU)
+        f["jump_fast"] = f["jump"] * decay
+        f["centroid_fast"] = f["centroid"] * decay
+    if sustain_pitches and tuning is not None:
+        b_by_string = {p.string: p.fret for p in voicing_B}
+        f["sustain_cut"] = float(
+            sum(
+                1
+                for p in voicing_A
+                if (tuning[p.string] + p.fret) in sustain_pitches
+                and p.string in b_by_string
+                and b_by_string[p.string] != p.fret
+            )
+        )
     return f
+
+
+def ringing_pitches_per_step(
+    slices,
+    notes=(),
+    tolerance: float = SUSTAIN_TOL,
+) -> list[frozenset[int]]:
+    """
+    Pour chaque transition `t-1 → t` (longueur `max(0, len(slices) - 1)`), retourne les hauteurs
+    attaquées en `t-1` qui résonnent encore au-delà de `slices[t].time_sec + tolerance` sans être
+    ré-attaquées en `t`. Si `notes` est fourni, utilise la fin réelle de chaque note correspondante ;
+    sinon utilise `slices[t-1].duration_sec`.
+    """
+    if len(slices) < 2:
+        return []
+    by_pitch: dict[int, list[tuple[float, float]]] = {}
+    for n in notes:
+        by_pitch.setdefault(n.pitch, []).append((n.start, n.end))
+    for lst in by_pitch.values():
+        lst.sort()
+
+    out: list[frozenset[int]] = []
+    for t in range(1, len(slices)):
+        prev_s, curr_s = slices[t - 1], slices[t]
+        cutoff = curr_s.time_sec + tolerance
+        curr_set = set(curr_s.pitches)
+        ringing: set[int] = set()
+        for p in prev_s.pitches:
+            if p in curr_set:
+                continue
+            cands = by_pitch.get(p)
+            if cands:
+                # Note correspondante la plus proche de prev_s.time_sec (fenêtre ±0,08 s)
+                best_end = None
+                best_dt = 0.08
+                for st, en in cands:
+                    d = abs(st - prev_s.time_sec)
+                    if d <= best_dt:
+                        best_dt = d
+                        best_end = en
+                if best_end is not None and best_end > cutoff:
+                    ringing.add(p)
+            elif prev_s.duration_sec and (prev_s.time_sec + prev_s.duration_sec) > cutoff:
+                ringing.add(p)
+        out.append(frozenset(ringing))
+    return out
+
+
+@lru_cache(maxsize=200_000)
+def _voicing_meta(voicing: tuple[FretPosition, ...]):
+    frets = [p.fret for p in voicing if p.fret > 0]
+    has_fretted = bool(frets)
+    anchor = min(frets) if has_fretted else 0
+    fret_c = (sum(frets) / len(frets)) if has_fretted else 0.0
+    str_c = (sum(p.string for p in voicing) / len(voicing)) if voicing else 0.0
+    pos_set = frozenset(voicing)
+    fingered = frozenset((pos, fa) for pos, fa in _fingers(voicing) if fa > 0)
+    return has_fretted, anchor, fret_c, str_c, bool(voicing), pos_set, fingered
+
+
+def transition_cost_matrix(
+    prev_states: list,
+    curr_states: list,
+    weights: dict[str, float] | None = None,
+    hand_model: bool = False,
+    dt: float | None = None,
+    sustain_pitches: frozenset[int] | set[int] | None = None,
+    tuning: tuple[int, ...] | None = None,
+) -> np.ndarray:
+    """
+    Calcule en NumPy la matrice (N_prev, N_curr) des coûts de transition entre deux étapes.
+    Strictement équivalente à `transition_cost` / `hand_transition_cost`.
+    """
+    w = weights or TRANSITION_WEIGHTS
+    n_a, n_b = len(prev_states), len(curr_states)
+    voicings_a = [st[0] for st in prev_states] if hand_model else prev_states
+    voicings_b = [st[0] for st in curr_states] if hand_model else curr_states
+    meta_a = [_voicing_meta(v) for v in voicings_a]
+    meta_b = [_voicing_meta(v) for v in voicings_b]
+
+    has_f_a = np.fromiter((m[0] for m in meta_a), dtype=bool, count=n_a)
+    has_f_b = np.fromiter((m[0] for m in meta_b), dtype=bool, count=n_b)
+    min_f_b = np.fromiter((m[1] for m in meta_b), dtype=np.float64, count=n_b)
+    if hand_model:
+        hand_a = np.fromiter((st[1] for st in prev_states), dtype=np.float64, count=n_a)
+        hand_b = np.fromiter((st[1] for st in curr_states), dtype=np.float64, count=n_b)
+    else:
+        hand_a = np.fromiter((m[1] for m in meta_a), dtype=np.float64, count=n_a)
+        hand_b = min_f_b
+
+    fret_c_a = np.fromiter((m[2] for m in meta_a), dtype=np.float64, count=n_a)
+    fret_c_b = np.fromiter((m[2] for m in meta_b), dtype=np.float64, count=n_b)
+    str_c_a = np.fromiter((m[3] for m in meta_a), dtype=np.float64, count=n_a)
+    str_c_b = np.fromiter((m[3] for m in meta_b), dtype=np.float64, count=n_b)
+    nonempty_a = np.fromiter((m[4] for m in meta_a), dtype=bool, count=n_a)
+    nonempty_b = np.fromiter((m[4] for m in meta_b), dtype=bool, count=n_b)
+
+    cost = np.zeros((n_a, n_b), dtype=np.float64)
+    decay = math.exp(-max(0.0, dt) / FAST_TAU) if dt is not None else 0.0
+    w_jump = w.get("jump", 0.0) + w.get("jump_fast", 0.0) * decay
+    w_jump_ex = w.get("jump_excess", 0.0)
+    w_open_sw = w.get("open_switch", 0.0)
+    w_open_d = w.get("open_dist", 0.0)
+    w_hoff = w.get("hand_offset", 0.0)
+
+    if hand_model:
+        if w_open_sw:
+            cost += w_open_sw * (has_f_a[:, None] != has_f_b[None, :])
+        if w_hoff:
+            hoff = np.where(has_f_b & (hand_b > 0.0), min_f_b - hand_b, 0.0)
+            cost += w_hoff * hoff[None, :]
+        if w_jump or w_jump_ex:
+            both_h = (hand_a[:, None] > 0.0) & (hand_b[None, :] > 0.0)
+            jump = np.where(both_h, np.abs(hand_a[:, None] - hand_b[None, :]), 0.0)
+            if w_jump:
+                cost += w_jump * jump
+            if w_jump_ex:
+                excess = np.maximum(0.0, jump - 2.0)
+                cost += w_jump_ex * (excess * np.sqrt(excess))
+    else:
+        a_zero = hand_a[:, None] == 0.0
+        b_zero = hand_b[None, :] == 0.0
+        one_open = a_zero != b_zero
+        if w_open_sw:
+            cost += w_open_sw * one_open
+        if w_open_d:
+            open_dist = np.where(one_open, np.maximum(0.0, np.maximum(hand_a[:, None], hand_b[None, :]) - 2.0), 0.0)
+            cost += w_open_d * open_dist
+        if w_jump or w_jump_ex:
+            both_h = (~a_zero) & (~b_zero)
+            jump = np.where(both_h, np.abs(hand_a[:, None] - hand_b[None, :]), 0.0)
+            if w_jump:
+                cost += w_jump * jump
+            if w_jump_ex:
+                excess = np.maximum(0.0, jump - 2.0)
+                cost += w_jump_ex * (excess * np.sqrt(excess))
+
+    w_cent = w.get("centroid", 0.0) + w.get("centroid_fast", 0.0) * decay
+    if w_cent:
+        both_f = has_f_a[:, None] & has_f_b[None, :]
+        cost += w_cent * np.where(both_f, np.abs(fret_c_a[:, None] - fret_c_b[None, :]), 0.0)
+
+    w_scent = w.get("string_centroid", 0.0)
+    if w_scent:
+        both_ne = nonempty_a[:, None] & nonempty_b[None, :]
+        cost += w_scent * np.where(both_ne, np.abs(str_c_a[:, None] - str_c_b[None, :]), 0.0)
+
+    w_common = w.get("common", 0.0)
+    if w_common:
+        all_pos_a = set().union(*(m[5] for m in meta_a))
+        shared_pos = list(all_pos_a.intersection(set().union(*(m[5] for m in meta_b))))
+        if shared_pos:
+            idx = {p: k for k, p in enumerate(shared_pos)}
+            pa = np.zeros((n_a, len(shared_pos)), dtype=np.float64)
+            pb = np.zeros((n_b, len(shared_pos)), dtype=np.float64)
+            for i, m in enumerate(meta_a):
+                for p in m[5]:
+                    k = idx.get(p)
+                    if k is not None:
+                        pa[i, k] = 1.0
+            for j, m in enumerate(meta_b):
+                for p in m[5]:
+                    k = idx.get(p)
+                    if k is not None:
+                        pb[j, k] = 1.0
+            cost += w_common * (pa @ pb.T)
+
+    w_sf = w.get("same_finger", 0.0)
+    if w_sf:
+        all_fg_a = set().union(*(m[6] for m in meta_a))
+        shared_fg = list(all_fg_a.intersection(set().union(*(m[6] for m in meta_b))))
+        if shared_fg:
+            idx = {p: k for k, p in enumerate(shared_fg)}
+            fa = np.zeros((n_a, len(shared_fg)), dtype=np.float64)
+            fb = np.zeros((n_b, len(shared_fg)), dtype=np.float64)
+            for i, m in enumerate(meta_a):
+                for p in m[6]:
+                    k = idx.get(p)
+                    if k is not None:
+                        fa[i, k] = 1.0
+            for j, m in enumerate(meta_b):
+                for p in m[6]:
+                    k = idx.get(p)
+                    if k is not None:
+                        fb[j, k] = 1.0
+            cost += w_sf * (fa @ fb.T)
+
+    w_sc = w.get("sustain_cut", 0.0)
+    if w_sc and sustain_pitches and tuning is not None:
+        n_strings = len(tuning)
+        sa = np.zeros((n_a, n_strings), dtype=np.float64)
+        ub = np.zeros((n_b, n_strings), dtype=np.float64)
+        for i, v in enumerate(voicings_a):
+            for p in v:
+                if (tuning[p.string] + p.fret) in sustain_pitches:
+                    sa[i, p.string] = 1.0
+        if sa.any():
+            for j, v in enumerate(voicings_b):
+                for p in v:
+                    ub[j, p.string] = 1.0
+            # Si même corde ET même case, la note est ré-attaquée (pas coupée) : on corrige
+            cuts = sa @ ub.T
+            if any((tuning[p.string] + p.fret) in sustain_pitches for v in voicings_b for p in v):
+                for i, va in enumerate(voicings_a):
+                    ring_pos = [p for p in va if (tuning[p.string] + p.fret) in sustain_pitches]
+                    if not ring_pos:
+                        continue
+                    for j, vb in enumerate(voicings_b):
+                        b_set = meta_b[j][5]
+                        for p in ring_pos:
+                            if p in b_set:
+                                cuts[i, j] -= 1.0
+            cost += w_sc * cuts
+
+    if hand_model:
+        invalid = (~has_f_b[None, :]) & (hand_a[:, None] != hand_b[None, :])
+        cost[invalid] = np.inf
+
+    return cost
 
 
 def hand_states(song_candidates: list[list[tuple[FretPosition, ...]]]) -> list[list[tuple]]:
@@ -287,26 +547,40 @@ def hand_transition_allowed(state_A: tuple, state_B: tuple) -> bool:
     return any(p.fret for p in v_B) or h_B == state_A[1]
 
 
-def hand_transition_cost(state_A: tuple, state_B: tuple, weights: dict[str, float] | None = None) -> float:
+def hand_transition_cost(
+    state_A: tuple,
+    state_B: tuple,
+    weights: dict[str, float] | None = None,
+    dt: float | None = None,
+    sustain_pitches: frozenset[int] | set[int] | None = None,
+    tuning: tuple[int, ...] | None = None,
+) -> float:
     """Coût de transition entre états (voicing, main) ; infini si la main « sauterait » sur une corde à vide."""
     if not hand_transition_allowed(state_A, state_B):
         return float("inf")
     w = weights or TRANSITION_WEIGHTS
-    f = transition_features(state_A[0], state_B[0], state_A[1], state_B[1])
-    return sum(w[k] * v for k, v in f.items() if v)
+    f = transition_features(state_A[0], state_B[0], state_A[1], state_B[1], dt, sustain_pitches, tuning)
+    return sum(w.get(k, 0.0) * v for k, v in f.items() if v)
 
 
 def transition_cost(
     voicing_A: tuple[FretPosition, ...],
     voicing_B: tuple[FretPosition, ...],
     weights: dict[str, float] | None = None,
+    dt: float | None = None,
+    sustain_pitches: frozenset[int] | set[int] | None = None,
+    tuning: tuple[int, ...] | None = None,
 ) -> float:
     """
     Calcule la difficulté biomécanique pour passer de l'accord A à l'accord B.
     Plus le score est bas, plus la transition est facile.
     """
     w = weights or TRANSITION_WEIGHTS
-    return sum(w[k] * v for k, v in transition_features(voicing_A, voicing_B).items() if v)
+    return sum(
+        w.get(k, 0.0) * v
+        for k, v in transition_features(voicing_A, voicing_B, dt=dt, sustain_pitches=sustain_pitches, tuning=tuning).items()
+        if v
+    )
 
 
 def static_voicing_cost(

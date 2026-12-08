@@ -50,7 +50,7 @@ class TestStringCost(unittest.TestCase):
         self.assertEqual({v[0].string for v in guided}, {target})
 
 
-@unittest.skipUnless(os.path.exists(sm.MODEL_PATH), "modèle de cordes non entraîné")
+@unittest.skipUnless(os.path.exists(sm.MODEL_PATH) or os.path.exists(sm.NPZ_MODEL_PATH), "modèle de cordes non entraîné")
 class TestStringModelFile(unittest.TestCase):
     def test_predictions_are_valid_distributions(self):
         rng = np.random.default_rng(0)
@@ -62,6 +62,41 @@ class TestStringModelFile(unittest.TestCase):
             self.assertAlmostEqual(sum(pr), 1.0, places=2)
             impossible = ~sm.playable_strings(n.pitch)
             self.assertTrue(all(p < 1e-6 for p, bad in zip(pr, impossible) if bad))
+
+    @unittest.skipUnless(os.path.exists(sm.MODEL_PATH) and os.path.exists(sm.NPZ_MODEL_PATH), "fichiers .pt/.npz requis")
+    def test_npz_inference_matches_pytorch(self):
+        import torch
+
+        rng = np.random.default_rng(1)
+        cqt = rng.normal(-60, 10, (sm.BPO * sm.N_OCTAVES, 400)).astype(np.float32)
+        notes = [Note(0.5, 1.0, 64), Note(1.0, 1.5, 55), Note(1.5, 2.0, 60)]
+        net_pt = sm.build_network()
+        net_pt.load_state_dict(torch.load(sm.MODEL_PATH, map_location="cpu", weights_only=True))
+        net_pt.eval()
+        p_pt = sm.predict_probs(cqt, notes, model=net_pt)
+        sm._MODEL = None
+        p_npz = sm.predict_probs(cqt, notes)
+        for a, b in zip(p_pt, p_npz):
+            self.assertTrue(np.allclose(a, b, atol=1e-4))
+
+    def test_tuning_estimation_aligns_detuned_signal(self):
+        import tempfile
+        try:
+            import librosa  # noqa: F401
+            import soundfile as sf
+        except ImportError:
+            self.skipTest("librosa/soundfile non installés")
+        t = np.arange(sm.SR * 2) / sm.SR
+        f_det = 440.0 * (2 ** (0.35 / 12.0))  # La4 (MIDI 69) désaccordé de +35 cents
+        y = (np.sin(2 * np.pi * f_det * t) + 0.5 * np.sin(2 * np.pi * 2 * f_det * t)).astype(np.float32)
+        with tempfile.TemporaryDirectory() as tmp:
+            wav = os.path.join(tmp, "detuned.wav")
+            sf.write(wav, y, sm.SR, subtype="FLOAT")
+            expected_bin = (69 - sm.LOWEST_MIDI) * 3 + 2
+            c_no = sm.compute_cqt_db(wav, estimate_tuning=False).mean(axis=1)
+            c_yes = sm.compute_cqt_db(wav, estimate_tuning=True).mean(axis=1)
+            self.assertNotEqual(int(np.argmax(c_no)), expected_bin)
+            self.assertEqual(int(np.argmax(c_yes)), expected_bin)
 
 
 if __name__ == "__main__":

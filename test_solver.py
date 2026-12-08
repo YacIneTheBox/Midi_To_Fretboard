@@ -157,6 +157,76 @@ class TestViterbiSolver(unittest.TestCase):
         self.assertAlmostEqual(viterbi_res.total_cost, min_brute_cost)
         self.assertEqual(len(viterbi_res.path), 4)
 
+    def test_vectorized_viterbi_matches_reference_across_profiles(self):
+        from cost_model import GUITAR_PROFILES
+        chords = [[48, 52, 55], [45, 52, 57], [50, 53, 57], [43, 47, 55], [64]]
+        cands = [generate_valid_voicings(ch, self.fb, difficulty="hard") for ch in chords]
+        for guitar in ("folk", "classical"):
+            prof = GUITAR_PROFILES[guitar]
+            r_vec = solve_with_details(cands, guitar=guitar)
+            r_ref = solve_with_details(
+                cands,
+                cost_fn=lambda a, b, w=prof["transition"]: transition_cost(a, b, w),
+                static_cost_fn=lambda v, w=prof["static"]: static_voicing_cost(v, w),
+                hand_model=prof["hand_model"],
+            )
+            if not prof["hand_model"]:
+                self.assertAlmostEqual(r_vec.total_cost, r_ref.total_cost, places=6)
+                self.assertEqual(r_vec.path, r_ref.path)
+            else:
+                self.assertEqual(len(r_vec.path), len(chords))
+
+    def test_time_dependent_transition_penalizes_fast_jumps(self):
+        from cost_model import transition_features
+        a = (FretPosition(5, 1),)
+        b = (FretPosition(5, 10),)
+        f_fast = transition_features(a, b, dt=0.05)
+        f_slow = transition_features(a, b, dt=2.0)
+        self.assertGreater(f_fast["jump_fast"], f_slow["jump_fast"] * 10)
+        self.assertGreater(f_fast["centroid_fast"], f_slow["centroid_fast"] * 10)
+
+    def test_sustain_cut_detects_and_avoids_choking_ringing_string(self):
+        from cost_model import ringing_pitches_per_step, transition_features
+        from midi_parser import Note, TimeSlice
+        # Mi2 (40) tenu 1.0s, suivi à t=0.2s par La2 (45 : corde 0 case 5 coupe Mi2, corde 1 case 0 le laisse sonner)
+        notes = [Note(0.0, 1.0, 40), Note(0.2, 0.6, 45)]
+        slices = [TimeSlice(0.0, [40], duration_sec=1.0), TimeSlice(0.2, [45], duration_sec=0.4)]
+        ringing = ringing_pitches_per_step(slices, notes)
+        self.assertEqual(ringing, [frozenset({40})])
+        f_cut = transition_features((FretPosition(0, 0),), (FretPosition(0, 5),),
+                                    sustain_pitches=ringing[0], tuning=self.fb.tuning)
+        f_keep = transition_features((FretPosition(0, 0),), (FretPosition(1, 0),),
+                                     sustain_pitches=ringing[0], tuning=self.fb.tuning)
+        self.assertEqual(f_cut["sustain_cut"], 1.0)
+        self.assertEqual(f_keep["sustain_cut"], 0.0)
+
+    def test_crf_gradient_matches_finite_differences(self):
+        try:
+            from scipy.optimize import check_grad
+        except ImportError:
+            self.skipTest("scipy non installé")
+        import numpy as np
+        from benchmark.train_crf import _clamp_masks, crf_loss_and_grad
+
+        rng = np.random.default_rng(123)
+        ks, kt = 4, 3
+        ns = [3, 4, 2, 3]
+        piece = {
+            "S": [rng.normal(size=(n, ks)) for n in ns],
+            "T": [rng.normal(size=(ns[t], ns[t + 1], kt)) for t in range(len(ns) - 1)],
+            "M": [np.zeros((ns[t], ns[t + 1])) for t in range(len(ns) - 1)],
+            "match": [rng.integers(0, 3, size=n).astype(float) for n in ns],
+            "n_ref": 8.0,
+        }
+        masks = [_clamp_masks(piece)]
+        theta = rng.normal(scale=0.3, size=ks + kt)
+        err = check_grad(
+            lambda x: crf_loss_and_grad(x, [piece], ks, 0.05, masks)[0],
+            lambda x: crf_loss_and_grad(x, [piece], ks, 0.05, masks)[1],
+            theta,
+        )
+        self.assertLess(err, 1e-6)
+
 
 class TestPhase4MidiAndExporter(unittest.TestCase):
     def test_midi_roundtrip_and_exports_json_and_musicxml(self):

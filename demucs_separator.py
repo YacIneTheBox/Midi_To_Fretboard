@@ -31,7 +31,7 @@ def _get_demucs_model():
 
 def _compute_file_hash(file_path: str, max_duration_sec: float | None) -> str:
     h = hashlib.sha1()
-    h.update(f"v4:dur={max_duration_sec}:".encode("utf-8"))
+    h.update(f"v5:dur={max_duration_sec}:".encode("utf-8"))
     with open(file_path, "rb") as f:
         while chunk := f.read(65536):
             h.update(chunk)
@@ -45,11 +45,11 @@ def compute_file_hash(file_path: str, max_duration_sec: float | None = None) -> 
 
 def decode_to_wav(input_audio_path: str, out_path: str, sr: int, channels: int,
                   max_duration_sec: float | None = None) -> None:
-    """Décode n'importe quel format audio (mp3, m4a…) en WAV via ffmpeg."""
+    """Décode n'importe quel format audio (mp3, m4a…) en WAV float32 via ffmpeg."""
     cmd = ["ffmpeg", "-y", "-i", input_audio_path]
     if max_duration_sec:
         cmd += ["-t", str(max_duration_sec)]
-    cmd += ["-ar", str(sr), "-ac", str(channels), out_path]
+    cmd += ["-ar", str(sr), "-ac", str(channels), "-c:a", "pcm_f32le", out_path]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:
         raise RuntimeError(f"Erreur ffmpeg lors du décodage de {input_audio_path} : {res.stderr[-800:]}")
@@ -77,19 +77,24 @@ def separate_guitar_stems(
     stem_dir = os.path.join(CACHE_DIR, file_hash)
 
     guitar_path = os.path.join(stem_dir, "guitar_22k.wav")
+    guitar_16k_path = os.path.join(stem_dir, "guitar_16k.wav")
     harmonic_path = os.path.join(stem_dir, "harmonic_22k.wav")
     bass_path = os.path.join(stem_dir, "bass_22k.wav")
     mix_path = os.path.join(stem_dir, "mix_22k.wav")
+    mix_16k_path = os.path.join(stem_dir, "mix_16k.wav")
     meta_path = os.path.join(stem_dir, "stems_meta.json")
 
-    if all(os.path.exists(p) for p in (guitar_path, harmonic_path, bass_path, mix_path, meta_path)):
+    cached_files = (guitar_path, guitar_16k_path, harmonic_path, bass_path, mix_path, mix_16k_path, meta_path)
+    if all(os.path.exists(p) for p in cached_files):
         with open(meta_path, encoding="utf-8") as f:
             meta = json.load(f)
         return {
             "guitar": guitar_path,
+            "guitar_16k": guitar_16k_path,
             "harmonic": harmonic_path,
             "bass": bass_path,
             "mix": mix_path,
+            "mix_16k": mix_16k_path,
             "is_solo": meta["is_solo"],
             "cached": "true",
         }
@@ -176,25 +181,29 @@ def separate_guitar_stems(
 
     harmonic_signal = guitar_mono + 0.55 * other_mono + 0.45 * piano_mono + 0.30 * bass_mono
 
-    # Sous-échantillonnage haute précision 44100 Hz -> 22050 Hz avec filtre anti-repliement (anti-aliasing)
+    # Sous-échantillonnage direct depuis 44100 Hz (filtre polyphase anti-repliement, sans double rééchantillonnage)
     from scipy.signal import resample_poly
 
     lead_22k = resample_poly(lead_signal, up=1, down=2).astype(np.float32)
+    lead_16k = resample_poly(lead_signal, up=160, down=441).astype(np.float32)
     harm_22k = resample_poly(harmonic_signal, up=1, down=2).astype(np.float32)
     bass_22k = resample_poly(bass_mono, up=1, down=2).astype(np.float32)
+    mix_22k = resample_poly(mix_mono, up=1, down=2).astype(np.float32)
+    mix_16k = resample_poly(mix_mono, up=160, down=441).astype(np.float32)
 
-    # Normalisation douce pour optimiser la plage dynamique de Basic Pitch / Librosa
-    def _norm(sig: np.ndarray) -> np.ndarray:
+    # Protection anti-saturation uniquement (préserve la dynamique et évite d'amplifier le bruit)
+    def _safe_float(sig: np.ndarray) -> np.ndarray:
         peak = float(np.max(np.abs(sig)) + 1e-8)
-        if peak > 0.002:
-            return (sig / peak * 0.92).astype(np.float32)
+        if peak > 0.99:
+            return (sig / peak * 0.95).astype(np.float32)
         return sig.astype(np.float32)
 
-    sf.write(guitar_path, _norm(lead_22k), 22050)
-    sf.write(harmonic_path, _norm(harm_22k), 22050)
-    sf.write(bass_path, _norm(bass_22k), 22050)
-    mix_22k = resample_poly(mix_mono, up=1, down=2).astype(np.float32)
-    sf.write(mix_path, _norm(mix_22k), 22050)
+    sf.write(guitar_path, _safe_float(lead_22k), 22050, subtype="FLOAT")
+    sf.write(guitar_16k_path, _safe_float(lead_16k), 16000, subtype="FLOAT")
+    sf.write(harmonic_path, _safe_float(harm_22k), 22050, subtype="FLOAT")
+    sf.write(bass_path, _safe_float(bass_22k), 22050, subtype="FLOAT")
+    sf.write(mix_path, _safe_float(mix_22k), 22050, subtype="FLOAT")
+    sf.write(mix_16k_path, _safe_float(mix_16k), 16000, subtype="FLOAT")
 
     is_solo = "true" if is_solo_instrumental else "false"
     with open(meta_path, "w", encoding="utf-8") as f:
@@ -207,9 +216,11 @@ def separate_guitar_stems(
 
     return {
         "guitar": guitar_path,
+        "guitar_16k": guitar_16k_path,
         "harmonic": harmonic_path,
         "bass": bass_path,
         "mix": mix_path,
+        "mix_16k": mix_16k_path,
         "is_solo": is_solo,
         "cached": "false",
     }

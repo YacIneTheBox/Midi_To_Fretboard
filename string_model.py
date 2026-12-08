@@ -27,6 +27,7 @@ from fretboard import STANDARD_TUNING
 
 PROJECT_DIR = os.path.abspath(os.path.dirname(__file__))
 MODEL_PATH = os.path.join(PROJECT_DIR, "models", "string_classifier.pt")
+NPZ_MODEL_PATH = os.path.join(PROJECT_DIR, "models", "string_classifier.npz")
 
 SR, HOP, BPO = 22050, 256, 36           # 3 cases de CQT par demi-ton
 LOWEST_MIDI = 40                         # Mi2, 6e corde à vide (accordage standard)
@@ -37,9 +38,9 @@ MAX_FRET = 19
 N_STRINGS = 6
 FEATURE_SHAPE = (len(FRAMES), SPAN + 1)
 
-# Poids du coût « le son préfère une autre corde » dans le solveur. Réglé sans les joueurs de
-# test (benchmark/train_string_model.py) : plateau entre 5 et 10, on garde le plus prudent.
-STRING_COST_WEIGHT = 5.0
+# Poids du coût « le son préfère une autre corde » dans le solveur.
+# Calibré à 1.0 avec les poids CRF (en unités de log-probabilité) : GuitarSet test = 0.9023.
+STRING_COST_WEIGHT = 1.0
 _PROB_FLOOR = 0.02  # une erreur du modèle ne peut pas imposer une position absurde
 
 
@@ -48,13 +49,21 @@ def _fmin() -> float:
     return librosa.midi_to_hz(LOWEST_MIDI) / 2 ** (2 / BPO)  # 2 cases sous le Mi grave
 
 
-def compute_cqt_db(audio_path: str) -> np.ndarray:
-    """CQT en dB (bins × trames) de l'enregistrement, mono 22,05 kHz."""
+def compute_cqt_db(audio_path: str, estimate_tuning: bool = True) -> np.ndarray:
+    """
+    CQT en dB (bins × trames) de l'enregistrement, mono 22,05 kHz.
+    Si `estimate_tuning` est vrai, estime le désaccordage global (par rapport à A4 = 440 Hz,
+    modulo 1 demi-ton) et recale la grille CQT dessus.
+    """
     import librosa
 
     y, _ = librosa.load(audio_path, sr=SR, mono=True)
+    tuning_bins = 0.0
+    if estimate_tuning and y.size:
+        # Estimation modulo 1 demi-ton (bpo=12) puis conversion en bins CQT (BPO=36 → ×3)
+        tuning_bins = float(librosa.estimate_tuning(y=y, sr=SR, bins_per_octave=12)) * (BPO / 12.0)
     c = np.abs(librosa.cqt(y, sr=SR, hop_length=HOP, fmin=_fmin(), n_bins=BPO * N_OCTAVES,
-                           bins_per_octave=BPO))
+                           bins_per_octave=BPO, tuning=tuning_bins))
     return librosa.amplitude_to_db(c, ref=np.max)
 
 
@@ -103,13 +112,65 @@ def build_network():
     return StringNet()
 
 
+class _NumpyStringNet:
+    """Inférence pure NumPy de StringNet (zéro dépendance PyTorch, zéro pickle)."""
+
+    def __init__(self, weights: dict[str, np.ndarray]):
+        self.mu = weights["mu"].astype(np.float32)
+        self.sd = weights["sd"].astype(np.float32)
+        self.pitch_emb = weights["pitch_emb"].astype(np.float32)
+        self.layers = [
+            (weights["w0"].astype(np.float32), weights["b0"].astype(np.float32)),
+            (weights["w1"].astype(np.float32), weights["b1"].astype(np.float32)),
+            (weights["w2"].astype(np.float32), weights["b2"].astype(np.float32)),
+        ]
+
+    def predict_proba(self, x: np.ndarray, pitch: np.ndarray, mask: np.ndarray) -> np.ndarray:
+        xn = ((x - self.mu) / self.sd).reshape(len(x), -1)
+        p = np.clip(pitch - LOWEST_MIDI, 0, len(self.pitch_emb) - 1)
+        h = np.concatenate([xn, self.pitch_emb[p]], axis=1)
+        for i, (w, b) in enumerate(self.layers):
+            h = h @ w.T + b
+            if i < len(self.layers) - 1:
+                h = np.maximum(0.0, h)
+        z = np.where(mask, h, -1e9)
+        z = z - np.max(z, axis=1, keepdims=True)
+        e = np.exp(z)
+        return e / np.sum(e, axis=1, keepdims=True)
+
+
+def export_npz(pt_path: str = MODEL_PATH, npz_path: str = NPZ_MODEL_PATH) -> str:
+    """Exporte le modèle PyTorch (.pt) en archive NumPy portable (.npz, sans pickle)."""
+    import torch
+
+    sd = torch.load(pt_path, map_location="cpu", weights_only=True)
+    arrays = {
+        "mu": sd["mu"].numpy(),
+        "sd": sd["sd"].numpy(),
+        "pitch_emb": sd["pitch_emb.weight"].numpy(),
+        "w0": sd["mlp.0.weight"].numpy(),
+        "b0": sd["mlp.0.bias"].numpy(),
+        "w1": sd["mlp.3.weight"].numpy(),
+        "b1": sd["mlp.3.bias"].numpy(),
+        "w2": sd["mlp.6.weight"].numpy(),
+        "b2": sd["mlp.6.bias"].numpy(),
+    }
+    os.makedirs(os.path.dirname(npz_path), exist_ok=True)
+    np.savez_compressed(npz_path, **arrays)
+    return npz_path
+
+
 _MODEL = None
 
 
 def load_model():
-    """Modèle chargé une fois (None si le fichier de poids ou PyTorch manque)."""
+    """Modèle chargé une fois : préfère le format portable .npz (NumPy pur), repli sur .pt."""
     global _MODEL
     if _MODEL is None:
+        if os.path.exists(NPZ_MODEL_PATH):
+            with np.load(NPZ_MODEL_PATH, allow_pickle=False) as z:
+                _MODEL = _NumpyStringNet({k: z[k] for k in z.files})
+            return _MODEL
         if not os.path.exists(MODEL_PATH):
             return None
         try:
@@ -125,8 +186,6 @@ def load_model():
 
 def predict_probs(cqt_db: np.ndarray, notes, model=None) -> list[tuple[float, ...] | None]:
     """Probabilité de chaque corde (0 = Mi grave) pour chaque note ; None si hors de portée."""
-    import torch
-
     model = model or load_model()
     if model is None:
         return [None] * len(notes)
@@ -139,11 +198,17 @@ def predict_probs(cqt_db: np.ndarray, notes, model=None) -> list[tuple[float, ..
     out: list[tuple[float, ...] | None] = [None] * len(notes)
     if not feats:
         return out
-    with torch.no_grad():
-        x = torch.from_numpy(np.stack(feats))
-        pitch = torch.tensor([notes[i].pitch for i in idx])
-        mask = torch.from_numpy(np.stack([playable_strings(notes[i].pitch) for i in idx]))
-        probs = model(x, pitch, mask).softmax(1).numpy()
+    x_np = np.stack(feats)
+    p_np = np.array([notes[i].pitch for i in idx], dtype=np.int64)
+    m_np = np.stack([playable_strings(notes[i].pitch) for i in idx])
+    if isinstance(model, _NumpyStringNet):
+        probs = model.predict_proba(x_np, p_np, m_np)
+    else:
+        import torch
+
+        with torch.no_grad():
+            probs = model(torch.from_numpy(x_np), torch.from_numpy(p_np),
+                          torch.from_numpy(m_np)).softmax(1).numpy()
     for k, i in enumerate(idx):
         out[i] = tuple(round(float(p), 4) for p in probs[k])
     return out
