@@ -6,46 +6,85 @@
   <title>Fretboard Arranger</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="practice.css">
   <style>
     :root {
-      /* Palette : encre violette, prune, lavande, orchidée */
-      --ink: #120d1f;
-      --plum: #1a1330;
-      --plum-2: #231a40;
-      --plum-3: #2d2250;
-      --line: #36295c;
-      --line-soft: #281f47;
-      --text: #f2eefc;
-      --text-2: #aca2cc;
-      --text-3: #7a709f;
-      --violet: #8b5cf6;
-      --violet-strong: #7c3aed;
-      --lavender: #c4b5fd;
-      --orchid: #f0abfc;
-      --font-ui: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+      color-scheme: dark;
+      /* Châssis Studio Sombre Mat */
+      --bg-app: #15171a;
+      --bg-bar: #1b1e22;
+      --bg-surface: #1f2328;
+      --bg-elevated: #272c33;
+      --bg-sunken: #111316;
+      --border-subtle: #2a2f37;
+      --border-strong: #383f4a;
+
+      --text-1: #eceff4;
+      --text-2: #a3acb9;
+      --text-3: #737d8c;
+
+      /* Couleurs fonctionnelles (lutherie + studio) */
+      --accent: #e8a33a;
+      --accent-hover: #f2b24d;
+      --accent-ink: #171208;
+      --steel: #2f68ad;
+      --steel-border: #a8caf2;
+      --hit: #3fb984;
+      --miss: #e05d6f;
+
+      /* Lutherie manche */
+      --wood-top: #1b1613;
+      --wood-mid: #241d18;
+      --wood-bot: #191411;
+      --wood-border: #362e28;
+      --nut-bone: #d8cfc0;
+      --fret-wire: #5c6068;
+
+      --font-ui: 'Instrument Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
-      background:
-        radial-gradient(1000px 520px at 50% -12%, rgba(139, 92, 246, 0.20), transparent 62%),
-        var(--ink);
-      color: var(--text);
+    ::selection {
+      background: rgba(232, 163, 58, 0.28);
+      color: var(--text-1);
+    }
+
+    html, body {
+      background: var(--bg-app);
+      color: var(--text-1);
       font-family: var(--font-ui);
-      font-size: 15px;
-      line-height: 1.45;
-      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
       overflow-x: hidden;
+    }
+
+    @media (min-width: 900px) and (min-height: 680px) {
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+      }
+      .topbar { grid-row: 1; }
+      .busy { grid-row: 2; }
+      .workspace { grid-row: 3; min-height: 0; overflow: hidden; }
+      .transport-dock { grid-row: 4; position: static; }
     }
 
     button, select, input { font-family: inherit; }
 
     :focus-visible {
-      outline: 2px solid var(--lavender);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
@@ -54,546 +93,1177 @@
       clip: rect(0 0 0 0); white-space: nowrap;
     }
 
+    /* Scrollbars intégrées au thème */
+    .fretboard-scroll, .tab-scroll-wrapper, .drawer-body {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+    .fretboard-scroll::-webkit-scrollbar,
+    .tab-scroll-wrapper::-webkit-scrollbar,
+    .drawer-body::-webkit-scrollbar { height: 7px; width: 7px; }
+    .fretboard-scroll::-webkit-scrollbar-thumb,
+    .tab-scroll-wrapper::-webkit-scrollbar-thumb,
+    .drawer-body::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    /* ---------- Barre utilitaire du haut ---------- */
+    .topbar {
+      position: relative;
+      z-index: 50;
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      display: grid; place-items: center;
+    }
+    .brand-name {
+      font-size: 0.98rem; font-weight: 700; letter-spacing: -0.015em;
+      color: var(--text-1);
+    }
+
+    .source-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      max-width: 210px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--bg-sunken);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-2);
+      font-size: 0.82rem;
+    }
+    .source-chip svg { flex-shrink: 0; color: var(--accent); }
+    .source-chip span {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--text-1); font-weight: 500;
+    }
+
+    .tuning-chip {
+      display: inline-flex; align-items: center;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-2);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+
+    .topbar .btn {
+      padding: 5px 10px;
+    }
+
+    /* ---------- Boutons & Contrôles ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-1);
+      font-size: 0.82rem; font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      list-style: none;
+    }
+    .btn::-webkit-details-marker { display: none; }
+    .btn:hover { background: var(--bg-elevated); border-color: #4a5361; }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-soft {
+      background: var(--bg-elevated);
+      border-color: var(--border-subtle);
+    }
+    .btn-soft:hover { background: #303640; border-color: var(--border-strong); }
+
+    .btn.is-active,
+    .btn.active-preset {
+      border-color: var(--accent);
+      background: rgba(232, 163, 58, 0.14);
+      color: #fce3b4;
+    }
+
+    .btn-icon-only {
+      padding: 6px 8px;
+      min-width: 32px;
+    }
+
+    .rec-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--miss);
+      flex-shrink: 0;
+    }
+    .btn-record {
+      border-color: rgba(224, 93, 111, 0.48);
+      background: rgba(224, 93, 111, 0.12);
+      color: #fecdd3;
+    }
+    .btn-record:hover {
+      background: rgba(224, 93, 111, 0.22);
+      border-color: var(--miss);
+    }
+
+    .btn-record-primary {
+      background: var(--miss);
+      border-color: var(--miss);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-record-primary:hover {
+      background: #eb6f80;
+      border-color: #eb6f80;
+    }
+    .btn-record-primary .rec-dot { background: #fff; }
+    .btn-record-primary.is-recording {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .btn-record-primary.is-recording .rec-dot { background: var(--accent-ink); }
+
+    .saved-recordings-box {
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 5px;
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .saved-recordings-box[hidden] { display: none; }
+    .saved-recordings-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-3);
+      padding: 2px 10px;
+    }
+    .saved-rec-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .saved-rec-row .menu-item {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .saved-rec-row .menu-item span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: block;
+    }
+    .saved-rec-del {
+      width: 26px; height: 26px;
+      border: none; border-radius: 6px;
+      background: transparent; color: var(--text-3);
+      cursor: pointer; font-size: 1rem; line-height: 1;
+      flex-shrink: 0;
+    }
+    .saved-rec-del:hover {
+      background: rgba(224, 93, 111, 0.18);
+      color: #fecdd3;
+    }
+
+    /* ---------- Modale d'enregistrement guitare ---------- */
+    .recorder-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(14, 16, 19, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .recorder-overlay[hidden] { display: none; }
+
+    .recorder-modal {
+      width: min(520px, 100%);
+      background: var(--bg-bar);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .recorder-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .recorder-head-title {
+      display: flex; align-items: center; gap: 9px;
+      min-width: 0;
+    }
+    .recorder-head-title h3 { font-size: 0.98rem; font-weight: 700; }
+    .recorder-head-title .rec-dot.is-live {
+      animation: recPulse 1.1s ease-in-out infinite;
+    }
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .recorder-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-2);
+      font-size: 0.74rem; font-weight: 600;
+    }
+    .recorder-badge[data-phase="countIn"] {
+      background: rgba(232, 163, 58, 0.16);
+      border-color: rgba(232, 163, 58, 0.5);
+      color: #fce3b4;
+    }
+    .recorder-badge[data-phase="recording"] {
+      background: rgba(224, 93, 111, 0.18);
+      border-color: rgba(224, 93, 111, 0.55);
+      color: #fecdd3;
+    }
+
+    .recorder-body {
+      padding: 15px 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .recorder-field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .recorder-field {
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 0.8rem; color: var(--text-2);
+    }
+    .recorder-text-input {
+      cursor: text; width: 100%;
+    }
+    .recorder-options-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .recorder-bpm-field {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 0.8rem; color: var(--text-2);
+    }
+    .recorder-beat-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      transition: background 0.08s ease, transform 0.08s ease;
+    }
+    .recorder-beat-dot.is-flash {
+      background: var(--accent);
+      border-color: #fae1b5;
+      transform: scale(1.25);
+    }
+
+    .recorder-meter-card {
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg-sunken);
+      border: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .recorder-meter-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .recorder-timer {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .recorder-readouts { display: flex; align-items: center; gap: 6px; }
+    .recorder-clip-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(224, 93, 111, 0.2);
+      border: 1px solid var(--miss);
+      color: #fecdd3;
+      font-size: 0.74rem; font-weight: 600;
+    }
+    .recorder-clip-badge[hidden] { display: none; }
+    .recorder-vu {
+      height: 10px;
+      border-radius: 5px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .recorder-vu-fill {
+      height: 100%; width: 0%;
+      background: var(--hit);
+      transition: width 0.05s linear;
+    }
+    .recorder-vu-fill.is-hot { background: var(--accent); }
+    .recorder-vu-fill.is-clip { background: var(--miss); }
+    .recorder-status-text {
+      font-size: 0.82rem; color: var(--text-2);
+    }
+    .recorder-status-text.is-warn { color: #fce3b4; }
+    .recorder-status-text.is-error { color: #fecdd3; }
+
+    .recorder-last-take {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .recorder-last-take[hidden] { display: none; }
+    .recorder-last-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 0.8rem; color: var(--text-2); font-weight: 600;
+    }
+    .recorder-last-take audio {
+      width: 100%; height: 34px;
+    }
+
+    .recorder-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .recorder-field-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ---------- Menus déroulants ---------- */
+    details.menu { position: relative; }
+    details.menu > summary { cursor: pointer; }
+    details.menu[open] > summary {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+    .menu-panel {
+      position: absolute; right: 0; top: calc(100% + 8px); z-index: 85;
+      min-width: 245px;
+      padding: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .menu-panel.menu-wide { min-width: 340px; padding: 14px; gap: 11px; }
+    .menu-panel.shortcuts-panel { min-width: 300px; padding: 12px 14px; gap: 8px; }
+
+    .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: none; background: transparent;
+      color: var(--text-1); font-size: 0.84rem; text-align: left;
+      cursor: pointer;
+    }
+    .menu-item:hover, .menu-item.active-preset { background: rgba(255, 255, 255, 0.06); }
+    .menu-item small { display: block; color: var(--text-2); font-size: 0.75rem; }
+    .menu-item.btn {
+      justify-content: flex-start; border: none; border-radius: 7px;
+      padding: 8px 10px; font-weight: 500; white-space: normal;
+    }
+    .menu-item.btn.active-preset { background: rgba(232, 163, 58, 0.14); color: #fce3b4; }
+    .menu-item.btn.active-preset span::before {
+      content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px;
+      border-radius: 50%; background: var(--accent); vertical-align: middle;
+    }
+
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 0.84rem; color: var(--text-1);
+    }
+    .setting-row > span:first-child { color: var(--text-2); }
+    .studio-select {
+      background: var(--bg-sunken);
+      color: var(--text-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .rhythm-box {
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 5px; padding: 9px 10px 3px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .rhythm-note { margin: 0; color: var(--text-2); font-size: 0.76rem; max-width: 290px; }
+    .rhythm-input { width: 88px; cursor: text; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .switch { position: relative; display: inline-block; width: 38px; height: 22px; cursor: pointer; }
+    .switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .switch i {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: var(--bg-sunken); border: 1px solid var(--border-strong);
+      transition: background 0.14s ease;
+    }
+    .switch i::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--text-2);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .switch input:checked + i { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + i::after { transform: translateX(16px); background: var(--accent-ink); }
+    .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .shortcut-list { display: flex; flex-direction: column; gap: 6px; }
+    .shortcut-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 0.8rem; color: var(--text-2);
+    }
+    .kbd-key {
+      font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+      font-size: 0.73rem; font-weight: 600;
+      padding: 2px 6px; border-radius: 5px;
+      background: var(--bg-sunken); border: 1px solid var(--border-strong);
+      color: var(--text-1); white-space: nowrap;
+    }
+
+    /* ---------- Bandeau de traitement ---------- */
+    .busy {
+      padding: 8px 20px 0;
+      background: var(--bg-app);
+    }
+    .busy[hidden] { display: none; }
+    .busy-inner {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(232, 163, 58, 0.12);
+      border: 1px solid rgba(232, 163, 58, 0.4);
+      color: #fce3b4;
+      font-size: 0.84rem;
+    }
+    .spinner {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid rgba(232, 163, 58, 0.3);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Espace central (Pupitre sans scroll sur desktop) ---------- */
+    .workspace {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 8px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    @media (min-width: 900px) and (min-height: 680px) {
+      .workspace { overflow: hidden; }
+    }
+
+    /* Barre d'accord et d'état compacte */
+    .stage-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+
+    .stage-now {
+      display: flex;
+      align-items: center;
+      gap: 10px 14px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .now-chord {
+      font-size: 1.42rem;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text-1);
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .now-context-pill {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--bg-sunken);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+    .now-context-pill:empty { display: none; }
+
+    .now-meta {
+      color: var(--text-2);
+      font-size: 0.84rem;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hand-pos-pill {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(232, 163, 58, 0.12);
+      border: 1px solid rgba(232, 163, 58, 0.32);
+      color: #fce3b4;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .main-loop-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(232, 163, 58, 0.16);
+      border: 1px solid rgba(232, 163, 58, 0.5);
+      color: #fce3b4;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .main-loop-badge[hidden] { display: none; }
+    .loop-clear-x {
+      border: none; background: transparent; color: inherit;
+      cursor: pointer; font-size: 0.95rem; line-height: 1;
+      padding: 0 2px; border-radius: 4px;
+    }
+    .loop-clear-x:hover { background: rgba(232, 163, 58, 0.25); }
+
+    .legend {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      font-size: 0.79rem; color: var(--text-2);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot-melody { background: var(--accent); }
+    .dot-harmony { background: var(--steel); border: 1px solid var(--steel-border); }
+    .finger-key { color: var(--text-3); font-size: 0.77rem; }
+
+    /* ---------- Manche de guitare tactile ---------- */
+    .fretboard-deck {
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px 6px;
+    }
+
+    .fretboard-scroll { overflow-x: auto; padding-bottom: 4px; }
+
+    .fretboard {
+      display: grid;
+      /* 1 colonne sillet/cordes + 1 frette 0 + 19 frettes graduées = 21 colonnes */
+      grid-template-columns:
+        68px 50px
+        1.38fr 1.32fr 1.26fr 1.21fr 1.16fr 1.11fr 1.07fr 1.03fr 0.99fr 0.95fr
+        0.92fr 0.89fr 0.86fr 0.83fr 0.80fr 0.78fr 0.76fr 0.74fr 0.72fr;
+      min-width: 980px;
+      position: relative;
+      background: linear-gradient(180deg, var(--wood-top) 0%, var(--wood-mid) 50%, var(--wood-bot) 100%);
+      border-radius: 8px;
+      border: 1px solid var(--wood-border);
+      overflow: hidden;
+      user-select: none;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .fret-header {
+      color: var(--text-3);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 5px 0;
+      background: rgba(15, 13, 11, 0.55);
+      border-bottom: 1px solid #2f2823;
+    }
+    .fret-header.inlay-fret { color: var(--text-2); }
+    .fret-header.active-hand-zone {
+      background: rgba(232, 163, 58, 0.14);
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .string-label {
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.76rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      height: clamp(37px, 5vh, 44px);
+      border-right: 1px solid #2f2823;
+      background: #141210;
+    }
+
+    .string-status-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      font-size: 0.75rem;
+      line-height: 1;
+    }
+    .string-status-dot.muted { color: #545c68; font-weight: 500; }
+    .string-status-dot.open { color: var(--nut-bone); font-weight: 700; }
+    .string-status-dot.fretted { color: var(--accent); font-weight: 700; }
+
+    .fret-cell {
+      position: relative;
+      height: clamp(37px, 5vh, 44px);
+      border-right: 2px solid var(--fret-wire);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .fret-cell.in-hand-span { background: rgba(232, 163, 58, 0.06); }
+    .fret-cell.open-fret {
+      background: rgba(12, 10, 9, 0.65);
+      border-right: 5px solid var(--nut-bone);
+    }
+    .fretboard.has-capo .fret-cell.open-fret {
+      border-right-color: var(--accent);
+    }
+
+    .fret-cell::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      transform: translateY(-50%);
+      height: var(--string-thickness, 2px);
+      background: linear-gradient(to bottom, #e5e8ee, #939aa6);
+      z-index: 1;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+    .fret-cell[data-cell-string="4"]::before,
+    .fret-cell[data-cell-string="5"]::before,
+    .fret-cell[data-cell-string="6"]::before {
+      background: repeating-linear-gradient(90deg, #bfa688 0px, #bfa688 2px, #877156 2px, #877156 3px);
+    }
+    .fret-cell.string-ringing::before {
+      background: linear-gradient(to bottom, #fff2d6, var(--accent)) !important;
+      box-shadow: 0 0 8px rgba(232, 163, 58, 0.75);
+    }
+
+    .fret-cell:hover .note-marker:not(.highlighted) {
+      opacity: 0.78;
+      transform: scale(0.9);
+      background: var(--bg-elevated);
+      color: var(--text-1);
+      border: 1px solid var(--border-strong);
+    }
+
+    .note-marker {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.7rem; font-weight: 700; line-height: 1.02;
+      z-index: 2;
+      opacity: 0; transform: scale(0.7);
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+      position: relative;
+    }
+    .note-marker .finger-sub { font-size: 0.56rem; font-weight: 600; opacity: 0.88; }
+
+    .fretboard.show-ghosts .note-marker {
+      opacity: 0.34; transform: scale(0.84);
+      background: #141210; color: var(--text-2); border: 1px solid #443b34;
+    }
+    .note-marker.highlighted {
+      opacity: 1 !important; transform: scale(1) !important;
+      background: var(--steel); color: #f7faff;
+      border: 2px solid var(--steel-border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+    .note-marker.highlighted.is-melody {
+      background: var(--accent); color: var(--accent-ink);
+      border-color: #fae1b5;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    }
+    .note-marker.plucked {
+      transform: scale(1.15) !important;
+      box-shadow: 0 0 14px rgba(232, 163, 58, 0.75), 0 0 0 2px #fff !important;
+    }
+
+    .inlay-dot {
+      position: absolute; width: 9px; height: 9px;
+      background: rgba(216, 207, 192, 0.24);
+      border-radius: 50%; z-index: 0; pointer-events: none;
+    }
+
+    /* ---------- Zone basse : Tablature / Entraînement ---------- */
+    .lower-deck {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    #tabPanel {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-head {
+      flex: 0 0 auto;
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .panel-head-left { display: flex; align-items: baseline; gap: 10px; }
+    .panel-head h3 { font-size: 0.94rem; font-weight: 600; color: var(--text-1); }
+    .panel-head .hint { color: var(--text-3); font-size: 0.78rem; }
+    #songMetaInfo {
+      color: var(--text-2); font-size: 0.8rem;
+      font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    }
+
+    .tab-scroll-wrapper {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      background: var(--bg-sunken);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .tab-grid {
+      display: inline-flex; align-items: stretch; min-width: 100%;
+      font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    }
+    .tab-string-headers {
+      display: flex; flex-direction: column;
+      padding-right: 10px; margin-right: 6px;
+      border-right: 2px solid var(--border-strong);
+      user-select: none;
+    }
+    .tab-string-name {
+      height: 25px; display: flex; align-items: center;
+      font-size: 0.78rem; font-weight: 700; color: var(--text-2);
+    }
+    .tab-label-spacer {
+      height: 24px; margin-top: 5px;
+      font-family: var(--font-ui); font-size: 0.72rem; color: var(--text-3);
+      display: flex; align-items: center;
+    }
+
+    .tab-column {
+      position: relative;
+      display: flex; flex-direction: column;
+      min-width: 60px; padding: 3px 5px;
+      border-radius: 6px; cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .tab-column:hover { background: rgba(255, 255, 255, 0.04); }
+    .tab-column.in-loop { background: rgba(232, 163, 58, 0.07); }
+    .tab-column.loop-start { box-shadow: inset 2px 0 0 var(--accent); }
+    .tab-column.loop-end { box-shadow: inset -2px 0 0 var(--accent); }
+    .tab-column.loop-start.loop-end {
+      box-shadow: inset 2px 0 0 var(--accent), inset -2px 0 0 var(--accent);
+    }
+    .tab-column.loop-start::before,
+    .tab-column.loop-end::after {
+      position: absolute; top: 1px;
+      font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700;
+      color: var(--accent); line-height: 1; pointer-events: none;
+    }
+    .tab-column.loop-start::before { content: "A"; left: 4px; }
+    .tab-column.loop-end::after { content: "B"; right: 4px; }
+
+    .tab-column.active {
+      background: rgba(232, 163, 58, 0.16);
+      outline: 1px solid rgba(232, 163, 58, 0.65);
+    }
+    .tab-cell {
+      height: 25px; display: flex; align-items: center; justify-content: center;
+      position: relative; font-size: 0.86rem; color: var(--text-1);
+    }
+    .tab-cell::before {
+      content: ""; position: absolute; left: -5px; right: -5px; top: 50%;
+      height: 1px; background: #2d323c; z-index: 0;
+    }
+    .tab-fret-num {
+      position: relative; z-index: 1;
+      padding: 1px 6px; border-radius: 5px;
+      background: var(--bg-sunken); font-weight: 700;
+    }
+    .tab-column.active .tab-fret-num { background: var(--steel); color: #f7faff; }
+    .tab-column.active .tab-fret-num.is-melody { background: var(--accent); color: var(--accent-ink); }
+    .tab-col-footer {
+      height: 24px; margin-top: 5px; padding-top: 3px;
+      border-top: 1px solid var(--border-subtle);
+      display: block; text-align: center; line-height: 20px;
+      font-family: var(--font-ui); font-size: 0.72rem; color: var(--text-3);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 68px;
+    }
+    .tab-column.active .tab-col-footer { color: #fce3b4; font-weight: 600; }
+
+    /* ---------- Dock fixe en bas : Transport, Boucle, Vitesse, Réglages ---------- */
+    .transport-dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 45;
+      background: var(--bg-bar);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .progress {
+      position: relative;
+      height: 6px;
+      background: var(--bg-sunken);
+      cursor: pointer;
+      transition: height 0.12s ease;
+    }
+    .progress:hover { height: 9px; }
+
+    .progress-loop-range {
+      position: absolute;
+      top: 0; bottom: 0;
+      background: rgba(232, 163, 58, 0.25);
+      border-left: 2px solid var(--accent);
+      border-right: 2px solid var(--accent);
+      pointer-events: none;
+    }
+    .progress-loop-range[hidden] { display: none; }
+
+    #progressFill {
+      position: relative;
+      height: 100%; width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+      pointer-events: none;
+    }
+
+    .dock-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      height: 34px; min-width: 34px; padding: 0 7px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-1);
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      cursor: pointer;
+      font-size: 0.78rem; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .icon-btn:hover { background: var(--bg-elevated); border-color: #4a5361; }
+    .icon-btn:active { transform: translateY(1px); }
+
+    .play-btn {
+      height: 36px; min-width: 92px; padding: 0 16px;
+      border-radius: 7px; border: 1px solid var(--accent);
+      background: var(--accent); color: var(--accent-ink);
+      font-size: 0.86rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .play-btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .play-btn:active { transform: translateY(1px); }
+    .play-btn .icon-pause { display: none; }
+    .play-btn.is-playing .icon-play { display: none; }
+    .play-btn.is-playing .icon-pause { display: block; }
+
+    .dock-divider {
+      width: 1px; height: 22px; background: var(--border-subtle);
+      margin: 0 2px;
+    }
+
+    .loop-btn.is-active {
+      border-color: var(--accent);
+      background: rgba(232, 163, 58, 0.16);
+      color: #fce3b4;
+    }
+    .loop-btn.is-setting {
+      border-color: var(--accent);
+      border-style: dashed;
+      color: var(--accent);
+    }
+
+    .speed-control {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 3px 8px 3px 3px;
+      border-radius: 7px;
+      background: var(--bg-sunken);
+      border: 1px solid var(--border-subtle);
+    }
+    .speed-presets { display: inline-flex; gap: 2px; }
+    .speed-chip {
+      border: none; background: transparent; color: var(--text-2);
+      padding: 4px 7px; border-radius: 5px;
+      font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+      font-size: 0.74rem; font-weight: 600; cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .speed-chip:hover { color: var(--text-1); background: rgba(255, 255, 255, 0.05); }
+    .speed-chip.active {
+      background: var(--bg-elevated);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+    #speedSlider {
+      accent-color: var(--accent);
+      width: 68px; cursor: pointer;
+    }
+    #speedValue {
+      font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+      font-size: 0.76rem; font-weight: 600; color: var(--text-1);
+      min-width: 38px; text-align: right;
+    }
+
+    .segmented {
+      display: inline-flex; padding: 2px; gap: 2px;
+      background: var(--bg-sunken);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+    }
+    .diff-btn {
+      border: none; background: transparent; color: var(--text-2);
+      padding: 4px 9px; border-radius: 5px;
+      font-size: 0.78rem; font-weight: 500; cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .diff-btn:hover { color: var(--text-1); }
+    .diff-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-1);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+    .segmented.is-inactive { opacity: 0.45; }
+
+    /* ---------- Tiroir latéral : Outils & Détails ---------- */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 70;
+      background: rgba(0, 0, 0, 0.48);
+    }
+    .drawer-backdrop[hidden] { display: none; }
+
+    .inspector-drawer {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: min(390px, 94vw);
+      z-index: 75;
+      background: var(--bg-bar);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column;
+    }
+    .inspector-drawer[hidden] { display: none; }
+
+    .drawer-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .drawer-head h3 { font-size: 0.98rem; font-weight: 700; }
+
+    .drawer-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 16px 18px 24px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    .drawer-section { display: flex; flex-direction: column; gap: 10px; }
+    .detail-title { font-size: 0.82rem; color: var(--text-2); font-weight: 600; }
+
+    .metrics-group {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .metric-box {
+      padding: 9px 12px; border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .metric-label { font-size: 0.75rem; color: var(--text-3); }
+    .metric-val {
+      font-size: 0.92rem; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint-box {
+      padding: 10px 12px; border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 0.8rem; color: var(--text-2);
+    }
+
+    .coords-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .coord-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 7px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      font-size: 0.8rem; color: var(--text-2); cursor: pointer;
+      transition: border-color 0.12s ease;
+    }
+    .coord-badge:hover { border-color: var(--accent); }
+    .coord-badge strong { color: var(--text-1); font-family: var(--font-mono); }
+
+    .explorer-body { display: flex; flex-direction: column; gap: 10px; }
+    .note-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+    .note-btn {
+      min-width: 38px; padding: 6px 8px;
+      border-radius: 6px; border: 1px solid var(--border-strong);
+      background: var(--bg-surface); color: var(--text-1);
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .note-btn:hover { background: var(--bg-elevated); }
+    .note-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .explorer-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .inline-check { display: inline-flex; align-items: center; gap: 7px; color: var(--text-2); font-size: 0.82rem; cursor: pointer; }
+    .inline-check input { accent-color: var(--accent); }
+
     /* ---------- Fenêtre de dépôt ---------- */
     .drop-overlay {
       position: fixed; inset: 0; z-index: 999;
-      background: rgba(18, 13, 31, 0.86);
-      backdrop-filter: blur(8px);
+      background: rgba(17, 19, 22, 0.88);
+      backdrop-filter: blur(4px);
       display: flex; align-items: center; justify-content: center;
       opacity: 0; pointer-events: none;
       transition: opacity 0.16s ease;
     }
     .drop-overlay.active { opacity: 1; pointer-events: auto; }
     .drop-box {
-      border: 2px dashed var(--violet);
-      background: var(--plum);
-      padding: 56px 72px;
-      border-radius: 28px;
-      text-align: center;
-      box-shadow: 0 30px 80px rgba(8, 3, 20, 0.7);
-    }
-    .drop-box h2 { font-size: 1.6rem; font-weight: 600; margin-bottom: 8px; }
-    .drop-box p { color: var(--text-2); }
-
-    /* ---------- Barre du haut ---------- */
-    .topbar {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 22px 32px 10px;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-mark {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(145deg, var(--violet), #5b21b6);
-      display: grid; place-items: center;
-      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
-    }
-    .brand-name { font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; }
-
-    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    .source-chip {
-      display: flex; align-items: center; gap: 8px;
-      max-width: 280px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: var(--plum);
-      border: 1px solid var(--line-soft);
-      color: var(--text-2);
-      font-size: 0.86rem;
-    }
-    .source-chip svg { flex-shrink: 0; color: var(--lavender); }
-    .source-chip span {
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text);
-    }
-
-    /* ---------- Boutons ---------- */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 9px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--text);
-      font-size: 0.88rem; font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
-      list-style: none;
-    }
-    .btn::-webkit-details-marker { display: none; }
-    .btn:hover { background: var(--plum-2); border-color: #4b3b82; }
-    .btn:active { transform: translateY(1px); }
-    .btn-primary {
-      background: var(--violet-strong);
-      border-color: var(--violet-strong);
-      font-weight: 600;
-    }
-    .btn-primary:hover { background: var(--violet); border-color: var(--violet); }
-    .btn-soft { background: var(--plum-2); border-color: transparent; }
-    .btn-soft:hover { background: var(--plum-3); }
-    .btn.active-preset { border-color: var(--violet); background: rgba(139, 92, 246, 0.16); color: var(--lavender); }
-
-    /* ---------- Menus déroulants ---------- */
-    details.menu { position: relative; }
-    details.menu > summary { cursor: pointer; }
-    details.menu[open] > summary { background: var(--plum-2); border-color: #4b3b82; }
-    .menu-panel {
-      position: absolute; right: 0; top: calc(100% + 10px); z-index: 60;
-      min-width: 250px;
-      padding: 10px;
-      background: var(--plum-2);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 24px 60px rgba(6, 2, 16, 0.65);
-      display: flex; flex-direction: column; gap: 4px;
-    }
-    .menu-panel.menu-wide { min-width: 350px; padding: 16px; gap: 14px; }
-    .menu-item {
-      display: flex; align-items: center; gap: 10px;
-      width: 100%;
-      padding: 10px 12px;
+      border: 2px dashed var(--accent);
+      background: var(--bg-surface);
+      padding: 44px 56px;
       border-radius: 12px;
-      border: none; background: transparent;
-      color: var(--text); font-size: 0.9rem; text-align: left;
-      cursor: pointer;
-    }
-    .menu-item:hover, .menu-item.active-preset { background: var(--plum-3); }
-    .menu-item small { display: block; color: var(--text-2); font-size: 0.78rem; }
-    .menu-item.btn {
-      justify-content: flex-start; border: none; border-radius: 12px;
-      padding: 10px 12px; font-weight: 500; white-space: normal;
-    }
-    .menu-item.btn.active-preset { background: var(--plum-3); color: var(--text); }
-    .menu-item.btn.active-preset span::before {
-      content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px;
-      border-radius: 50%; background: var(--violet); vertical-align: middle;
-    }
-
-    .setting-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      font-size: 0.9rem; color: var(--text);
-    }
-    .setting-row > span:first-child { color: var(--text-2); }
-    .studio-select {
-      background: var(--plum);
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 0.86rem;
-      cursor: pointer;
-    }
-    .rhythm-box { border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 12px 4px; display: flex; flex-direction: column; gap: 8px; }
-    .rhythm-note { margin: 0; color: var(--text-2); font-size: 0.78rem; max-width: 300px; }
-    .rhythm-input { width: 90px; cursor: text; }
-    .setting-row input[type="range"] { accent-color: var(--violet); width: 120px; cursor: pointer; }
-    #speedValue { font-family: var(--font-mono); font-size: 0.82rem; min-width: 38px; text-align: right; }
-
-    .switch { position: relative; display: inline-block; width: 40px; height: 24px; cursor: pointer; }
-    .switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-    .switch i {
-      position: absolute; inset: 0; border-radius: 999px;
-      background: var(--plum); border: 1px solid var(--line);
-      transition: background 0.14s ease;
-    }
-    .switch i::after {
-      content: ""; position: absolute; top: 3px; left: 3px;
-      width: 16px; height: 16px; border-radius: 50%;
-      background: var(--text-2);
-      transition: transform 0.14s ease, background 0.14s ease;
-    }
-    .switch input:checked + i { background: var(--violet-strong); border-color: var(--violet-strong); }
-    .switch input:checked + i::after { transform: translateX(16px); background: #fff; }
-    .switch input:focus-visible + i { outline: 2px solid var(--lavender); outline-offset: 2px; }
-
-    /* ---------- Bandeau de traitement ---------- */
-    .busy {
-      max-width: 1240px; margin: 6px auto 0;
-      padding: 0 32px;
-    }
-    .busy[hidden] { display: none; }
-    .busy-inner {
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 18px;
-      border-radius: 14px;
-      background: rgba(139, 92, 246, 0.14);
-      border: 1px solid rgba(139, 92, 246, 0.4);
-      color: var(--lavender);
-      font-size: 0.9rem;
-    }
-    .spinner {
-      width: 16px; height: 16px; border-radius: 50%;
-      border: 2px solid rgba(196, 181, 253, 0.3);
-      border-top-color: var(--lavender);
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ---------- Mise en page ---------- */
-    .workspace {
-      max-width: 1240px; margin: 0 auto;
-      padding: 12px 32px 56px;
-      display: flex; flex-direction: column; gap: 22px;
-    }
-
-    /* ---------- Scène : accord + manche ---------- */
-    .stage {
-      background: var(--plum);
-      border: 1px solid var(--line-soft);
-      border-radius: 28px;
-      padding: 28px 30px 22px;
-      display: flex; flex-direction: column; gap: 22px;
-      box-shadow: 0 30px 80px rgba(6, 2, 16, 0.45);
-    }
-    .stage-top {
-      display: flex; align-items: flex-end; justify-content: space-between;
-      gap: 24px; flex-wrap: wrap;
-    }
-    .now { min-width: 0; flex: 1 1 300px; }
-    .now-context { display: block; min-height: 1.3em; color: var(--lavender); font-size: 0.92rem; }
-    .now-chord {
-      font-size: clamp(2.3rem, 5.4vw, 4.2rem);
-      font-weight: 700; line-height: 1.02; letter-spacing: -0.035em;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    .now-meta { margin-top: 6px; color: var(--text-2); font-size: 0.9rem; }
-
-    .transport { display: flex; align-items: center; gap: 10px; }
-    .icon-btn {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 1px solid var(--line);
-      background: transparent; color: var(--text);
-      display: grid; place-items: center; cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease;
-    }
-    .icon-btn:hover { background: var(--plum-2); border-color: #4b3b82; }
-    .play-btn {
-      min-width: 128px; height: 52px; padding: 0 26px;
-      border-radius: 999px; border: none;
-      background: var(--violet-strong); color: #fff;
-      font-size: 1rem; font-weight: 600; cursor: pointer;
-      box-shadow: 0 10px 28px rgba(124, 58, 237, 0.45);
-      transition: background 0.14s ease, transform 0.14s ease;
-    }
-    .play-btn:hover { background: var(--violet); }
-    .play-btn:active { transform: translateY(1px); }
-
-    .progress {
-      height: 6px; border-radius: 999px;
-      background: var(--plum-3); cursor: pointer; overflow: hidden;
-    }
-    .progress > div {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, var(--violet-strong), var(--orchid));
-      border-radius: 999px;
-      transition: width 0.18s ease;
-    }
-
-    .fretboard-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px 24px; flex-wrap: wrap;
-      font-size: 0.86rem; color: var(--text-2);
-    }
-    .fretboard-head .where { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    #handPositionBadge { color: var(--lavender); font-weight: 500; }
-    .legend { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
-    .dot-melody { background: var(--orchid); }
-    .dot-harmony { background: var(--violet); }
-
-    .fretboard-scroll { overflow-x: auto; padding-bottom: 6px; margin: 0 -4px; }
-    .fretboard-scroll, .tab-scroll-wrapper { scrollbar-width: thin; scrollbar-color: var(--plum-3) transparent; }
-    .fretboard-scroll::-webkit-scrollbar { height: 8px; }
-    .fretboard-scroll::-webkit-scrollbar-thumb { background: var(--plum-3); border-radius: 999px; }
-
-    .fretboard {
-      display: grid;
-      grid-template-columns: 62px 52px repeat(19, minmax(44px, 1fr));
-      min-width: 1010px;
-      margin: 0 4px;
-      position: relative;
-      background: linear-gradient(180deg, #150f28 0%, #1d1637 50%, #150f28 100%);
-      border-radius: 16px;
-      border: 1px solid var(--line);
-      overflow: hidden;
-      user-select: none;
-      box-shadow: inset 0 2px 14px rgba(5, 2, 14, 0.6);
-    }
-
-    .fret-header {
-      color: var(--text-3);
-      font-family: var(--font-mono);
-      font-size: 0.72rem; font-weight: 500;
       text-align: center;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--line-soft);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
     }
-    .fret-header.inlay-fret { color: var(--text-2); }
-    .fret-header.active-hand-zone {
-      background: rgba(139, 92, 246, 0.22);
-      color: var(--lavender);
-      border-bottom: 2px solid var(--violet);
-    }
-
-    .string-label {
-      color: var(--text-2);
-      font-family: var(--font-mono);
-      font-weight: 700; font-size: 0.76rem;
-      display: flex; align-items: center; justify-content: center;
-      height: 44px;
-      border-right: 1px solid var(--line-soft);
-      background: rgba(10, 6, 22, 0.35);
-    }
-    .string-status-dot { display: none; }
-
-    .fret-cell {
-      position: relative;
-      height: 44px;
-      border-right: 2px solid #43366f;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-    }
-    .fret-cell.in-hand-span { background: rgba(139, 92, 246, 0.08); }
-    .fret-cell.open-fret {
-      background: rgba(8, 4, 18, 0.5);
-      border-right: 6px solid #d6ccf7;
-    }
-    .fret-cell::before {
-      content: "";
-      position: absolute; left: 0; right: 0; top: 50%;
-      transform: translateY(-50%);
-      height: var(--string-thickness, 2px);
-      background: linear-gradient(to bottom, #ece8fb, #8e84b8);
-      z-index: 1;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-      transition: background 0.12s ease, box-shadow 0.12s ease;
-    }
-    .fret-cell.string-ringing::before {
-      background: linear-gradient(to bottom, #fbe8ff, var(--orchid));
-      box-shadow: 0 0 10px rgba(240, 171, 252, 0.8);
-    }
-    .fret-cell:hover .note-marker:not(.highlighted) {
-      opacity: 0.7; transform: scale(0.88);
-      background: var(--plum-3); color: var(--text);
-      border: 1px solid var(--text-3);
-    }
-
-    .note-marker {
-      width: 33px; height: 33px; border-radius: 50%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-family: var(--font-mono);
-      font-size: 0.66rem; font-weight: 700; line-height: 1.05;
-      z-index: 2;
-      opacity: 0; transform: scale(0.6);
-      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
-      position: relative;
-    }
-    .note-marker .finger-sub { font-size: 0.56rem; font-weight: 500; opacity: 0.85; }
-
-    .fretboard.show-ghosts .note-marker {
-      opacity: 0.3; transform: scale(0.8);
-      background: #110b22; color: #b4abd6; border: 1px solid #4a3d78;
-    }
-    .note-marker.highlighted {
-      opacity: 1 !important; transform: scale(1) !important;
-      background: var(--violet-strong); color: #fff;
-      border: 2px solid #ddd6fe;
-      box-shadow: 0 4px 14px rgba(5, 2, 14, 0.7), 0 0 14px rgba(139, 92, 246, 0.55);
-    }
-    .note-marker.highlighted.is-melody {
-      background: var(--orchid); color: #2b0a3d;
-      border-color: #fff;
-      box-shadow: 0 4px 14px rgba(5, 2, 14, 0.7), 0 0 16px rgba(240, 171, 252, 0.55);
-    }
-    .note-marker.plucked {
-      transform: scale(1.2) !important;
-      box-shadow: 0 0 22px var(--orchid), 0 0 8px #fff !important;
-    }
-    .inlay-dot {
-      position: absolute; width: 10px; height: 10px;
-      background: rgba(214, 204, 247, 0.18);
-      border-radius: 50%; z-index: 0; pointer-events: none;
-    }
-
-    /* ---------- Réglages principaux : style de jeu & niveau ---------- */
-    .controls { display: flex; gap: 14px 40px; flex-wrap: wrap; align-items: flex-start; padding: 0 6px; }
-    .field { display: flex; flex-direction: column; gap: 8px; }
-    .field-label { color: var(--text-2); font-size: 0.86rem; }
-    .field-hint { color: var(--text-3); font-size: 0.8rem; max-width: 340px; min-height: 2.4em; }
-
-    .segmented {
-      display: inline-flex; padding: 4px; gap: 2px;
-      background: var(--plum);
-      border: 1px solid var(--line-soft);
-      border-radius: 999px;
-    }
-    .diff-btn {
-      border: none; background: transparent; color: var(--text-2);
-      padding: 8px 18px; border-radius: 999px;
-      font-size: 0.9rem; font-weight: 500; cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease;
-    }
-    .diff-btn:hover { color: var(--text); }
-    .diff-btn.active { background: var(--violet-strong); color: #fff; font-weight: 600; }
-    .segmented.is-inactive { opacity: 0.45; }
-
-    /* ---------- Panneaux ---------- */
-    .panel {
-      background: var(--plum);
-      border: 1px solid var(--line-soft);
-      border-radius: 22px;
-      padding: 22px 24px;
-    }
-    .panel-head {
-      display: flex; align-items: baseline; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .panel-head h3 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; }
-    .panel-head .hint { color: var(--text-3); font-size: 0.84rem; margin-left: auto; }
-    #songMetaInfo { color: var(--text-2); font-size: 0.86rem; }
-
-    .tab-scroll-wrapper {
-      overflow-x: auto;
-      background: var(--ink);
-      border: 1px solid var(--line-soft);
-      border-radius: 16px;
-      padding: 14px 16px;
-    }
-    .tab-scroll-wrapper::-webkit-scrollbar { height: 8px; }
-    .tab-scroll-wrapper::-webkit-scrollbar-thumb { background: var(--plum-3); border-radius: 999px; }
-    .tab-grid { display: inline-flex; align-items: stretch; min-width: 100%; font-family: var(--font-mono); }
-    .tab-string-headers {
-      display: flex; flex-direction: column;
-      padding-right: 10px; margin-right: 6px;
-      border-right: 2px solid var(--line);
-      user-select: none;
-    }
-    .tab-string-name {
-      height: 26px; display: flex; align-items: center;
-      font-size: 0.8rem; font-weight: 700; color: var(--lavender);
-    }
-    .tab-label-spacer {
-      height: 28px; margin-top: 6px;
-      font-family: var(--font-ui); font-size: 0.74rem; color: var(--text-3);
-      display: flex; align-items: center;
-    }
-    .tab-column {
-      display: flex; flex-direction: column;
-      min-width: 62px; padding: 4px 6px;
-      border-radius: 12px; cursor: pointer;
-      transition: background 0.12s ease;
-    }
-    .tab-column:hover { background: rgba(196, 181, 253, 0.06); }
-    .tab-column.active {
-      background: rgba(139, 92, 246, 0.18);
-      outline: 1px solid rgba(139, 92, 246, 0.6);
-    }
-    .tab-cell {
-      height: 26px; display: flex; align-items: center; justify-content: center;
-      position: relative; font-size: 0.84rem; color: var(--text);
-    }
-    .tab-cell::before {
-      content: ""; position: absolute; left: -6px; right: -6px; top: 50%;
-      height: 1px; background: #2f2552; z-index: 0;
-    }
-    .tab-fret-num {
-      position: relative; z-index: 1;
-      padding: 1px 6px; border-radius: 6px;
-      background: var(--ink); font-weight: 700;
-    }
-    .tab-column.active .tab-fret-num { background: var(--violet-strong); color: #fff; }
-    .tab-column.active .tab-fret-num.is-melody { background: var(--orchid); color: #2b0a3d; }
-    .tab-col-footer {
-      height: 28px; margin-top: 6px; padding-top: 4px;
-      border-top: 1px solid var(--line-soft);
-      display: block; text-align: center; line-height: 24px;
-      font-family: var(--font-ui); font-size: 0.74rem; color: var(--text-3);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      max-width: 72px;
-    }
-    .tab-column.active .tab-col-footer { color: var(--lavender); font-weight: 600; }
-
-    /* ---------- Détails repliables ---------- */
-    .details-panel > summary {
-      list-style: none; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 1.02rem; font-weight: 600;
-    }
-    .details-panel > summary::-webkit-details-marker { display: none; }
-    .details-panel > summary::after {
-      content: ""; width: 9px; height: 9px;
-      border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2);
-      transform: rotate(45deg); transition: transform 0.16s ease; margin-right: 4px;
-    }
-    .details-panel[open] > summary::after { transform: rotate(-135deg); }
-    .details-body { margin-top: 18px; display: flex; flex-direction: column; gap: 22px; }
-
-    .metrics-group { display: flex; gap: 14px; flex-wrap: wrap; }
-    .metric-box {
-      flex: 1 1 150px;
-      padding: 12px 16px; border-radius: 14px;
-      background: var(--plum-2);
-      display: flex; flex-direction: column; gap: 2px;
-    }
-    .metric-label { font-size: 0.8rem; color: var(--text-2); }
-    .metric-val { font-size: 1.02rem; font-weight: 600; }
-
-    .detail-title { font-size: 0.9rem; color: var(--text-2); margin-bottom: 10px; font-weight: 500; }
-    .coords-list { display: flex; flex-wrap: wrap; gap: 8px; }
-    .coord-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 8px 14px; border-radius: 999px;
-      background: var(--plum-2); border: 1px solid transparent;
-      font-size: 0.84rem; color: var(--text-2); cursor: pointer;
-      transition: border-color 0.12s ease;
-    }
-    .coord-badge:hover { border-color: var(--violet); }
-    .coord-badge strong { color: var(--text); font-family: var(--font-mono); }
-    .finger-key { font-size: 0.82rem; color: var(--text-3); }
-
-    .explorer-body { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
-    .note-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-    .note-btn {
-      min-width: 42px; padding: 7px 10px;
-      border-radius: 10px; border: 1px solid var(--line);
-      background: transparent; color: var(--text);
-      font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; cursor: pointer;
-    }
-    .note-btn:hover { background: var(--plum-2); }
-    .note-btn.active { background: var(--violet-strong); border-color: var(--violet-strong); color: #fff; }
-    .inline-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 0.86rem; cursor: pointer; }
-    .inline-check input { accent-color: var(--violet); }
+    .drop-box h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 6px; }
+    .drop-box p { color: var(--text-2); font-size: 0.9rem; }
 
     /* ---------- Notification ---------- */
     .toast {
-      position: fixed; bottom: 26px; left: 50%;
-      transform: translate(-50%, 90px);
-      background: var(--plum-3);
-      border: 1px solid var(--violet);
-      color: var(--text);
-      padding: 12px 20px; border-radius: 999px;
-      font-size: 0.9rem;
-      max-width: min(92vw, 640px);
-      box-shadow: 0 18px 48px rgba(6, 2, 16, 0.7);
+      position: fixed; bottom: 82px; left: 50%;
+      transform: translate(-50%, 40px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-1);
+      padding: 9px 16px; border-radius: 8px;
+      font-size: 0.84rem;
+      max-width: min(92vw, 600px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
       opacity: 0; pointer-events: none;
-      transition: transform 0.22s ease, opacity 0.22s ease;
+      transition: transform 0.2s ease, opacity 0.2s ease;
       z-index: 1000;
     }
     .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-    /* ---------- Responsive ---------- */
-    @media (max-width: 720px) {
-      .topbar, .workspace, .busy { padding-left: 16px; padding-right: 16px; }
-      .stage { padding: 20px 16px 16px; border-radius: 22px; }
-      .transport { width: 100%; justify-content: space-between; }
+    /* ---------- Responsive / Écrans compacts ---------- */
+    @media (max-width: 899px), (max-height: 679px) {
+      .topbar, .workspace, .busy { padding-left: 14px; padding-right: 14px; }
+      .workspace, .lower-deck, #tabPanel, .tab-scroll-wrapper {
+        flex: 0 0 auto;
+        min-height: auto;
+      }
+      .tab-scroll-wrapper { min-height: 205px; }
+      .transport-dock { position: static; }
+      .dock-inner { padding: 8px 14px; }
+      .menu-panel { right: 0; left: auto; max-width: calc(100vw - 24px); }
+      .dock-divider { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 8px 12px; }
+      .tuning-chip { display: none; }
+      .dock-group { width: 100%; justify-content: space-between; }
       .play-btn { flex: 1; }
-      .source-chip { max-width: 100%; }
-      .menu-panel { right: auto; left: 0; }
+      .menu-panel.menu-wide { min-width: min(320px, calc(100vw - 24px)); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -603,50 +1273,59 @@
 </head>
 <body>
 
-  <!-- Dépôt de fichier sur toute la fenêtre -->
-  <div class="drop-overlay" id="dropOverlay">
-    <div class="drop-box">
-      <h2>Déposez votre fichier</h2>
-      <p>MP3, WAV, MIDI ou JSON : la tablature est créée automatiquement.</p>
-    </div>
-  </div>
-
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
-          <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="14" cy="12" r="2.6" fill="#fff" stroke="none"/>
-        </svg>
-      </span>
-      <span class="brand-name">Fretboard Arranger</span>
-    </div>
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 7h18M3 12h18M3 17h18"/><circle cx="15" cy="12" r="2.5" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span class="brand-name">Fretboard Arranger</span>
+      </div>
 
-    <div class="topbar-actions">
       <div class="source-chip" title="Morceau chargé">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span id="loadedFileName">Super Mario Bros</span>
       </div>
 
-      <label class="btn btn-primary" for="universalFileInput">Importer un fichier</label>
+      <span class="tuning-chip" id="fretboardTitleLabel">Accordage standard</span>
+    </div>
+
+    <div class="topbar-actions">
+      <label class="btn btn-primary" for="universalFileInput">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Importer
+      </label>
       <input type="file" id="universalFileInput" class="sr-only" accept=".mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,.json">
+
+      <button class="btn btn-record" id="openRecorderBtn" type="button" title="Enregistrer votre guitare au microphone">
+        <span class="rec-dot" aria-hidden="true"></span>
+        Enregistrer
+      </button>
 
       <details class="menu" id="samplesMenu">
         <summary class="btn">Exemples</summary>
         <div class="menu-panel preset-group">
-          <button class="menu-item btn active-preset" id="loadMarioBtn">
+          <button class="menu-item btn active-preset" id="loadMarioBtn" type="button">
             <span>Super Mario Bros<small>Mélodie à 3 voix</small></span>
           </button>
-          <button class="menu-item btn" id="loadDemoSeqBtn">
+          <button class="menu-item btn" id="loadDemoSeqBtn" type="button">
             <span>Do, La mineur, Fa, Sol<small>Progression d'accords</small></span>
           </button>
+          <div class="saved-recordings-box" id="savedRecordingsSection" hidden>
+            <div class="saved-recordings-title">Mes enregistrements</div>
+            <div id="savedRecordingsList"></div>
+          </div>
         </div>
       </details>
 
       <details class="menu" id="exportMenu">
         <summary class="btn">Exporter</summary>
         <div class="menu-panel">
-          <button class="menu-item" id="downloadJsonBtn"><span>Fichier JSON<small>Pour réimporter dans l'application</small></span></button>
-          <button class="menu-item" id="downloadXmlBtn"><span>Fichier MusicXML<small>Pour MuseScore ou Guitar Pro</small></span></button>
+          <button class="menu-item" id="downloadJsonBtn" type="button"><span>Fichier JSON<small>Pour réimporter dans l'application</small></span></button>
+          <button class="menu-item" id="downloadXmlBtn" type="button"><span>Fichier MusicXML<small>Pour MuseScore ou Guitar Pro</small></span></button>
+          <button class="menu-item" id="downloadWavBtn" type="button" hidden><span>Audio enregistré (.wav)<small>Votre prise guitare brute</small></span></button>
           <div class="rhythm-box" id="rhythmBox">
             <p class="rhythm-note" id="rhythmNote">Audio : indiquez le tempo pour écrire le rythme dans la partition.</p>
             <label class="setting-row">
@@ -664,8 +1343,32 @@
         </div>
       </details>
 
+      <button class="btn" id="inspectorToggleBtn" type="button" aria-expanded="false" aria-controls="inspectorDrawer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        Outils & Détails
+      </button>
+
+      <details class="menu" id="shortcutsMenu">
+        <summary class="btn btn-icon-only" aria-label="Raccourcis clavier" title="Raccourcis clavier">?</summary>
+        <div class="menu-panel shortcuts-panel">
+          <div class="shortcut-list">
+            <div class="shortcut-row"><span>Lecture / Pause</span><span class="kbd-key">Espace</span></div>
+            <div class="shortcut-row"><span>Retour début / point A</span><span class="kbd-key">0 / Début</span></div>
+            <div class="shortcut-row"><span>Reculer / avancer de 4</span><span class="kbd-key">Maj + ← / →</span></div>
+            <div class="shortcut-row"><span>Étape préc. / suiv.</span><span class="kbd-key">← / →</span></div>
+            <div class="shortcut-row"><span>Faire sonner l'accord</span><span class="kbd-key">R</span></div>
+            <div class="shortcut-row"><span>Boucle A–B (ou Maj+clic tab)</span><span class="kbd-key">L · A · B</span></div>
+            <div class="shortcut-row"><span>Effacer la boucle</span><span class="kbd-key">Maj + L</span></div>
+            <div class="shortcut-row"><span>Vitesse ±0,1×</span><span class="kbd-key">[ / ]</span></div>
+          </div>
+        </div>
+      </details>
+
       <details class="menu" id="settingsMenu">
-        <summary class="btn btn-soft">Réglages</summary>
+        <summary class="btn btn-soft">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Réglages
+        </summary>
         <div class="menu-panel menu-wide">
           <label class="setting-row">
             <span>Accordage</span>
@@ -712,13 +1415,6 @@
             </select>
           </label>
           <label class="setting-row">
-            <span>Vitesse de lecture</span>
-            <span style="display:inline-flex;align-items:center;gap:8px;">
-              <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.1" value="1.0">
-              <strong id="speedValue">1.0x</strong>
-            </span>
-          </label>
-          <label class="setting-row">
             <span>Son de la guitare</span>
             <span class="switch"><input type="checkbox" id="soundToggle" checked><i></i></span>
           </label>
@@ -735,34 +1431,46 @@
     <div class="busy-inner"><span class="spinner"></span><span id="busyText"></span></div>
   </div>
 
-  <main class="workspace">
+  <main class="workspace" id="workspace">
 
-    <!-- Scène : accord en cours, lecture et manche -->
-    <section class="stage" aria-label="Accord en cours">
-      <div class="stage-top">
-        <div class="now" id="stepCounter">
-          <span class="now-context" id="chordContext"></span>
-          <h2 class="now-chord" id="chordName">–</h2>
-          <p class="now-meta" id="stepMeta"></p>
-        </div>
-
-        <div class="transport">
-          <button class="icon-btn" id="prevStepBtn" aria-label="Étape précédente" title="Étape précédente (flèche gauche)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
-          </button>
-          <button class="play-btn" id="playSeqBtn" title="Lecture / pause (barre espace)">▶ Lire</button>
-          <button class="icon-btn" id="nextStepBtn" aria-label="Étape suivante" title="Étape suivante (flèche droite)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg>
-          </button>
-          <button class="btn btn-soft" id="strumBtn" title="Faire sonner l'accord affiché">Gratter</button>
-          <button class="btn practice-toggle-btn" id="practiceToggleBtn" type="button" title="Activer l'entraînement interactif façon Guitar Hero">
-            <span>S'entraîner</span>
-            <span class="practice-stars-badge" id="practiceStarsBadge" hidden></span>
-          </button>
-        </div>
+    <section class="stage-head" aria-label="Accord en cours">
+      <div class="stage-now" id="stepCounter">
+        <h2 class="now-chord" id="chordName">–</h2>
+        <span class="now-context-pill" id="chordContext"></span>
+        <span class="now-meta" id="stepMeta"></span>
+        <span class="hand-pos-pill" id="handPositionBadge"></span>
+        <span class="main-loop-badge" id="mainLoopBadge" hidden>
+          <span id="mainLoopBadgeText"></span>
+          <button type="button" class="loop-clear-x" id="clearMainLoopBtn" title="Désactiver la boucle (Maj+L)" aria-label="Désactiver la boucle">×</button>
+        </span>
       </div>
 
-      <div class="progress" id="progressTrack" role="progressbar" aria-label="Progression dans le morceau"><div id="progressFill"></div></div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot dot-melody"></span>Mélodie</span>
+        <span class="legend-item"><span class="legend-dot dot-harmony"></span>Harmonie</span>
+        <span class="finger-key" title="D1 index, D2 majeur, D3 annulaire, D4 auriculaire">Doigts : D1–D4</span>
+      </div>
+    </section>
+
+    <section class="fretboard-deck" aria-label="Manche de guitare">
+      <div class="fretboard-scroll">
+        <div class="fretboard" id="fretboard"></div>
+      </div>
+    </section>
+
+    <section class="lower-deck" aria-label="Tablature et entraînement">
+      <div class="panel" id="tabPanel">
+        <div class="panel-head">
+          <div class="panel-head-left">
+            <h3>Tablature</h3>
+            <span id="songMetaInfo"></span>
+          </div>
+          <span class="hint">Clic : aller à l'étape · Maj+Clic : boucle A–B</span>
+        </div>
+        <div class="tab-scroll-wrapper" id="tabScrollWrapper">
+          <div class="tab-grid" id="tabGrid"></div>
+        </div>
+      </div>
 
       <div class="practice-panel" id="practicePanel" hidden>
         <div class="practice-toolbar">
@@ -790,9 +1498,11 @@
 
           <div class="practice-toolbar-group">
             <button class="btn btn-soft btn-compact" id="practicePauseBtn" type="button" hidden>Pause</button>
+            <button class="btn btn-soft btn-compact" id="practiceRestartBtn" type="button" title="Recommencer la session depuis le début">Recommencer</button>
             <button class="btn btn-soft btn-compact practice-loop-btn" id="practiceLoopBtn" type="button" title="Définir une boucle A–B sur le passage actuel">Boucle A–B</button>
             <button class="btn btn-soft btn-compact" id="practicePreviewBtn" type="button" title="Écouter la note ou l'accord attendu (R)">Écouter</button>
             <button class="btn btn-soft btn-compact" id="practiceSkipBtn" type="button" title="Passer à l'étape suivante (S)">Passer</button>
+            <button class="btn btn-soft btn-compact practice-peek-btn" id="practicePeekTabBtn" type="button" aria-pressed="false" title="Afficher ou masquer la tablature sous la piste">Tablature</button>
 
             <details class="menu" id="practiceOptionsMenu">
               <summary class="btn btn-soft btn-compact">Options</summary>
@@ -821,7 +1531,6 @@
                     <span class="practice-options-val" id="practiceLatencyValue">+0 ms</span>
                   </span>
                 </label>
-                <button class="menu-item btn btn-soft" id="practiceRestartBtn" type="button">Recommencer la séquence</button>
               </div>
             </details>
           </div>
@@ -861,89 +1570,200 @@
 
         <div class="practice-helper-foot">
           <span>Astuce : cliquez aussi sur les cases du manche pour jouer sans micro.</span>
-          <span>Raccourcis : R écouter · S passer · Espace pause/écouter · Échap quitter</span>
+          <span>Raccourcis : R écouter · S passer · 0 début · Espace pause/écouter · Échap quitter</span>
         </div>
-      </div>
-
-      <div class="fretboard-head">
-        <div class="where">
-          <span id="fretboardTitleLabel">Accordage standard</span>
-          <span id="handPositionBadge"></span>
-        </div>
-        <div class="legend">
-          <span class="legend-item"><span class="legend-dot dot-melody"></span>Mélodie</span>
-          <span class="legend-item"><span class="legend-dot dot-harmony"></span>Harmonie</span>
-          <span class="finger-key" title="D1 index, D2 majeur, D3 annulaire, D4 auriculaire">Doigts : D1 à D4</span>
-        </div>
-      </div>
-
-      <div class="fretboard-scroll">
-        <div class="fretboard" id="fretboard"></div>
       </div>
     </section>
 
-    <!-- Choix principaux -->
-    <section class="controls" aria-label="Réglages de l'arrangement">
-      <div class="field">
-        <span class="field-label">Style de jeu</span>
-        <div class="segmented" id="modeGroup">
-          <button class="diff-btn active" data-mode="full">Complet</button>
-          <button class="diff-btn" data-mode="chords">Accords</button>
-          <button class="diff-btn" data-mode="lead">Solo</button>
-        </div>
-        <p class="field-hint" id="modeHint"></p>
-      </div>
-      <div class="field">
-        <span class="field-label">Niveau</span>
-        <div class="segmented" id="difficultyGroup">
-          <button class="diff-btn" data-diff="easy">Facile</button>
-          <button class="diff-btn active" data-diff="medium">Normal</button>
-          <button class="diff-btn" data-diff="hard">Expert</button>
-        </div>
-        <p class="field-hint" id="diffHint"></p>
-      </div>
-    </section>
+  </main>
 
-    <!-- Tablature -->
-    <section class="panel">
-      <div class="panel-head">
-        <h3>Tablature</h3>
-        <span id="songMetaInfo"></span>
-        <span class="hint">Cliquez sur une colonne pour l'écouter</span>
-      </div>
-      <div class="tab-scroll-wrapper" id="tabScrollWrapper">
-        <div class="tab-grid" id="tabGrid"></div>
-      </div>
-    </section>
+  <footer class="transport-dock" aria-label="Contrôles de lecture et d'apprentissage">
+    <div class="progress" id="progressTrack" role="progressbar" aria-label="Progression dans le morceau">
+      <div class="progress-loop-range" id="progressLoopRange" hidden></div>
+      <div id="progressFill"></div>
+    </div>
 
-    <!-- Détails -->
-    <details class="panel details-panel">
-      <summary>Détails de la position</summary>
-      <div class="details-body">
+    <div class="dock-inner">
+      <div class="dock-group dock-transport">
+        <button class="icon-btn" id="rewindStartBtn" type="button" aria-label="Retour au début" title="Retour au début ou point A (0 / Début)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.5v14H5zm13.5 0v14L8.5 12z"/></svg>
+        </button>
+        <button class="icon-btn" id="backMeasureBtn" type="button" aria-label="Reculer de 4 étapes" title="Reculer de 4 étapes (Maj+←)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 6v12L2 12zm10 0v12l-9-6z"/></svg>
+          <span>-4</span>
+        </button>
+        <button class="icon-btn" id="prevStepBtn" type="button" aria-label="Étape précédente" title="Étape précédente (←)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5v14L7 12z"/></svg>
+        </button>
+        <button class="play-btn" id="playSeqBtn" type="button" title="Lecture / pause (Espace)">
+          <svg class="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <span id="playSeqLabel">Lire</span>
+        </button>
+        <button class="icon-btn" id="nextStepBtn" type="button" aria-label="Étape suivante" title="Étape suivante (→)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l9 7-9 7z"/></svg>
+        </button>
+        <button class="btn btn-soft" id="strumBtn" type="button" title="Faire sonner l'accord affiché (R)">Gratter</button>
+      </div>
+
+      <div class="dock-group dock-learning">
+        <button class="btn btn-soft loop-btn" id="mainLoopBtn" type="button" title="Définir une boucle A–B (L, ou Maj+Clic sur la tablature)">Boucle A–B</button>
+        <div class="speed-control" aria-label="Vitesse de lecture">
+          <div class="speed-presets" id="speedPresets">
+            <button type="button" class="speed-chip" data-speed-preset="0.5">0.5×</button>
+            <button type="button" class="speed-chip" data-speed-preset="0.75">0.75×</button>
+            <button type="button" class="speed-chip active" data-speed-preset="1">1×</button>
+          </div>
+          <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.05" value="1.0" aria-label="Réglage fin de la vitesse">
+          <span id="speedValue">1.0×</span>
+        </div>
+      </div>
+
+      <div class="dock-group dock-arrange">
+        <div class="segmented" id="modeGroup" role="group" aria-label="Style de jeu">
+          <button class="diff-btn active" type="button" data-mode="full" title="Les accords du morceau, avec les riffs entre deux.">Complet</button>
+          <button class="diff-btn" type="button" data-mode="chords" title="Seulement la grille d'accords, calée sur le tempo.">Accords</button>
+          <button class="diff-btn" type="button" data-mode="lead" title="Les phrases mélodiques et les solos de la guitare.">Solo</button>
+        </div>
+        <div class="segmented" id="difficultyGroup" role="group" aria-label="Niveau">
+          <button class="diff-btn" type="button" data-diff="easy" title="2 notes au maximum et un rythme calme.">Facile</button>
+          <button class="diff-btn active" type="button" data-diff="medium" title="Jusqu'à 3 notes à la fois, au rythme du morceau.">Normal</button>
+          <button class="diff-btn" type="button" data-diff="hard" title="Toutes les notes détectées, jusqu'à 6 cordes.">Expert</button>
+        </div>
+        <button class="btn practice-toggle-btn" id="practiceToggleBtn" type="button" title="Activer l'entraînement interactif façon Guitar Hero">
+          <span>S'entraîner</span>
+          <span class="practice-stars-badge" id="practiceStarsBadge" hidden></span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Tiroir latéral : Outils & Détails -->
+  <div class="drawer-backdrop" id="inspectorBackdrop" hidden></div>
+  <aside class="inspector-drawer" id="inspectorDrawer" hidden aria-label="Outils et détails de la position">
+    <div class="drawer-head">
+      <h3>Outils & Détails</h3>
+      <button class="icon-btn" id="closeInspectorBtn" type="button" aria-label="Fermer le panneau">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <p class="detail-title">Position de la main</p>
         <div class="metrics-group">
-          <div class="metric-box"><span class="metric-label">Position de la main</span><span class="metric-val" id="metricAnchor">–</span></div>
-          <div class="metric-box"><span class="metric-label">Écartement des doigts</span><span class="metric-val" id="metricSpan">–</span></div>
+          <div class="metric-box"><span class="metric-label">Position</span><span class="metric-val" id="metricAnchor">–</span></div>
+          <div class="metric-box"><span class="metric-label">Écartement</span><span class="metric-val" id="metricSpan">–</span></div>
           <div class="metric-box"><span class="metric-label">Niveau</span><span class="metric-val" id="metricDiff">–</span></div>
-          <div class="metric-box"><span class="metric-label">Instant dans le morceau</span><span class="metric-val" id="metricTime">–</span></div>
+          <div class="metric-box"><span class="metric-label">Instant</span><span class="metric-val" id="metricTime">–</span></div>
         </div>
+      </div>
 
-        <div>
-          <p class="detail-title">Notes à jouer (cliquez pour écouter)</p>
-          <div class="coords-list" id="coordsList"></div>
+      <div class="drawer-section">
+        <p class="detail-title">Notes à jouer (cliquez pour écouter)</p>
+        <div class="coords-list" id="coordsList"></div>
+      </div>
+
+      <div class="drawer-section">
+        <p class="detail-title">Arrangement actif</p>
+        <div class="hint-box">
+          <span id="modeHint"></span>
+          <span id="diffHint"></span>
         </div>
+      </div>
 
-        <div>
-          <p class="detail-title">Explorer une note sur le manche</p>
-          <div class="explorer-body">
-            <div class="note-buttons" id="noteButtons"></div>
+      <div class="drawer-section">
+        <p class="detail-title">Explorer une note sur le manche</p>
+        <div class="explorer-body">
+          <div class="note-buttons" id="noteButtons"></div>
+          <div class="explorer-actions">
             <label class="inline-check"><input type="checkbox" id="multiSelectToggle"> Plusieurs notes</label>
-            <button class="btn" id="clearBtn">Réinitialiser</button>
+            <button class="btn btn-compact" id="clearBtn" type="button">Réinitialiser</button>
           </div>
         </div>
       </div>
-    </details>
+    </div>
+  </aside>
 
-  </main>
+  <!-- Modale : Enregistrement guitare -->
+  <div class="recorder-overlay" id="recorderOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="recorderDialogTitle">
+    <div class="recorder-modal">
+      <div class="recorder-head">
+        <div class="recorder-head-title">
+          <span class="rec-dot" id="recorderHeadDot" aria-hidden="true"></span>
+          <h3 id="recorderDialogTitle">Enregistrer votre guitare</h3>
+          <span class="recorder-badge" id="recorderStatusBadge">Prêt</span>
+        </div>
+        <button class="icon-btn" id="closeRecorderBtn" type="button" aria-label="Fermer l'enregistreur">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="recorder-body">
+        <div class="recorder-field-grid">
+          <label class="recorder-field">
+            <span>Nom du morceau</span>
+            <input class="studio-select recorder-text-input" id="recorderTitleInput" type="text" maxlength="80" value="Enregistrement 1" placeholder="ex. Riff en La mineur">
+          </label>
+          <label class="recorder-field">
+            <span>Entrée micro</span>
+            <select class="studio-select" id="recorderMicSelect">
+              <option value="">Micro par défaut</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="recorder-options-row">
+          <label class="inline-check">
+            <input type="checkbox" id="recorderCountInToggle" checked>
+            <span>Décompte 3–2–1 avant d'enregistrer</span>
+          </label>
+          <label class="recorder-bpm-field" title="Tempo optionnel pour le décompte et le rythme MusicXML">
+            <span>Tempo (BPM)</span>
+            <input class="studio-select rhythm-input" id="recorderBpmInput" type="number" min="30" max="240" step="1" value="90" placeholder="90">
+            <span class="recorder-beat-dot" id="recorderBeatDot" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="recorder-meter-card">
+          <div class="recorder-meter-top">
+            <span class="recorder-timer" id="recorderTimer">0:00</span>
+            <div class="recorder-readouts">
+              <span class="recorder-clip-badge" id="recorderClipBadge" hidden>Saturation</span>
+              <span class="live-note-pill" id="recorderLiveNote" title="Note détectée en direct">–</span>
+            </div>
+          </div>
+          <div class="recorder-vu" aria-hidden="true">
+            <div class="recorder-vu-fill" id="recorderLevelFill"></div>
+          </div>
+          <p class="recorder-status-text" id="recorderStatusText">Jouez quelques notes pour vérifier votre micro, puis lancez l'enregistrement.</p>
+        </div>
+
+        <div class="recorder-last-take" id="recorderLastTakeBox" hidden>
+          <div class="recorder-last-head">
+            <span>Dernière prise brute</span>
+            <button class="btn btn-soft btn-compact" id="recorderDownloadLastWavBtn" type="button">Télécharger (.wav)</button>
+          </div>
+          <audio id="recorderPreviewAudio" controls preload="metadata"></audio>
+        </div>
+      </div>
+
+      <div class="recorder-foot">
+        <button class="btn btn-soft" id="recorderRetakeBtn" type="button" hidden>Recommencer</button>
+        <button class="btn btn-record-primary" id="recorderStartStopBtn" type="button">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="recorderStartStopLabel">Démarrer (Espace)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dépôt de fichier sur toute la fenêtre -->
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">
+      <h2>Déposez votre fichier</h2>
+      <p>MP3, WAV, MIDI ou JSON : la tablature est créée automatiquement.</p>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -977,10 +1797,13 @@
     // Notes fidèles (début, fin, hauteur) : le serveur Python les arrange à chaque changement de réglage
     let lastNotes = null;
     let lastBeatChords = [];
-    let lastBeatGrid = null;  // grille de temps du serveur (MIDI : exacte ; audio : d'après le tempo saisi)
+    let lastBeatGrid = null;
     let lastSourceKind = null;
     let arrangeRequestId = 0;
     let currentSourceTitle = 'Super Mario Bros';
+
+    let mainLoopRange = null;  // { startIdx, endIdx } | null
+    let pendingMainLoopA = null;
 
     function getEffectiveTuning() {
       const base = TUNING_PRESETS[currentTuningKey] || TUNING_PRESETS.standard;
@@ -992,12 +1815,20 @@
       return `${NOTES[midi % 12]}${octave}`;
     }
 
+    let toastTimerId = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 4200);
+      if (toastTimerId) clearTimeout(toastTimerId);
+      toastTimerId = setTimeout(() => el.classList.remove('show'), 3800);
     }
+
+    // Éviter qu'un clic souris sur un bouton ne capture la touche Espace
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (btn && e.detail > 0) btn.blur();
+    });
 
     // ============================================================================
     // 1. SYNTHÉTISEUR GUITARE KARPLUS-STRONG (Calculé depuis Corde + Case + Capo)
@@ -1015,7 +1846,6 @@
       return audioCtx;
     }
 
-    // Une seule note à la fois par corde (comme une vraie guitare) + liste des sons en cours
     const stringVoices = {};
     const activeVoices = new Set();
 
@@ -1048,7 +1878,6 @@
 
       const ctx = getAudioContext();
       const sampleRate = ctx.sampleRate;
-      // Durée réelle de la note + petite résonance, plafonnée pour limiter le calcul
       const ringSec = Math.min(3.0, Math.max(0.15, durationSec) + 0.25);
       const totalSamples = Math.floor(sampleRate * ringSec);
       const periodSamples = Math.max(2, Math.round(sampleRate / frequency));
@@ -1086,13 +1915,12 @@
       const releaseAt = startTime + Math.max(0.08, durationSec);
       gainNode.gain.setValueAtTime(0.85, startTime);
       gainNode.gain.exponentialRampToValueAtTime(0.25, releaseAt);
-      gainNode.gain.setTargetAtTime(0.0001, releaseAt, 0.06);  // relâchement à la fin de la note
+      gainNode.gain.setTargetAtTime(0.0001, releaseAt, 0.06);
 
       source.connect(bodyFilter);
       bodyFilter.connect(gainNode);
       gainNode.connect(ctx.destination);
 
-      // Nouvelle note sur cette corde : la précédente s'arrête à cet instant
       cutVoice(stringVoices[guitarString], startTime);
       const voice = { source, gain: gainNode };
       stringVoices[guitarString] = voice;
@@ -1124,7 +1952,7 @@
     function strumVoicing(positions, durationSec = 1.85, atTime = null) {
       if (!positions || !positions.length) return;
       const sorted = positions.slice().sort((a, b) => b.guitar_string - a.guitar_string);
-      const strum = sorted.length > 3 ? 0.012 : 0.0;  // léger balayage pour les accords pleins
+      const strum = sorted.length > 3 ? 0.012 : 0.0;
       sorted.forEach((pos, idx) => {
         const t = atTime !== null ? atTime + idx * strum : null;
         pluckGuitarString(pos.guitar_string, pos.fret, idx * strum, durationSec, t);
@@ -1132,12 +1960,7 @@
     }
 
     // ============================================================================
-    // 2-3. ARRANGEMENT : calculé par le serveur Python (pipeline.py), seul moteur du projet.
-    //      L'ancien solveur JavaScript (moins précis, divergent) a été retiré.
-    // ============================================================================
-
-    // ============================================================================
-    // 4. PARTITIONS PRÉ-CHARGÉES (MARIO & C-Am-F-G)
+    // 2. PARTITIONS PRÉ-CHARGÉES (MARIO & C-Am-F-G)
     // ============================================================================
     const MARIO_RAW_SLICES = [
       { timeSec: 0.00, pitches: [50, 66, 76] },
@@ -1197,6 +2020,7 @@
     const chordContextEl = document.getElementById('chordContext');
     const stepMetaEl = document.getElementById('stepMeta');
     const progressFillEl = document.getElementById('progressFill');
+    const progressLoopRangeEl = document.getElementById('progressLoopRange');
     const coordsListEl = document.getElementById('coordsList');
     const handPositionBadge = document.getElementById('handPositionBadge');
     const songMetaInfo = document.getElementById('songMetaInfo');
@@ -1204,9 +2028,99 @@
     const metricSpan = document.getElementById('metricSpan');
     const metricDiff = document.getElementById('metricDiff');
     const metricTime = document.getElementById('metricTime');
+    const mainLoopBtn = document.getElementById('mainLoopBtn');
+    const mainLoopBadge = document.getElementById('mainLoopBadge');
+    const mainLoopBadgeText = document.getElementById('mainLoopBadgeText');
+
+    function updateLoopControlsUi() {
+      const total = activeSequence?.sequence?.length || 0;
+      if (mainLoopRange) {
+        const a = mainLoopRange.startIdx + 1;
+        const b = mainLoopRange.endIdx + 1;
+        mainLoopBtn.textContent = `Boucle ${a}–${b}`;
+        mainLoopBtn.classList.add('is-active');
+        mainLoopBtn.classList.remove('is-setting');
+        mainLoopBadge.hidden = false;
+        mainLoopBadgeText.textContent = `Boucle ${a}–${b}`;
+        if (total > 1) {
+          const leftPct = (mainLoopRange.startIdx / (total - 1)) * 100;
+          const widthPct = Math.max(1.5, ((mainLoopRange.endIdx - mainLoopRange.startIdx) / (total - 1)) * 100);
+          progressLoopRangeEl.style.left = `${leftPct}%`;
+          progressLoopRangeEl.style.width = `${widthPct}%`;
+          progressLoopRangeEl.hidden = false;
+        } else {
+          progressLoopRangeEl.hidden = true;
+        }
+      } else if (pendingMainLoopA !== null) {
+        mainLoopBtn.textContent = `Fin B ? (A=${pendingMainLoopA + 1})`;
+        mainLoopBtn.classList.remove('is-active');
+        mainLoopBtn.classList.add('is-setting');
+        mainLoopBadge.hidden = false;
+        mainLoopBadgeText.textContent = `A=${pendingMainLoopA + 1} · choisir B`;
+        progressLoopRangeEl.hidden = true;
+      } else {
+        mainLoopBtn.textContent = 'Boucle A–B';
+        mainLoopBtn.classList.remove('is-active', 'is-setting');
+        mainLoopBadge.hidden = true;
+        mainLoopBadgeText.textContent = '';
+        progressLoopRangeEl.hidden = true;
+      }
+
+      document.querySelectorAll('.tab-column').forEach((col, idx) => {
+        const inLoop = Boolean(mainLoopRange && idx >= mainLoopRange.startIdx && idx <= mainLoopRange.endIdx);
+        const isStart = Boolean((mainLoopRange && idx === mainLoopRange.startIdx) || (!mainLoopRange && pendingMainLoopA === idx));
+        const isEnd = Boolean(mainLoopRange && idx === mainLoopRange.endIdx);
+        col.classList.toggle('in-loop', inLoop);
+        col.classList.toggle('loop-start', isStart);
+        col.classList.toggle('loop-end', isEnd);
+      });
+    }
+
+    function setMainLoopRange(range, notifyPractice = true) {
+      const seq = activeSequence?.sequence || [];
+      if (!range || !seq.length) {
+        mainLoopRange = null;
+        pendingMainLoopA = null;
+      } else {
+        const maxIdx = seq.length - 1;
+        const startIdx = Math.max(0, Math.min(maxIdx, Math.min(range.startIdx, range.endIdx)));
+        const endIdx = Math.max(0, Math.min(maxIdx, Math.max(range.startIdx, range.endIdx)));
+        mainLoopRange = { startIdx, endIdx };
+        pendingMainLoopA = null;
+      }
+      updateLoopControlsUi();
+      if (notifyPractice) {
+        emitPractice('loopChanged', { loopRange: mainLoopRange });
+      }
+    }
+
+    function handleMainLoopCycle() {
+      const seq = activeSequence?.sequence || [];
+      if (!seq.length) return;
+      if (mainLoopRange) {
+        setMainLoopRange(null, true);
+        showToast('Boucle A–B désactivée.');
+        return;
+      }
+      if (pendingMainLoopA === null) {
+        pendingMainLoopA = currentStepIdx;
+        updateLoopControlsUi();
+        showToast(`Point A fixé (étape ${pendingMainLoopA + 1}). Allez à l'étape B puis recliquez.`);
+        return;
+      }
+      setMainLoopRange({ startIdx: pendingMainLoopA, endIdx: currentStepIdx }, true);
+      if (mainLoopRange) {
+        if (currentStepIdx < mainLoopRange.startIdx || currentStepIdx > mainLoopRange.endIdx) {
+          currentStepIdx = mainLoopRange.startIdx;
+          renderSequenceStep(false);
+        }
+        showToast(`Boucle A–B active : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+      }
+    }
 
     function initFretboard() {
       fretboardEl.innerHTML = '';
+      fretboardEl.classList.toggle('has-capo', currentCapo > 0);
       const effTuning = getEffectiveTuning();
 
       const cornerCell = document.createElement('div');
@@ -1249,13 +2163,13 @@
           if ([3, 5, 7, 9, 15, 17, 19].includes(fret) && gStr === 3) {
             const dot = document.createElement('div');
             dot.className = 'inlay-dot';
-            dot.style.bottom = '-6px';
+            dot.style.bottom = '-5px';
             cell.appendChild(dot);
           }
           if (fret === 12 && (gStr === 2 || gStr === 5)) {
             const dot = document.createElement('div');
             dot.className = 'inlay-dot';
-            dot.style.bottom = '-6px';
+            dot.style.bottom = '-5px';
             cell.appendChild(dot);
           }
 
@@ -1280,8 +2194,8 @@
 
       const tuningSel = document.getElementById('tuningSelect');
       const tuningName = tuningSel.options[tuningSel.selectedIndex].text.replace(/\s*\(.*\)/, '');
-      const capoTxt = currentCapo > 0 ? `, capodastre case ${currentCapo}` : '';
-      document.getElementById('fretboardTitleLabel').textContent = `Accordage ${tuningName}${capoTxt}`;
+      const capoTxt = currentCapo > 0 ? ` · Capo ${currentCapo}` : '';
+      document.getElementById('fretboardTitleLabel').textContent = `${tuningName}${capoTxt}`;
     }
 
     function buildInteractiveTab() {
@@ -1333,7 +2247,22 @@
         footer.title = `${idx + 1}. ${stepObj.label} (${stepObj.time_sec}s)`;
         col.appendChild(footer);
 
-        col.addEventListener('click', () => {
+        col.addEventListener('click', (e) => {
+          if (e.shiftKey) {
+            if (mainLoopRange || pendingMainLoopA === null) {
+              mainLoopRange = null;
+              pendingMainLoopA = idx;
+              updateLoopControlsUi();
+              emitPractice('loopChanged', { loopRange: null });
+              showToast(`Point A fixé (étape ${idx + 1}). Maj+Clic sur une colonne pour B.`);
+            } else {
+              setMainLoopRange({ startIdx: pendingMainLoopA, endIdx: idx }, true);
+              if (mainLoopRange) {
+                showToast(`Boucle A–B active : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+              }
+            }
+            return;
+          }
           stopPlayback();
           currentStepIdx = idx;
           renderSequenceStep(!isPracticePanelOpen());
@@ -1345,6 +2274,7 @@
 
       songMetaInfo.textContent = `${activeSequence.sequence.length} étapes`;
       document.getElementById('loadedFileName').textContent = currentSourceTitle;
+      updateLoopControlsUi();
     }
 
     function renderSequenceStep(playAudio = true) {
@@ -1393,7 +2323,7 @@
           dotEl.className = 'string-status-dot open';
         } else {
           dotEl.textContent = '●';
-          dotEl.className = 'string-status-dot open';
+          dotEl.className = 'string-status-dot fretted';
         }
       }
 
@@ -1444,11 +2374,11 @@
       chordNameEl.textContent = chordTitle || '–';
       chordNameEl.title = chordTitle;
       chordContextEl.textContent = chordContext;
-      stepMetaEl.textContent = `Étape ${currentStepIdx + 1} sur ${totalSteps}, à ${formatTime(stepObj.time_sec)}`;
+      stepMetaEl.textContent = `Étape ${currentStepIdx + 1} / ${totalSteps} · ${formatTime(stepObj.time_sec)}`;
       progressFillEl.style.width = `${totalSteps > 1 ? (currentStepIdx / (totalSteps - 1)) * 100 : 100}%`;
 
       handPositionBadge.textContent = minFret > 0
-        ? `Main sur les cases ${minFret} à ${Math.max(maxFret, minFret + 3)}`
+        ? `Cases ${minFret}–${Math.max(maxFret, minFret + 3)}`
         : 'Cordes à vide';
 
       const fretScroller = document.querySelector('.fretboard-scroll');
@@ -1498,7 +2428,6 @@
       return res.json();
     }
 
-    // Tranches (démos intégrées, anciens JSON) → notes : chaque note dure jusqu'à la tranche suivante
     function slicesToNotes(slices) {
       const notes = [];
       slices.forEach((s, i) => {
@@ -1508,7 +2437,6 @@
       return notes;
     }
 
-    // Réponse du serveur (audio, MIDI ou réarrangement) → affichage
     function applyServerPayload(parsed, title) {
       lastNotes = Array.isArray(parsed.notes) ? parsed.notes : lastNotes;
       lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
@@ -1519,7 +2447,18 @@
       updateRhythmNote();
       currentSourceTitle = title || parsed.project || currentSourceTitle;
       activeSequence = parsed;
-      currentStepIdx = Math.min(currentStepIdx, Math.max(0, parsed.sequence.length - 1));
+      const seqLen = parsed.sequence.length;
+      currentStepIdx = Math.min(currentStepIdx, Math.max(0, seqLen - 1));
+      if (mainLoopRange) {
+        if (!seqLen) {
+          mainLoopRange = null;
+        } else {
+          mainLoopRange = {
+            startIdx: Math.min(mainLoopRange.startIdx, seqLen - 1),
+            endIdx: Math.min(mainLoopRange.endIdx, seqLen - 1),
+          };
+        }
+      }
       updateHints();
       buildInteractiveTab();
       emitPractice('sequenceLoaded', { sequence: parsed.sequence || [] });
@@ -1548,23 +2487,31 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body
         })
           .then((parsed) => {
-            if (requestId !== arrangeRequestId) return;  // une demande plus récente est partie
+            if (requestId !== arrangeRequestId) return;
             applyServerPayload(parsed, currentSourceTitle);
             renderSequenceStep(playFirstStep && !isPracticePanelOpen());
           })
           .catch((err) => {
             if (requestId !== arrangeRequestId) return;
             console.warn(err);
-            showToast(err instanceof TypeError ? `Serveur injoignable. ${SERVER_HELP}` : `⚠️ ${err.message}`);
+            showToast(err instanceof TypeError ? `Serveur injoignable. ${SERVER_HELP}` : `Erreur : ${err.message}`);
           });
       }
       return Promise.resolve();
     }
 
     // ============================================================================
-    // 5. GESTION DU GLISSER-DÉPOSER (.MID / .MIDI / .JSON) & EXPORTS
+    // 3. GESTION DU GLISSER-DÉPOSER (.MID / .MIDI / .JSON) & EXPORTS
     // ============================================================================
     let lastAudioFile = null;
+    let lastAudioUploadOpts = null;
+    let currentRecordedWavBlob = null;
+    let currentRecordedWavName = 'enregistrement.wav';
+
+    function updateWavExportVisibility() {
+      const btn = document.getElementById('downloadWavBtn');
+      if (btn) btn.hidden = !currentRecordedWavBlob;
+    }
 
     function setBusy(message) {
       const banner = document.getElementById('busyBanner');
@@ -1576,37 +2523,56 @@
       }
     }
 
-    function uploadAudio(file) {
+    function uploadAudio(file, opts = {}) {
       const name = file.name;
+      const source = opts.source || 'auto';
+      const displayTitle = opts.displayTitle || name;
+      const bpmRaw = opts.bpm !== undefined && opts.bpm !== null ? String(opts.bpm).trim() : '';
+      const bpmNum = Number(bpmRaw);
+      const hasValidBpm = bpmRaw !== '' && Number.isFinite(bpmNum) && bpmNum >= 20 && bpmNum <= 300;
+      const timeSig = opts.timeSignature || document.getElementById('xmlTimeSigSelect').value || '4/4';
+
       if (!window.location.protocol.startsWith('http')) {
         showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un fichier audio.");
-        return Promise.resolve();
+        return Promise.resolve(null);
       }
-      setBusy(`Analyse de « ${name} » : envoi du fichier…`);
+      setBusy(`Analyse de « ${displayTitle} » : envoi du fichier…`);
       const formData = new FormData();
       formData.append('audio', file);
 
-      // Suivi de l'avancement : le serveur publie l'étape en cours sous cet identifiant
       const job = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       const progressTimer = setInterval(() => {
         fetch(`/api/progress?job=${job}`)
           .then((res) => (res.ok ? res.json() : null))
           .then((state) => {
-            if (state && !state.done) setBusy(`Analyse de « ${name} » : ${state.stage}… (${Math.round(state.elapsed_sec)} s)`);
+            if (state && !state.done) setBusy(`Analyse de « ${displayTitle} » : ${state.stage}… (${Math.round(state.elapsed_sec)} s)`);
           })
           .catch(() => {});
       }, 1000);
 
-      arrangeRequestId++;  // annule un réarrangement en cours
-      return postJson(`/api/transcribe?${settingsQuery()}&job=${job}`, { method: 'POST', body: formData })
+      let url = `/api/transcribe?${settingsQuery()}&source=${encodeURIComponent(source)}&job=${job}`;
+      if (hasValidBpm) {
+        url += `&bpm=${encodeURIComponent(String(Math.round(bpmNum)))}&time_signature=${encodeURIComponent(timeSig)}`;
+      }
+
+      arrangeRequestId++;
+      return postJson(url, { method: 'POST', body: formData })
         .then((parsed) => {
+          setMainLoopRange(null, true);
           lastNotes = null;
           lastRawPitchesList = null;
           currentStepIdx = 0;
-          applyServerPayload(parsed, name);
+          currentRecordedWavBlob = opts.wavBlob || null;
+          currentRecordedWavName = name;
+          updateWavExportVisibility();
+          if (hasValidBpm) {
+            document.getElementById('xmlBpmInput').value = String(Math.round(bpmNum));
+          }
+          applyServerPayload(parsed, displayTitle);
           renderSequenceStep(true);
           const src = parsed.source === 'band' ? ' (guitare isolée du groupe)' : '';
-          showToast(`« ${name} » est prête : ${parsed.num_steps} étapes${src}.`);
+          showToast(`« ${displayTitle} » est prêt : ${parsed.num_steps} étapes${src}.`);
+          return parsed;
         })
         .catch((err) => {
           console.warn(err);
@@ -1616,6 +2582,7 @@
             const firstLine = String(err.message).split('\n').filter(Boolean).pop() || 'erreur inconnue';
             showToast(`L'analyse a échoué : ${firstLine.slice(0, 160)}`);
           }
+          return null;
         })
         .finally(() => {
           clearInterval(progressTimer);
@@ -1635,11 +2602,15 @@
 
       if (isAudio) {
         lastAudioFile = file;
+        lastAudioUploadOpts = null;
         uploadAudio(file);
         return;
       }
 
       lastAudioFile = null;
+      lastAudioUploadOpts = null;
+      currentRecordedWavBlob = null;
+      updateWavExportVisibility();
 
       if (lower.endsWith('.json')) {
         const reader = new FileReader();
@@ -1649,7 +2620,8 @@
             if (!parsed || !Array.isArray(parsed.sequence)) {
               throw new Error('Structure JSON invalide.');
             }
-              lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
+            setMainLoopRange(null, true);
+            lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
             lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
             lastBeatGrid = parsed.beat_grid || null;
             lastAudioModesSlices = parsed.modes_slices || null;
@@ -1660,9 +2632,9 @@
             buildInteractiveTab();
             renderSequenceStep(!isPracticePanelOpen());
             emitPractice('sequenceLoaded', { sequence: parsed.sequence || [] });
-            showToast(`✅ JSON "${name}" importé (${parsed.sequence.length} accords)`);
+            showToast(`JSON « ${name} » importé (${parsed.sequence.length} étapes).`);
           } catch (err) {
-            showToast(`❌ Erreur JSON : ${err.message}`);
+            showToast(`Erreur JSON : ${err.message}`);
           }
         };
         reader.readAsText(file);
@@ -1674,21 +2646,22 @@
           setBusy(`Arrangement de « ${name} »…`);
           postJson(`/api/midi?${settingsQuery()}`, { method: 'POST', body: formData })
             .then((parsed) => {
-                  lastNotes = null;
+              setMainLoopRange(null, true);
+              lastNotes = null;
               lastRawPitchesList = null;
               lastSourceKind = null;
               currentStepIdx = 0;
               applyServerPayload(parsed, name);
               renderSequenceStep(true);
-              showToast(`🎸 « ${name} » arrangé : ${parsed.num_steps} étapes.`);
+              showToast(`« ${name} » arrangé : ${parsed.num_steps} étapes.`);
             })
-            .catch((err) => showToast(`❌ Erreur MIDI : ${err.message}`))
+            .catch((err) => showToast(`Erreur MIDI : ${err.message}`))
             .finally(() => setBusy(null));
           return;
         }
         showToast(SERVER_HELP);
       } else {
-        showToast('⚠️ Déposez un fichier .mid, .midi ou .json.');
+        showToast('Déposez un fichier audio, .mid, .midi ou .json.');
       }
     }
 
@@ -1734,7 +2707,18 @@
       a.download = 'solved_progression.json';
       a.click();
       URL.revokeObjectURL(url);
-      showToast('💾 Fichier solved_progression.json téléchargé');
+      showToast('Fichier solved_progression.json téléchargé.');
+    });
+
+    document.getElementById('downloadWavBtn').addEventListener('click', () => {
+      if (!currentRecordedWavBlob) return;
+      const url = URL.createObjectURL(currentRecordedWavBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = currentRecordedWavName || 'enregistrement.wav';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Audio enregistré téléchargé (${a.download}).`);
     });
 
     function updateRhythmNote() {
@@ -1764,7 +2748,6 @@
       const bpm = document.getElementById('xmlBpmInput').value.trim();
       const isAudio = lastSourceKind === 'solo' || lastSourceKind === 'band';
       if (SERVER_AVAILABLE && lastNotes && bpm && isAudio) {
-        // Tempo saisi : le serveur suit les temps autour de ce tempo et écrit le rythme
         const timeSig = document.getElementById('xmlTimeSigSelect').value;
         const query = `${settingsQuery()}&bpm=${encodeURIComponent(bpm)}&time_signature=${encodeURIComponent(timeSig)}`;
         const body = JSON.stringify({ notes: lastNotes, beat_chords: lastBeatChords, project: currentSourceTitle, source: lastSourceKind });
@@ -1774,16 +2757,16 @@
             activeSequence.musicxml = parsed.musicxml;
             updateRhythmNote();
             saveMusicXml(parsed.musicxml);
-            showToast(`🎼 Partition téléchargée : rythme écrit à ~${bpm} BPM, mesure ${timeSig}.`);
+            showToast(`Partition téléchargée : rythme écrit à ~${bpm} BPM, mesure ${timeSig}.`);
           })
-          .catch((err) => showToast(`⚠️ ${err.message}`));
+          .catch((err) => showToast(`Erreur : ${err.message}`));
         return;
       }
       if (activeSequence.musicxml) {
         saveMusicXml(activeSequence.musicxml);
         showToast(lastBeatGrid
-          ? '🎼 Partition téléchargée avec le rythme (MuseScore / Guitar Pro)'
-          : '🎼 Partition téléchargée : une noire par accord (indiquez un tempo pour le rythme)');
+          ? 'Partition téléchargée avec le rythme (MuseScore / Guitar Pro).'
+          : 'Partition téléchargée : une noire par accord (indiquez un tempo pour le rythme).');
         return;
       }
       const stepAlter = [['C',0],['C',1],['D',0],['D',1],['E',0],['F',0],['F',1],['G',0],['G',1],['A',0],['A',1],['B',0]];
@@ -1816,22 +2799,22 @@
       a.download = 'solved_progression.musicxml';
       a.click();
       URL.revokeObjectURL(url);
-      showToast('🎼 Partition solved_progression.musicxml téléchargée (MuseScore / Guitar Pro)');
+      showToast('Partition solved_progression.musicxml téléchargée (MuseScore / Guitar Pro).');
     });
 
     // ============================================================================
-    // 6. ÉVÉNEMENTS DE MODE, DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
+    // 4. ÉVÉNEMENTS DE MODE, DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
     // ============================================================================
     const MODE_LABELS = { full: 'Complet', chords: 'Accords', lead: 'Solo' };
     const MODE_HINTS = {
-      full: "Les accords du morceau, avec les riffs de guitare entre deux.",
-      chords: "Seulement la grille d'accords, calée sur le tempo.",
-      lead: "Les phrases mélodiques et les solos de la guitare."
+      full: "Complet : les accords du morceau, avec les riffs de guitare entre deux.",
+      chords: "Accords : seulement la grille d'accords, calée sur le tempo.",
+      lead: "Solo : les phrases mélodiques et les solos de la guitare."
     };
     const DIFF_HINTS = {
-      easy: "2 notes au maximum et un rythme calme, pour jouer sans forcer.",
-      medium: "Jusqu'à 3 notes à la fois, au rythme du morceau.",
-      hard: "Toutes les notes détectées, jusqu'à 6 cordes."
+      easy: "Facile : 2 notes au maximum et un rythme calme.",
+      medium: "Normal : jusqu'à 3 notes à la fois, au rythme du morceau.",
+      hard: "Expert : toutes les notes détectées, jusqu'à 6 cordes."
     };
 
     function updateHints() {
@@ -1839,7 +2822,7 @@
       document.getElementById('modeGroup').classList.toggle('is-inactive', !isAudioSource);
       document.getElementById('modeHint').textContent = isAudioSource
         ? MODE_HINTS[currentAudioMode]
-        : 'Disponible quand vous importez un fichier audio ou MIDI.';
+        : 'Style de jeu complet/accords/solo disponible après import audio ou MIDI.';
       document.getElementById('diffHint').textContent = DIFF_HINTS[currentDifficulty] || '';
     }
 
@@ -1867,44 +2850,42 @@
     document.getElementById('tuningSelect').addEventListener('change', (e) => {
       currentTuningKey = e.target.value;
       recomputeCurrentArrangement(true);
-      showToast(`🎸 Accordage changé : ${e.target.options[e.target.selectedIndex].text}`);
+      showToast(`Accordage : ${e.target.options[e.target.selectedIndex].text}`);
     });
 
     document.getElementById('capoSelect').addEventListener('change', (e) => {
       currentCapo = parseInt(e.target.value, 10) || 0;
       recomputeCurrentArrangement(true);
-      showToast(`🗜️ Capodastre : ${currentCapo > 0 ? 'Case ' + currentCapo : 'Aucun'}`);
+      showToast(`Capodastre : ${currentCapo > 0 ? 'Case ' + currentCapo : 'Aucun'}`);
     });
 
     document.getElementById('partSelect').addEventListener('change', (e) => {
       recomputeCurrentArrangement(true);
-      showToast(`🎸 Partie : ${e.target.options[e.target.selectedIndex].text}`);
+      showToast(`Partie : ${e.target.options[e.target.selectedIndex].text}`);
     });
 
     document.getElementById('qualitySelect').addEventListener('change', (e) => {
       const detailed = e.target.value === 'detailed';
       recomputeCurrentArrangement(true);
-      showToast(detailed ? '🔬 Analyse détaillée : position réelle de la main' : '⚡ Analyse rapide');
+      showToast(detailed ? 'Analyse détaillée : position réelle de la main.' : 'Analyse rapide.');
     });
 
     document.getElementById('guitarSelect').addEventListener('change', (e) => {
       if (lastAudioFile) {
-        // Chaque type de guitare a son modèle de transcription : le morceau est réanalysé
         stopPlayback();
-        uploadAudio(lastAudioFile);
-        showToast(`🎸 Guitare ${e.target.options[e.target.selectedIndex].text} : morceau réanalysé avec le modèle adapté`);
+        uploadAudio(lastAudioFile, lastAudioUploadOpts || {});
+        showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : réanalyse du morceau.`);
         return;
       }
       recomputeCurrentArrangement(true);
-      showToast(`🎸 Guitare ${e.target.options[e.target.selectedIndex].text} : cordes et cases recalculées`);
+      showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : cordes et cases recalculées.`);
     });
 
     const playSeqBtn = document.getElementById('playSeqBtn');
+    const playSeqLabel = document.getElementById('playSeqLabel');
     const speedSlider = document.getElementById('speedSlider');
     const speedValue = document.getElementById('speedValue');
 
-    // Lecture planifiée sur l'horloge audio : chaque tranche part à son instant réel
-    // (time_sec), sonne pendant sa durée réelle (duration_sec), sans dérive.
     const LOOKAHEAD_SEC = 0.35;
     let playback = null;
 
@@ -1923,21 +2904,27 @@
       }
       playback = null;
       stopAllVoices();
-      playSeqBtn.textContent = '▶ Lire';
+      playSeqLabel.textContent = 'Lire';
+      playSeqBtn.classList.remove('is-playing');
     }
 
     function startPlayback() {
+      if (!activeSequence || !activeSequence.sequence.length) return;
       const seq = activeSequence.sequence;
+      if (mainLoopRange && (currentStepIdx < mainLoopRange.startIdx || currentStepIdx > mainLoopRange.endIdx)) {
+        currentStepIdx = mainLoopRange.startIdx;
+      }
       const ctx = getAudioContext();
       const speed = parseFloat(speedSlider.value) || 1.0;
       playback = {
-        ctxStart: ctx.currentTime + 0.12,
+        ctxStart: ctx.currentTime + 0.08,
         seqStart: seq[currentStepIdx].time_sec,
         speed,
         nextToSchedule: currentStepIdx,
       };
       isPlaying = true;
-      playSeqBtn.textContent = '⏸ Pause';
+      playSeqLabel.textContent = 'Pause';
+      playSeqBtn.classList.add('is-playing');
       renderSequenceStep(false);
       playTimeoutId = setInterval(playbackTick, 40);
       playbackTick();
@@ -1948,34 +2935,90 @@
       const seq = activeSequence.sequence;
       const ctx = getAudioContext();
       const at = (i) => playback.ctxStart + (seq[i].time_sec - playback.seqStart) / playback.speed;
+      const endBound = mainLoopRange ? Math.min(seq.length - 1, mainLoopRange.endIdx) : seq.length - 1;
 
-      // Programmer les tranches qui commencent dans la fenêtre d'anticipation
-      while (playback.nextToSchedule < seq.length && at(playback.nextToSchedule) < ctx.currentTime + LOOKAHEAD_SEC) {
+      while (playback.nextToSchedule <= endBound && at(playback.nextToSchedule) < ctx.currentTime + LOOKAHEAD_SEC) {
         const i = playback.nextToSchedule;
         strumVoicing(seq[i].positions, stepDuration(seq, i) / playback.speed, Math.max(at(i), ctx.currentTime));
         playback.nextToSchedule++;
       }
 
-      // Affichage : la dernière tranche déjà commencée
       let shown = currentStepIdx;
-      while (shown + 1 < seq.length && at(shown + 1) <= ctx.currentTime) shown++;
+      while (shown < endBound && at(shown + 1) <= ctx.currentTime) shown++;
       if (shown !== currentStepIdx) {
         currentStepIdx = shown;
         renderSequenceStep(false);
       }
 
-      const last = seq.length - 1;
-      if (playback.nextToSchedule > last && ctx.currentTime > at(last) + stepDuration(seq, last) / playback.speed) {
-        stopPlayback();
+      if (playback.nextToSchedule > endBound && ctx.currentTime >= at(endBound) + stepDuration(seq, endBound) / playback.speed) {
+        if (mainLoopRange) {
+          currentStepIdx = mainLoopRange.startIdx;
+          playback.ctxStart = ctx.currentTime + 0.04;
+          playback.seqStart = seq[currentStepIdx].time_sec;
+          playback.nextToSchedule = currentStepIdx;
+          renderSequenceStep(false);
+        } else {
+          stopPlayback();
+        }
       }
+    }
+
+    function rewindToStart() {
+      if (!activeSequence || !activeSequence.sequence.length) return;
+      const wasPlaying = isPlaying;
+      if (wasPlaying) stopPlayback();
+      const targetIdx = (mainLoopRange && currentStepIdx > mainLoopRange.startIdx)
+        ? mainLoopRange.startIdx
+        : 0;
+      currentStepIdx = targetIdx;
+      if (wasPlaying) {
+        startPlayback();
+      } else {
+        renderSequenceStep(false);
+      }
+      emitPractice('rewind', { stepIdx: targetIdx });
+    }
+
+    function jumpSteps(delta) {
+      if (!activeSequence || !activeSequence.sequence.length) return;
+      const seqLen = activeSequence.sequence.length;
+      const wasPlaying = isPlaying;
+      if (wasPlaying) stopPlayback();
+      currentStepIdx = Math.max(0, Math.min(seqLen - 1, currentStepIdx + delta));
+      if (wasPlaying) {
+        startPlayback();
+      } else {
+        renderSequenceStep(false);
+      }
+      emitPractice('stepSelected', { stepIdx: currentStepIdx });
+    }
+
+    function formatSpeedLabel(s) {
+      return (Math.round(s * 100) % 10 === 0 ? s.toFixed(1) : s.toFixed(2)) + '×';
+    }
+
+    function setPlaybackSpeed(rawSpeed) {
+      const clamped = Math.max(0.4, Math.min(2.0, Math.round(rawSpeed * 20) / 20));
+      speedSlider.value = String(clamped);
+      speedValue.textContent = formatSpeedLabel(clamped);
+      document.querySelectorAll('.speed-chip').forEach((btn) => {
+        const val = parseFloat(btn.dataset.speedPreset);
+        btn.classList.toggle('active', Math.abs(val - clamped) < 0.01);
+      });
+      emitPractice('speedChanged', { speed: clamped });
+      if (isPlaying) { stopPlayback(); startPlayback(); }
     }
 
     document.getElementById('loadMarioBtn').addEventListener('click', (e) => {
       stopPlayback();
+      setMainLoopRange(null, true);
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
       lastAudioModesSlices = null;
       lastAudioFile = null;
+      lastAudioUploadOpts = null;
+      currentRecordedWavBlob = null;
+      updateWavExportVisibility();
       lastRawPitchesList = MARIO_RAW_SLICES;
       lastNotes = null;
       lastBeatChords = [];
@@ -1987,10 +3030,14 @@
 
     document.getElementById('loadDemoSeqBtn').addEventListener('click', (e) => {
       stopPlayback();
+      setMainLoopRange(null, true);
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
       lastAudioModesSlices = null;
       lastAudioFile = null;
+      lastAudioUploadOpts = null;
+      currentRecordedWavBlob = null;
+      updateWavExportVisibility();
       lastRawPitchesList = DEMO_RAW_SLICES;
       lastNotes = null;
       lastBeatChords = [];
@@ -2000,18 +3047,21 @@
       recomputeCurrentArrangement(true);
     });
 
+    document.getElementById('rewindStartBtn').addEventListener('click', rewindToStart);
+    document.getElementById('backMeasureBtn').addEventListener('click', () => jumpSteps(-4));
+
     document.getElementById('prevStepBtn').addEventListener('click', () => {
-      if (!activeSequence) return;
+      if (!activeSequence || !activeSequence.sequence.length) return;
       stopPlayback();
-      currentStepIdx = (currentStepIdx - 1 + activeSequence.sequence.length) % activeSequence.sequence.length;
+      currentStepIdx = Math.max(0, currentStepIdx - 1);
       renderSequenceStep(!isPracticePanelOpen());
       emitPractice('stepSelected', { stepIdx: currentStepIdx });
     });
 
     document.getElementById('nextStepBtn').addEventListener('click', () => {
-      if (!activeSequence) return;
+      if (!activeSequence || !activeSequence.sequence.length) return;
       stopPlayback();
-      currentStepIdx = (currentStepIdx + 1) % activeSequence.sequence.length;
+      currentStepIdx = Math.min(activeSequence.sequence.length - 1, currentStepIdx + 1);
       renderSequenceStep(!isPracticePanelOpen());
       emitPractice('stepSelected', { stepIdx: currentStepIdx });
     });
@@ -2030,31 +3080,124 @@
       }
     });
 
+    mainLoopBtn.addEventListener('click', handleMainLoopCycle);
+    document.getElementById('clearMainLoopBtn').addEventListener('click', () => {
+      setMainLoopRange(null, true);
+      showToast('Boucle A–B désactivée.');
+    });
+
+    document.querySelectorAll('.speed-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setPlaybackSpeed(parseFloat(btn.dataset.speedPreset));
+      });
+    });
+
     speedSlider.addEventListener('input', (e) => {
-      const speed = parseFloat(e.target.value) || 1.0;
-      speedValue.textContent = `${speed.toFixed(1)}x`;
-      emitPractice('speedChanged', { speed });
-      if (isPlaying) { stopPlayback(); startPlayback(); }  // reprendre au nouveau tempo
+      setPlaybackSpeed(parseFloat(e.target.value) || 1.0);
     });
 
     document.getElementById('showAllToggle').addEventListener('change', (e) => {
       fretboardEl.classList.toggle('show-ghosts', e.target.checked);
     });
 
+    // Tiroir Outils & Détails
+    const inspectorDrawer = document.getElementById('inspectorDrawer');
+    const inspectorBackdrop = document.getElementById('inspectorBackdrop');
+    const inspectorToggleBtn = document.getElementById('inspectorToggleBtn');
+
+    function setInspectorOpen(open) {
+      inspectorDrawer.hidden = !open;
+      inspectorBackdrop.hidden = !open;
+      inspectorToggleBtn.classList.toggle('is-active', open);
+      inspectorToggleBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    inspectorToggleBtn.addEventListener('click', () => {
+      setInspectorOpen(inspectorDrawer.hidden);
+    });
+    document.getElementById('closeInspectorBtn').addEventListener('click', () => setInspectorOpen(false));
+    inspectorBackdrop.addEventListener('click', () => setInspectorOpen(false));
+
+    function isRecorderOpen() {
+      const overlay = document.getElementById('recorderOverlay');
+      return Boolean(overlay && !overlay.hidden);
+    }
+
+    const menus = Array.from(document.querySelectorAll('details.menu'));
+
     window.addEventListener('keydown', (e) => {
+      if (isRecorderOpen()) return;
       const tag = e.target.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'SUMMARY') return;
-      if (tag === 'BUTTON' && e.code === 'Space') return;
+      const isTextEntry = (tag === 'INPUT' && !['range', 'checkbox', 'button'].includes(e.target.type))
+        || tag === 'TEXTAREA'
+        || tag === 'SELECT';
+      if (isTextEntry || e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (e.code === 'Space') {
         if (isPracticePanelOpen()) return;
         e.preventDefault();
         playSeqBtn.click();
+      } else if (e.key === 'Home' || e.key === '0' || e.code === 'Numpad0') {
+        e.preventDefault();
+        rewindToStart();
       } else if (e.code === 'ArrowRight') {
         e.preventDefault();
-        document.getElementById('nextStepBtn').click();
+        if (e.shiftKey) jumpSteps(4);
+        else document.getElementById('nextStepBtn').click();
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
-        document.getElementById('prevStepBtn').click();
+        if (e.shiftKey) jumpSteps(-4);
+        else document.getElementById('prevStepBtn').click();
+      } else if (e.key === 'r' || e.key === 'R') {
+        if (isPracticePanelOpen()) return;
+        e.preventDefault();
+        document.getElementById('strumBtn').click();
+      } else if (e.key === 'l' || e.key === 'L') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          setMainLoopRange(null, true);
+          showToast('Boucle A–B désactivée.');
+        } else {
+          handleMainLoopCycle();
+        }
+      } else if (e.key === 'a' || e.key === 'A') {
+        if (!activeSequence?.sequence?.length) return;
+        e.preventDefault();
+        if (mainLoopRange && currentStepIdx <= mainLoopRange.endIdx) {
+          setMainLoopRange({ startIdx: currentStepIdx, endIdx: mainLoopRange.endIdx }, true);
+          showToast(`Boucle A–B mise à jour : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+        } else {
+          mainLoopRange = null;
+          pendingMainLoopA = currentStepIdx;
+          updateLoopControlsUi();
+          emitPractice('loopChanged', { loopRange: null });
+          showToast(`Point A fixé (étape ${pendingMainLoopA + 1}). Appuyez sur B à la fin du passage.`);
+        }
+      } else if (e.key === 'b' || e.key === 'B') {
+        if (!activeSequence?.sequence?.length) return;
+        e.preventDefault();
+        const start = pendingMainLoopA !== null
+          ? pendingMainLoopA
+          : (mainLoopRange ? mainLoopRange.startIdx : 0);
+        setMainLoopRange({ startIdx: start, endIdx: currentStepIdx }, true);
+        if (mainLoopRange) {
+          showToast(`Boucle A–B active : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+        }
+      } else if (e.key === '[') {
+        e.preventDefault();
+        setPlaybackSpeed((parseFloat(speedSlider.value) || 1.0) - 0.1);
+      } else if (e.key === ']') {
+        e.preventDefault();
+        setPlaybackSpeed((parseFloat(speedSlider.value) || 1.0) + 0.1);
+      } else if (e.key === 'Escape') {
+        const hadOpenMenu = menus.some(m => m.open);
+        if (hadOpenMenu) {
+          menus.forEach(m => { m.open = false; });
+          e.stopImmediatePropagation();
+        } else if (!inspectorDrawer.hidden) {
+          setInspectorOpen(false);
+          e.stopImmediatePropagation();
+        }
       }
     });
 
@@ -2063,6 +3206,7 @@
       NOTES.forEach(note => {
         const btn = document.createElement('button');
         btn.className = 'note-btn';
+        btn.type = 'button';
         btn.textContent = note;
         btn.dataset.note = note;
         btn.addEventListener('click', () => {
@@ -2093,16 +3237,14 @@
       });
     }
 
-    // Initialisation avec Super Mario
     initExplorerButtons();
     lastRawPitchesList = MARIO_RAW_SLICES;
     currentSourceTitle = 'Super Mario Bros';
     recomputeCurrentArrangement(false);
 
     // ============================================================================
-    // 7. MENUS DÉROULANTS & BARRE DE PROGRESSION
+    // 5. MENUS DÉROULANTS & BARRE DE PROGRESSION
     // ============================================================================
-    const menus = Array.from(document.querySelectorAll('details.menu'));
     menus.forEach(m => m.addEventListener('toggle', () => {
       if (m.open) menus.forEach(o => { if (o !== m) o.open = false; });
     }));
@@ -2113,9 +3255,6 @@
         const parent = item.closest('details.menu');
         if (parent) parent.open = false;
       }
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') menus.forEach(m => { m.open = false; });
     });
 
     document.getElementById('progressTrack').addEventListener('click', (e) => {
@@ -2142,8 +3281,17 @@
           audioMode: currentAudioMode,
           title: currentSourceTitle,
           isPlaying,
+          loopRange: mainLoopRange,
         };
       },
+      getLoopRange() {
+        return mainLoopRange ? { ...mainLoopRange } : null;
+      },
+      setLoopRange(range, notifyPractice = true) {
+        setMainLoopRange(range, notifyPractice);
+      },
+      rewindToStart,
+      jumpSteps,
       goToStep(idx, playAudio = false) {
         if (!activeSequence || !activeSequence.sequence.length) return;
         currentStepIdx = Math.max(0, Math.min(activeSequence.sequence.length - 1, idx));
@@ -2178,6 +3326,34 @@
         }
       },
       showToast,
+      isRecorderOpen,
+      notifyRecorderOpened() {
+        stopPlayback();
+        emitPractice('recorderOpened', {});
+      },
+      transcribeRecordedFile(file, opts = {}) {
+        stopPlayback();
+        lastAudioFile = file;
+        lastAudioUploadOpts = opts;
+        return uploadAudio(file, opts);
+      },
+      loadSavedRecording(entry) {
+        if (!entry || !entry.payload || !Array.isArray(entry.payload.sequence)) return;
+        stopPlayback();
+        setMainLoopRange(null, true);
+        document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
+        lastAudioFile = null;
+        lastAudioUploadOpts = null;
+        currentRecordedWavBlob = null;
+        updateWavExportVisibility();
+        lastNotes = null;
+        lastRawPitchesList = null;
+        lastSourceKind = entry.payload.source || 'solo';
+        currentStepIdx = 0;
+        applyServerPayload(entry.payload, entry.title);
+        renderSequenceStep(!isPracticePanelOpen());
+        showToast(`Enregistrement « ${entry.title} » chargé (${entry.payload.sequence.length} étapes).`);
+      },
       subscribe(fn) {
         if (typeof fn === 'function') practiceSubscribers.add(fn);
         return () => practiceSubscribers.delete(fn);
@@ -2185,5 +3361,6 @@
     };
   </script>
   <script type="module" src="practice-controller.js"></script>
+  <script type="module" src="recorder-controller.js"></script>
 </body>
 </html>

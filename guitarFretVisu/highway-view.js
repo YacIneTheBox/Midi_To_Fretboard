@@ -90,13 +90,13 @@ export class HighwayView {
 
   triggerFeedback({ kind = 'hit', label = '✓', positions = [] }, nowMs = performance.now()) {
     const colorMap = {
-      hit: '#34d399',
-      perfect: '#34d399',
-      good: '#fbbf24',
-      miss: '#fb7185',
-      skip: '#94a3b8',
+      hit: '#3fb984',
+      perfect: '#3fb984',
+      good: '#e8a33a',
+      miss: '#e05d6f',
+      skip: '#737d8c',
     };
-    const color = colorMap[kind] || '#34d399';
+    const color = colorMap[kind] || '#3fb984';
     this._beamFlash = { color, startMs: nowMs, durationMs: 320 };
     this._effects.push({
       kind,
@@ -119,9 +119,9 @@ export class HighwayView {
 
     // Background stage
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, '#120c23');
-    bgGrad.addColorStop(0.5, '#191233');
-    bgGrad.addColorStop(1, '#120c23');
+    bgGrad.addColorStop(0, '#121417');
+    bgGrad.addColorStop(0.5, '#171a1f');
+    bgGrad.addColorStop(1, '#121417');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
@@ -133,9 +133,9 @@ export class HighwayView {
     const strikeX = Math.max(gutterW + 64, Math.round(width * 0.17));
 
     // Left string-label gutter
-    ctx.fillStyle = 'rgba(10, 6, 22, 0.55)';
+    ctx.fillStyle = 'rgba(17, 19, 22, 0.9)';
     ctx.fillRect(0, 0, gutterW, height);
-    ctx.strokeStyle = 'rgba(54, 41, 92, 0.9)';
+    ctx.strokeStyle = '#2a2f37';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(gutterW, 0);
@@ -147,8 +147,10 @@ export class HighwayView {
 
     for (let gStr = 1; gStr <= 6; gStr++) {
       const y = laneY(gStr);
-      // String line across highway
-      ctx.strokeStyle = 'rgba(196, 181, 253, 0.24)';
+      // String line across highway (1-3 plain steel, 4-6 wound bronze/nickel)
+      ctx.strokeStyle = gStr <= 3
+        ? 'rgba(214, 220, 230, 0.26)'
+        : 'rgba(204, 186, 162, 0.30)';
       ctx.lineWidth = stringWidths[gStr - 1];
       ctx.beginPath();
       ctx.moveTo(gutterW, y);
@@ -157,7 +159,7 @@ export class HighwayView {
 
       // Tuning name in gutter
       const midi = tuning[6 - gStr];
-      ctx.fillStyle = '#aca2cc';
+      ctx.fillStyle = '#a3acb9';
       ctx.font = '700 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -166,8 +168,8 @@ export class HighwayView {
 
     const steps = state.steps || [];
     if (!steps.length) {
-      ctx.fillStyle = '#7a709f';
-      ctx.font = '500 14px "Bricolage Grotesque", sans-serif';
+      ctx.fillStyle = '#737d8c';
+      ctx.font = '500 14px "Instrument Sans", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Chargez un morceau pour commencer l’entraînement.', width * 0.5, height * 0.5);
       ctx.restore();
@@ -200,7 +202,7 @@ export class HighwayView {
     };
 
     // Strike beam glow
-    let beamColor = 'rgba(240, 171, 252, 0.78)';
+    let beamColor = 'rgba(232, 163, 58, 0.85)';
     if (this._beamFlash) {
       const age = nowMs - this._beamFlash.startMs;
       if (age < this._beamFlash.durationMs) {
@@ -211,9 +213,9 @@ export class HighwayView {
     }
 
     const beamGrad = ctx.createLinearGradient(strikeX - 24, 0, strikeX + 24, 0);
-    beamGrad.addColorStop(0, 'rgba(240, 171, 252, 0)');
-    beamGrad.addColorStop(0.5, 'rgba(240, 171, 252, 0.16)');
-    beamGrad.addColorStop(1, 'rgba(240, 171, 252, 0)');
+    beamGrad.addColorStop(0, 'rgba(232, 163, 58, 0)');
+    beamGrad.addColorStop(0.5, 'rgba(232, 163, 58, 0.12)');
+    beamGrad.addColorStop(1, 'rgba(232, 163, 58, 0)');
     ctx.fillStyle = beamGrad;
     ctx.fillRect(strikeX - 24, 0, 48, height);
 
@@ -231,7 +233,7 @@ export class HighwayView {
       const xB = stepX(endIdx) + 26;
 
       if (xB >= gutterW && xA <= width) {
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.06)';
+        ctx.fillStyle = 'rgba(232, 163, 58, 0.07)';
         const clipStart = Math.max(gutterW, xA);
         const clipEnd = Math.min(width, xB);
         if (clipEnd > clipStart) {
@@ -241,7 +243,7 @@ export class HighwayView {
 
       for (const [markerX, label] of [[xA, 'A'], [xB, 'B']]) {
         if (markerX < gutterW - 10 || markerX > width + 10) continue;
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+        ctx.strokeStyle = 'rgba(232, 163, 58, 0.78)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -250,7 +252,7 @@ export class HighwayView {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = '#e8a33a';
         ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText(label, markerX, 9);
@@ -297,8 +299,8 @@ export class HighwayView {
       // Vertical chord stem connecting simultaneous notes
       if (positions.length > 1) {
         ctx.strokeStyle = isCurrent
-          ? 'rgba(240, 171, 252, 0.72)'
-          : 'rgba(139, 92, 246, 0.42)';
+          ? 'rgba(232, 163, 58, 0.78)'
+          : 'rgba(91, 147, 214, 0.42)';
         ctx.lineWidth = isCurrent ? 3 : 2;
         ctx.beginPath();
         ctx.moveTo(x, laneY(minStr));
@@ -308,9 +310,9 @@ export class HighwayView {
 
       // Target step subtle column halo
       if (isCurrent) {
-        ctx.strokeStyle = 'rgba(240, 171, 252, 0.32)';
+        ctx.strokeStyle = 'rgba(232, 163, 58, 0.28)';
         ctx.lineWidth = 1.5;
-        drawRoundedRect(ctx, x - 22, laneY(1) - 16, 44, laneY(6) - laneY(1) + 32, 12);
+        drawRoundedRect(ctx, x - 22, laneY(1) - 16, 44, laneY(6) - laneY(1) + 32, 8);
         ctx.stroke();
       }
 
@@ -319,27 +321,27 @@ export class HighwayView {
         const isMelody = p.guitar_string === melodyStr;
         const isMatched = isHitPast || (isCurrent && matchedSet.has(p.midi));
 
-        let fill = isMelody ? '#f0abfc' : '#7c3aed';
-        let stroke = isMelody ? '#ffffff' : '#ddd6fe';
-        let textCol = isMelody ? '#2b0a3d' : '#ffffff';
-        let tailFill = isMelody ? 'rgba(240, 171, 252, 0.22)' : 'rgba(139, 92, 246, 0.24)';
+        let fill = isMelody ? '#e8a33a' : '#2f68ad';
+        let stroke = isMelody ? '#fae1b5' : '#a8caf2';
+        let textCol = isMelody ? '#171208' : '#f7faff';
+        let tailFill = isMelody ? 'rgba(232, 163, 58, 0.22)' : 'rgba(76, 130, 195, 0.24)';
 
         if (isMatched) {
-          fill = '#34d399';
-          stroke = '#d1fae5';
-          textCol = '#052e16';
-          tailFill = 'rgba(52, 211, 153, 0.24)';
+          fill = '#3fb984';
+          stroke = '#cbf5e2';
+          textCol = '#062315';
+          tailFill = 'rgba(63, 185, 132, 0.24)';
         } else if (isMissedPast) {
-          fill = '#4c1d2e';
-          stroke = '#fb7185';
+          fill = '#3a1c22';
+          stroke = '#e05d6f';
           textCol = '#fecdd3';
-          tailFill = 'rgba(251, 113, 133, 0.16)';
+          tailFill = 'rgba(224, 93, 111, 0.16)';
         }
 
         // Sustain bar
         if (sustainPx > 8) {
           ctx.fillStyle = tailFill;
-          drawRoundedRect(ctx, x + 10, y - 5, sustainPx, 10, 5);
+          drawRoundedRect(ctx, x + 10, y - 5, sustainPx, 10, 4);
           ctx.fill();
         }
 
@@ -350,13 +352,13 @@ export class HighwayView {
         const ry = y - h * 0.5;
 
         if (isCurrent) {
-          ctx.shadowColor = isMatched ? 'rgba(52, 211, 153, 0.75)' : fill;
-          ctx.shadowBlur = 14;
+          ctx.shadowColor = isMatched ? 'rgba(63, 185, 132, 0.6)' : 'rgba(232, 163, 58, 0.45)';
+          ctx.shadowBlur = 8;
         }
         ctx.fillStyle = fill;
         ctx.strokeStyle = stroke;
         ctx.lineWidth = isCurrent ? 2 : 1.3;
-        drawRoundedRect(ctx, rx, ry, w, h, 12);
+        drawRoundedRect(ctx, rx, ry, w, h, 7);
         ctx.fill();
         ctx.stroke();
         ctx.shadowBlur = 0;
@@ -397,7 +399,7 @@ export class HighwayView {
       }
       if (fx.label) {
         ctx.fillStyle = fx.color;
-        ctx.font = '700 14px "Bricolage Grotesque", sans-serif';
+        ctx.font = '700 14px "Instrument Sans", system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(fx.label, strikeX + 12, 16 + (1 - t) * -6);
@@ -409,14 +411,14 @@ export class HighwayView {
     if (mode === 'rhythm' && state.countInRemainingSec > 0 && state.isRunning && !state.isPaused) {
       const beatNum = Math.min(3, Math.max(1, Math.ceil(state.countInRemainingSec / 0.7)));
       ctx.save();
-      ctx.fillStyle = 'rgba(18, 13, 31, 0.72)';
-      drawRoundedRect(ctx, width * 0.5 - 48, height * 0.5 - 38, 96, 76, 20);
+      ctx.fillStyle = 'rgba(21, 23, 26, 0.92)';
+      drawRoundedRect(ctx, width * 0.5 - 48, height * 0.5 - 38, 96, 76, 12);
       ctx.fill();
-      ctx.strokeStyle = '#f0abfc';
+      ctx.strokeStyle = '#e8a33a';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#f0abfc';
-      ctx.font = '700 38px "Bricolage Grotesque", sans-serif';
+      ctx.fillStyle = '#e8a33a';
+      ctx.font = '700 38px "Instrument Sans", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(beatNum), width * 0.5, height * 0.5 + 1);

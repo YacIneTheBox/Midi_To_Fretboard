@@ -110,6 +110,53 @@ class TestCli(unittest.TestCase):
                 self.assertEqual(main.main([path, "-o", tmp]), 1)
 
 
+class TestRecordedWavPipeline(unittest.TestCase):
+    def test_safe_upload_name_handles_recorded_wav_titles(self):
+        self.assertEqual(server.safe_upload_name("Riff_en_La_mineur.wav"), "Riff_en_La_mineur.wav")
+        self.assertEqual(server.safe_upload_name("../../evil.wav"), "evil.wav")
+        self.assertEqual(server.safe_upload_name("bad.exe"), server.DEFAULT_UPLOAD_NAME)
+
+    def test_pcm16_wav_decodes_and_builds_solo_arrangement_payload(self):
+        import shutil
+        import struct
+        import math
+        from demucs_separator import decode_to_wav
+
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg absent")
+
+        sr = 44100
+        n = int(sr * 0.3)
+        samples = [
+            int(0.4 * 32767 * math.sin(2 * math.pi * 329.63 * i / sr))
+            for i in range(n)
+        ]
+        data_bytes = struct.pack(f"<{n}h", *samples)
+        header = struct.pack(
+            "<4sI4s4sIHHIIHH4sI",
+            b"RIFF", 36 + len(data_bytes), b"WAVE",
+            b"fmt ", 16, 1, 1, sr, sr * 2, 2, 16,
+            b"data", len(data_bytes),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            src_wav = os.path.join(tmp, "Enregistrement_1.wav")
+            out_wav = os.path.join(tmp, "decoded_16k.wav")
+            with open(src_wav, "wb") as f:
+                f.write(header + data_bytes)
+            decode_to_wav(src_wav, out_wav, 16000, 1)
+            self.assertGreater(os.path.getsize(out_wav), 44)
+
+        settings = {"difficulty": "medium", "tuning": "standard", "mode": "full", "capo": 0, "guitar": "classical"}
+        payload = server.build_payload(
+            _notes([[64], [67], [69]]), [], settings, project="Enregistrement 1",
+            rhythm={"bpm": 90.0, "time_signature": (4, 4)},
+        )
+        self.assertEqual(payload["project"], "Enregistrement 1")
+        self.assertEqual(len(payload["sequence"]), 3)
+        self.assertIsNotNone(payload["beat_grid"])
+        self.assertIn("<measure", payload["musicxml"])
+
+
 class TestProgressBoard(unittest.TestCase):
     def test_progress_lifecycle(self):
         board = server.ProgressBoard()

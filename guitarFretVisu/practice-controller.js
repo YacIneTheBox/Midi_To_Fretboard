@@ -18,6 +18,8 @@ function initPracticeController() {
   if (!app) return;
 
   const panelEl = document.getElementById('practicePanel');
+  const workspaceEl = document.getElementById('workspace');
+  const peekTabBtn = document.getElementById('practicePeekTabBtn');
   const toggleBtn = document.getElementById('practiceToggleBtn');
   const starsBadgeEl = document.getElementById('practiceStarsBadge');
   const canvasEl = document.getElementById('practiceHighway');
@@ -123,6 +125,10 @@ function initPracticeController() {
     const state = app.getState();
     engine.setConfig({ speed: state.speed || 1.0 });
     engine.setSequence(state.sequence || [], resetToCurrent ? (state.currentStepIdx || 0) : 0);
+    const appLoop = app.getLoopRange?.();
+    if (appLoop && engine.steps.length) {
+      engine.setLoopRange(appLoop.startIdx, appLoop.endIdx);
+    }
     pendingLoopStartIdx = null;
     updateLoopUi();
     lastSyncedStepIdx = engine.currentStepIdx;
@@ -182,7 +188,7 @@ function initPracticeController() {
   function updateLiveNoteBadge(pitchObj) {
     if (!liveNoteEl || !micInput.isActive()) return;
     if (pitchObj) {
-      liveNoteEl.textContent = `🎙️ ${midiToName(pitchObj.midi)}`;
+      liveNoteEl.textContent = midiToName(pitchObj.midi);
       liveNoteEl.classList.add('is-detected');
     } else {
       liveNoteEl.textContent = '–';
@@ -348,6 +354,7 @@ function initPracticeController() {
     app.stopPlayback();
     isPracticeOpen = true;
     panelEl.hidden = false;
+    workspaceEl?.classList.add('is-practicing');
     toggleBtn.classList.add('is-active');
 
     syncSequenceFromApp(true);
@@ -380,6 +387,9 @@ function initPracticeController() {
     engine.pause();
     app.setMatchedPositions(new Set(), null);
     panelEl.hidden = true;
+    workspaceEl?.classList.remove('is-practicing', 'show-practice-tab');
+    peekTabBtn?.classList.remove('is-active');
+    peekTabBtn?.setAttribute('aria-pressed', 'false');
     toggleBtn.classList.remove('is-active');
     if (optionsMenu) optionsMenu.open = false;
   }
@@ -388,6 +398,16 @@ function initPracticeController() {
     if (isPracticeOpen) closePracticeMode();
     else openPracticeMode();
   });
+
+  if (peekTabBtn && workspaceEl) {
+    peekTabBtn.addEventListener('click', () => {
+      const next = !workspaceEl.classList.contains('show-practice-tab');
+      workspaceEl.classList.toggle('show-practice-tab', next);
+      peekTabBtn.classList.toggle('is-active', next);
+      peekTabBtn.setAttribute('aria-pressed', String(next));
+      highway.resize();
+    });
+  }
 
   micBtn.addEventListener('click', async () => {
     if (micInput.isActive()) {
@@ -481,6 +501,7 @@ function initPracticeController() {
       engine.clearLoop();
       pendingLoopStartIdx = null;
       updateLoopUi();
+      app.setLoopRange?.(null, false);
       app.showToast('Boucle A–B désactivée.');
       return;
     }
@@ -494,6 +515,7 @@ function initPracticeController() {
     pendingLoopStartIdx = null;
     updateLoopUi();
     if (range) {
+      app.setLoopRange?.(range, false);
       lastSyncedStepIdx = engine.currentStepIdx;
       app.goToStep(engine.currentStepIdx, false);
       highway.snapToStep(engine.currentStepIdx);
@@ -581,9 +603,12 @@ function initPracticeController() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (!isPracticeOpen) return;
+    if (!isPracticeOpen || app.isRecorderOpen?.()) return;
     const tag = e.target.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'SUMMARY') return;
+    const isTextEntry = (tag === 'INPUT' && !['range', 'checkbox', 'button'].includes(e.target.type))
+      || tag === 'TEXTAREA'
+      || tag === 'SELECT';
+    if (isTextEntry || e.metaKey || e.ctrlKey || e.altKey) return;
 
     if (e.code === 'Space') {
       e.preventDefault();
@@ -599,6 +624,8 @@ function initPracticeController() {
       e.preventDefault();
       skipBtn.click();
     } else if (e.key === 'Escape') {
+      const drawer = document.getElementById('inspectorDrawer');
+      if (drawer && !drawer.hidden) return;
       if (optionsMenu?.open) {
         optionsMenu.open = false;
       } else if (!summaryEl.hidden) {
@@ -617,6 +644,19 @@ function initPracticeController() {
   });
 
   app.subscribe((eventName, payload) => {
+    if (eventName === 'recorderOpened') {
+      if (micInput.isActive()) {
+        micInput.stop();
+        micStartedAtMs = null;
+        maxSeenRmsSinceStart = 0;
+        updateMicButton(false);
+      }
+      if (isPracticeOpen && engine.mode === 'rhythm' && !engine.isPaused) {
+        engine.pause();
+        updatePauseButton();
+      }
+      return;
+    }
     if (eventName === 'sequenceLoaded') {
       syncSequenceFromApp(false);
       if (isPracticeOpen) {
@@ -625,6 +665,37 @@ function initPracticeController() {
         updatePauseButton();
         updateTelemetry();
       }
+      return;
+    }
+    if (eventName === 'loopChanged') {
+      if (payload?.loopRange) {
+        engine.setLoopRange(payload.loopRange.startIdx, payload.loopRange.endIdx);
+      } else {
+        engine.clearLoop();
+      }
+      pendingLoopStartIdx = null;
+      updateLoopUi();
+      if (isPracticeOpen) {
+        lastSyncedStepIdx = engine.currentStepIdx;
+        app.goToStep(engine.currentStepIdx, false);
+        highway.snapToStep(engine.currentStepIdx);
+        updateTelemetry();
+      }
+      return;
+    }
+    if (eventName === 'rewind') {
+      if (!isPracticeOpen) return;
+      const nowMs = performance.now();
+      hideSummary();
+      if (engine.isFinished) {
+        engine.restart(nowMs);
+      } else {
+        engine.goToStep(payload?.stepIdx ?? 0, nowMs);
+      }
+      lastSyncedStepIdx = engine.currentStepIdx;
+      highway.snapToStep(engine.currentStepIdx);
+      updatePauseButton();
+      updateTelemetry(nowMs);
       return;
     }
     if (eventName === 'stepSelected') {
