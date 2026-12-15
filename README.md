@@ -118,6 +118,11 @@ L'interface affiche le manche, les doigtés, la tablature, joue les accords et p
 d'exporter JSON / MusicXML. Le MusicXML vient du serveur : rythme exact pour un MIDI ; pour
 un audio, indiquer le tempo (et la mesure) dans le menu **Exporter** avant de télécharger.
 
+Le bouton **S'entraîner** ouvre un mode interactif façon *Guitar Hero* directement dans le navigateur
+(piste horizontale à 6 cordes, **Mode Attente** pas à pas ou **Mode Rythme** au tempo,
+écoute du microphone Web Audio ou clic sur le manche, mode **Accord / Arpège**, boucle **A–B**,
+et étoiles sauvegardées localement).
+
 > Sécurité : le serveur n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'autres
 > sites. L'interface a besoin du serveur : ouverte directement (`file://`), elle indique de
 > lancer `server.py` (l'ancien solveur JavaScript, moins précis, a été retiré).
@@ -128,6 +133,9 @@ un audio, indiquer le tempo (et la mesure) dans le menu **Exporter** avant de t�
 # Tous les tests unitaires (solveur, contraintes, doigtés, exports, arrangement, rythme,
 # modèle des cordes, pipeline commun, CLI, suivi de progression du serveur)
 .venv/bin/python -m unittest discover -p "test_*.py"
+
+# Tests unitaires de l'entraînement interactif navigateur (DSP micro + moteur de jeu, Node)
+node --test guitarFretVisu/tests/practice.test.mjs
 
 # Banc de diagnostic audio étape par étape (Demucs → Basic Pitch → découpage → solveur)
 .venv/bin/python -m isolation_tests.run_all "chemin/vers/morceau.mp3" --duration 45 --difficulty medium
@@ -348,6 +356,7 @@ depuis Guitar Pro / MuseScore), puis `--dataset custom`.
 | `rhythm.py` | grille de temps, calage des notes sur les temps, valeurs de notes |
 | `converteur.py` | conversions nom de note ↔ numéro MIDI |
 | `guitarFretVisu/index.html` | interface web (affichage, lecture, exports ; l'arrangement vient du serveur) |
+| `guitarFretVisu/practice-*.js`, `pitch-detector.js`, `mic-input.js`, `highway-view.js`, `practice.css` | mode entraînement interactif côté navigateur (piste 6 cordes, détection micro YIN/FFT, modes Attente/Rythme, boucle A–B, tests `guitarFretVisu/tests/practice.test.mjs`) |
 | `test_*.py` | tests unitaires |
 | `pyproject.toml` | dépendances (`.[audio]`, `.[bench]`), commandes `fretboard-arranger` / `fretboard-studio` |
 | `docs/` | notes de conception (rapport, résumé, protocole des tests d'isolation) |

@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="practice.css">
   <style>
     :root {
       /* Palette : encre violette, prune, lavande, orchidée */
@@ -754,10 +755,115 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg>
           </button>
           <button class="btn btn-soft" id="strumBtn" title="Faire sonner l'accord affiché">Gratter</button>
+          <button class="btn practice-toggle-btn" id="practiceToggleBtn" type="button" title="Activer l'entraînement interactif façon Guitar Hero">
+            <span>S'entraîner</span>
+            <span class="practice-stars-badge" id="practiceStarsBadge" hidden></span>
+          </button>
         </div>
       </div>
 
       <div class="progress" id="progressTrack" role="progressbar" aria-label="Progression dans le morceau"><div id="progressFill"></div></div>
+
+      <div class="practice-panel" id="practicePanel" hidden>
+        <div class="practice-toolbar">
+          <div class="practice-toolbar-group">
+            <button class="btn btn-compact practice-mic-btn" id="practiceMicBtn" type="button">
+              <span class="mic-dot" aria-hidden="true"></span>
+              <span id="practiceMicLabel">Activer le micro</span>
+            </button>
+            <div class="mic-level" title="Niveau d'entrée micro" aria-hidden="true">
+              <div class="mic-level-fill" id="practiceMicLevelFill"></div>
+              <div class="mic-gate-marker" id="practiceGateMarker"></div>
+            </div>
+            <span class="live-note-pill" id="practiceLiveNote" title="Note détectée en direct par le micro" hidden>–</span>
+
+            <div class="practice-segmented" id="practiceModeGroup" role="group" aria-label="Mode d'entraînement">
+              <button class="practice-seg-btn active" type="button" data-practice-mode="wait">Attente</button>
+              <button class="practice-seg-btn" type="button" data-practice-mode="rhythm">Rythme</button>
+            </div>
+
+            <div class="practice-segmented" id="practiceChordModeGroup" role="group" aria-label="Validation des accords">
+              <button class="practice-seg-btn active" type="button" data-chord-mode="strum">Accord</button>
+              <button class="practice-seg-btn" type="button" data-chord-mode="arpeggio">Arpège</button>
+            </div>
+          </div>
+
+          <div class="practice-toolbar-group">
+            <button class="btn btn-soft btn-compact" id="practicePauseBtn" type="button" hidden>Pause</button>
+            <button class="btn btn-soft btn-compact practice-loop-btn" id="practiceLoopBtn" type="button" title="Définir une boucle A–B sur le passage actuel">Boucle A–B</button>
+            <button class="btn btn-soft btn-compact" id="practicePreviewBtn" type="button" title="Écouter la note ou l'accord attendu (R)">Écouter</button>
+            <button class="btn btn-soft btn-compact" id="practiceSkipBtn" type="button" title="Passer à l'étape suivante (S)">Passer</button>
+
+            <details class="menu" id="practiceOptionsMenu">
+              <summary class="btn btn-soft btn-compact">Options</summary>
+              <div class="menu-panel practice-options-panel">
+                <label class="setting-row">
+                  <span>Entrée micro</span>
+                  <select class="studio-select practice-mic-select" id="practiceMicSelect">
+                    <option value="">Micro par défaut</option>
+                  </select>
+                </label>
+                <label class="setting-row">
+                  <span>Seuil micro</span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;">
+                    <input type="range" id="practiceGateSlider" min="0.001" max="0.040" step="0.001" value="0.004">
+                    <span class="practice-options-val" id="practiceGateValue">0.004</span>
+                  </span>
+                </label>
+                <label class="setting-row">
+                  <span>Octave libre</span>
+                  <span class="switch"><input type="checkbox" id="practiceOctaveToggle"><i></i></span>
+                </label>
+                <label class="setting-row" title="Compense la latence audio en mode Rythme">
+                  <span>Décalage audio</span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;">
+                    <input type="range" id="practiceLatencySlider" min="-100" max="200" step="10" value="0">
+                    <span class="practice-options-val" id="practiceLatencyValue">+0 ms</span>
+                  </span>
+                </label>
+                <button class="menu-item btn btn-soft" id="practiceRestartBtn" type="button">Recommencer la séquence</button>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="practice-telemetry">
+          <div class="practice-target">
+            <span>Cible :</span>
+            <strong id="practiceTarget">–</strong>
+          </div>
+          <div class="coach-pill" id="practiceCoach" data-status="idle" aria-live="polite">Jouez la note ou l’accord affiché…</div>
+          <div class="practice-stats">
+            <span class="practice-loop-pill" id="practiceLoopPill" hidden></span>
+            <span class="stat-streak">Série <strong id="practiceStreak">×0</strong></span>
+            <span>Précision <strong id="practiceAccuracy">–</strong></span>
+          </div>
+        </div>
+
+        <div class="highway-stage">
+          <canvas id="practiceHighway"></canvas>
+
+          <div class="practice-summary" id="practiceSummary" hidden>
+            <div class="summary-stars" id="practiceSummaryStars">★★★</div>
+            <div class="summary-title" id="practiceSummaryTitle">Bravo, morceau maîtrisé !</div>
+            <span class="summary-record-tag" id="practiceSummaryRecord" hidden>Nouveau record personnel</span>
+            <div class="summary-metrics">
+              <span>Précision <strong id="practiceSummaryAcc">100%</strong></span>
+              <span>Meilleure série <strong id="practiceSummaryStreak">×0</strong></span>
+            </div>
+            <div class="summary-actions">
+              <button class="btn btn-primary btn-compact" id="practiceRetryBtn" type="button">Rejouer</button>
+              <button class="btn btn-soft btn-compact" id="practiceSwitchRhythmBtn" type="button">Essayer en Mode Rythme</button>
+              <button class="btn btn-compact" id="practiceCloseSummaryBtn" type="button">Fermer</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="practice-helper-foot">
+          <span>Astuce : cliquez aussi sur les cases du manche pour jouer sans micro.</span>
+          <span>Raccourcis : R écouter · S passer · Espace pause/écouter · Échap quitter</span>
+        </div>
+      </div>
 
       <div class="fretboard-head">
         <div class="where">
@@ -1068,10 +1174,22 @@
     ];
 
     const selectedNotes = new Set();
+    const practiceSubscribers = new Set();
     let activeSequence = null;
     let currentStepIdx = 0;
     let playTimeoutId = null;
     let isPlaying = false;
+
+    function isPracticePanelOpen() {
+      const panel = document.getElementById('practicePanel');
+      return Boolean(panel && !panel.hidden);
+    }
+
+    function emitPractice(eventName, payload) {
+      for (const fn of practiceSubscribers) {
+        try { fn(eventName, payload); } catch (err) { console.warn(err); }
+      }
+    }
 
     const fretboardEl = document.getElementById('fretboard');
     const tabGridEl = document.getElementById('tabGrid');
@@ -1152,6 +1270,7 @@
 
           cell.addEventListener('click', () => {
             pluckGuitarString(gStr, fret, 0, 1.8);
+            emitPractice('fretClick', { guitarString: gStr, fret, midi });
           });
 
           cell.appendChild(marker);
@@ -1217,7 +1336,8 @@
         col.addEventListener('click', () => {
           stopPlayback();
           currentStepIdx = idx;
-          renderSequenceStep(true);
+          renderSequenceStep(!isPracticePanelOpen());
+          emitPractice('stepSelected', { stepIdx: currentStepIdx });
         });
 
         tabGridEl.appendChild(col);
@@ -1296,11 +1416,15 @@
         }
       });
 
+      const tabWrapper = document.getElementById('tabScrollWrapper');
       document.querySelectorAll('.tab-column').forEach((col, idx) => {
         const active = idx === currentStepIdx;
         col.classList.toggle('active', active);
-        if (active) {
-          col.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        if (active && tabWrapper && tabWrapper.scrollWidth > tabWrapper.clientWidth) {
+          const colRect = col.getBoundingClientRect();
+          const wrapRect = tabWrapper.getBoundingClientRect();
+          const targetLeft = tabWrapper.scrollLeft + (colRect.left - wrapRect.left) - (wrapRect.width - colRect.width) / 2;
+          tabWrapper.scrollLeft = Math.max(0, targetLeft);
         }
       });
 
@@ -1329,8 +1453,14 @@
 
       const fretScroller = document.querySelector('.fretboard-scroll');
       const anchorHeader = document.querySelector(`.fret-header[data-header-fret="${minFret > 0 ? minFret : 0}"]`);
-      if (fretScroller && anchorHeader) {
-        fretScroller.scrollTo({ left: Math.max(0, anchorHeader.offsetLeft - 140), behavior: 'smooth' });
+      if (fretScroller && anchorHeader && fretScroller.scrollWidth > fretScroller.clientWidth) {
+        const headLeft = anchorHeader.offsetLeft;
+        const headRight = headLeft + anchorHeader.offsetWidth;
+        const viewLeft = fretScroller.scrollLeft;
+        const viewRight = viewLeft + fretScroller.clientWidth;
+        if (headLeft < viewLeft + 40 || headRight > viewRight - 40) {
+          fretScroller.scrollLeft = Math.max(0, headLeft - 140);
+        }
       }
 
       metricAnchor.textContent = minFret > 0 ? `Case ${minFret}` : 'Cordes à vide';
@@ -1392,6 +1522,7 @@
       currentStepIdx = Math.min(currentStepIdx, Math.max(0, parsed.sequence.length - 1));
       updateHints();
       buildInteractiveTab();
+      emitPractice('sequenceLoaded', { sequence: parsed.sequence || [] });
     }
 
     const SERVER_HELP = "Lancez « python server.py » puis ouvrez http://localhost:8000/index.html : l'arrangement est calculé par le serveur.";
@@ -1419,7 +1550,7 @@
           .then((parsed) => {
             if (requestId !== arrangeRequestId) return;  // une demande plus récente est partie
             applyServerPayload(parsed, currentSourceTitle);
-            renderSequenceStep(playFirstStep);
+            renderSequenceStep(playFirstStep && !isPracticePanelOpen());
           })
           .catch((err) => {
             if (requestId !== arrangeRequestId) return;
@@ -1527,7 +1658,8 @@
             activeSequence = parsed;
             currentStepIdx = 0;
             buildInteractiveTab();
-            renderSequenceStep(true);
+            renderSequenceStep(!isPracticePanelOpen());
+            emitPractice('sequenceLoaded', { sequence: parsed.sequence || [] });
             showToast(`✅ JSON "${name}" importé (${parsed.sequence.length} accords)`);
           } catch (err) {
             showToast(`❌ Erreur JSON : ${err.message}`);
@@ -1872,14 +2004,16 @@
       if (!activeSequence) return;
       stopPlayback();
       currentStepIdx = (currentStepIdx - 1 + activeSequence.sequence.length) % activeSequence.sequence.length;
-      renderSequenceStep(true);
+      renderSequenceStep(!isPracticePanelOpen());
+      emitPractice('stepSelected', { stepIdx: currentStepIdx });
     });
 
     document.getElementById('nextStepBtn').addEventListener('click', () => {
       if (!activeSequence) return;
       stopPlayback();
       currentStepIdx = (currentStepIdx + 1) % activeSequence.sequence.length;
-      renderSequenceStep(true);
+      renderSequenceStep(!isPracticePanelOpen());
+      emitPractice('stepSelected', { stepIdx: currentStepIdx });
     });
 
     document.getElementById('strumBtn').addEventListener('click', () => {
@@ -1897,7 +2031,9 @@
     });
 
     speedSlider.addEventListener('input', (e) => {
-      speedValue.textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
+      const speed = parseFloat(e.target.value) || 1.0;
+      speedValue.textContent = `${speed.toFixed(1)}x`;
+      emitPractice('speedChanged', { speed });
       if (isPlaying) { stopPlayback(); startPlayback(); }  // reprendre au nouveau tempo
     });
 
@@ -1910,6 +2046,7 @@
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'SUMMARY') return;
       if (tag === 'BUTTON' && e.code === 'Space') return;
       if (e.code === 'Space') {
+        if (isPracticePanelOpen()) return;
         e.preventDefault();
         playSeqBtn.click();
       } else if (e.code === 'ArrowRight') {
@@ -1987,8 +2124,66 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
       currentStepIdx = Math.round(ratio * (activeSequence.sequence.length - 1));
-      renderSequenceStep(true);
+      renderSequenceStep(!isPracticePanelOpen());
+      emitPractice('stepSelected', { stepIdx: currentStepIdx });
     });
+
+    window.FretboardApp = {
+      getState() {
+        return {
+          sequence: activeSequence?.sequence || [],
+          activeSequence,
+          currentStepIdx,
+          speed: parseFloat(speedSlider.value) || 1.0,
+          tuning: getEffectiveTuning(),
+          tuningKey: currentTuningKey,
+          capo: currentCapo,
+          difficulty: currentDifficulty,
+          audioMode: currentAudioMode,
+          title: currentSourceTitle,
+          isPlaying,
+        };
+      },
+      goToStep(idx, playAudio = false) {
+        if (!activeSequence || !activeSequence.sequence.length) return;
+        currentStepIdx = Math.max(0, Math.min(activeSequence.sequence.length - 1, idx));
+        renderSequenceStep(playAudio);
+      },
+      stopPlayback,
+      previewCurrentStep() {
+        if (!activeSequence || !activeSequence.sequence.length) return 0;
+        const seq = activeSequence.sequence;
+        const durSec = Math.min(2.5, stepDuration(seq, currentStepIdx) || 1.85);
+        strumVoicing(seq[currentStepIdx].positions, durSec);
+        return Math.round(durSec * 1000);
+      },
+      setMatchedPositions(matchedMidisSet) {
+        const hasSet = matchedMidisSet instanceof Set && matchedMidisSet.size > 0;
+        document.querySelectorAll('.note-marker').forEach((m) => {
+          const isMatched = hasSet
+            && m.classList.contains('highlighted')
+            && matchedMidisSet.has(Number(m.dataset.midi));
+          m.classList.toggle('note-matched', isMatched);
+        });
+      },
+      flashHitPositions(positions) {
+        if (!Array.isArray(positions) || !positions.length) return;
+        for (const p of positions) {
+          const marker = document.querySelector(
+            `.note-marker[data-string="${p.guitar_string}"][data-fret="${p.fret}"]`
+          );
+          if (!marker) continue;
+          marker.classList.add('hit-burst');
+          setTimeout(() => marker.classList.remove('hit-burst'), 280);
+        }
+      },
+      showToast,
+      subscribe(fn) {
+        if (typeof fn === 'function') practiceSubscribers.add(fn);
+        return () => practiceSubscribers.delete(fn);
+      },
+    };
   </script>
+  <script type="module" src="practice-controller.js"></script>
 </body>
 </html>
