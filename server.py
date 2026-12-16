@@ -431,12 +431,14 @@ def start_server():
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     http.server.ThreadingHTTPServer.daemon_threads = True
     with http.server.ThreadingHTTPServer((HOST, PORT), StudioServerHandler) as httpd:
+        target_page = "presentation.html" if "--presentation" in sys.argv else "index.html"
         print("=" * 76)
         print(f"🚀 Studio Workstation démarré sur : http://localhost:{PORT}/index.html")
+        print(f"🎸 Présentation interactive       : http://localhost:{PORT}/presentation.html")
         print("🎙️ Glisser-déposer de fichiers Audio (.mp3, .wav) et MIDI (.mid) actif !")
         print("=" * 76)
         if "--no-browser" not in sys.argv:
-            webbrowser.open(f"http://localhost:{PORT}/index.html")
+            webbrowser.open(f"http://localhost:{PORT}/{target_page}")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
