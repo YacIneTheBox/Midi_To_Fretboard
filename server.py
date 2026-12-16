@@ -15,6 +15,7 @@ from midi_parser import Note, read_midi
 from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES
 from rhythm import BeatGrid, parse_time_signature
 import pipeline
+import youtube_downloader
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
 PORT = 8000
@@ -148,6 +149,7 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
         parsed_url = urllib.parse.urlparse(self.path)
         routes = {
             "/api/transcribe": self.handle_transcribe,
+            "/api/youtube": self.handle_youtube,
             "/api/midi": self.handle_midi,
             "/api/arrange": self.handle_arrange,
         }
@@ -205,10 +207,40 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
 
     # --- Routes ----------------------------------------------------------------
 
+    def _transcribe_and_respond(
+        self,
+        file_path: str,
+        *,
+        project: str,
+        settings: dict,
+        source: str,
+        rhythm: dict | None,
+        report,
+        extra: dict | None = None,
+    ) -> None:
+        if not TRANSCRIBE_LOCK.acquire(blocking=False):
+            report("En attente de la fin d'une autre analyse")
+            TRANSCRIBE_LOCK.acquire()
+        try:
+            transcription = transcribe_notes(file_path, source=source, progress=report,
+                                             guitar=settings["guitar"])
+        finally:
+            TRANSCRIBE_LOCK.release()
+
+        report("Choix des positions sur le manche")
+        payload = build_payload(transcription.notes, transcription.beat_chords, settings,
+                                project=project, rhythm=rhythm)
+        payload["source"] = transcription.source
+        payload["backend"] = transcription.backend
+        if extra:
+            payload.update(extra)
+        write_last_result(payload)
+        self._send_json(payload)
+
     def handle_transcribe(self, query: dict):
         """Audio → transcription fidèle → arrangement + tablature."""
         settings = parse_settings(query)
-        parse_rhythm(query)  # réglages invalides refusés avant l'analyse
+        rhythm = parse_rhythm(query)  # réglages invalides refusés avant l'analyse
         source = query.get("source", ["auto"])[0]
         if source not in ("auto", "solo", "band"):
             source = "auto"
@@ -222,22 +254,61 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
             report("Réception du fichier")
             with tempfile.TemporaryDirectory() as tmpdir:
                 file_path = self._save_upload(tmpdir, DEFAULT_UPLOAD_NAME, ALLOWED_UPLOAD_EXTENSIONS)
-                if not TRANSCRIBE_LOCK.acquire(blocking=False):
-                    report("En attente de la fin d'une autre analyse")
-                    TRANSCRIBE_LOCK.acquire()
-                try:
-                    transcription = transcribe_notes(file_path, source=source, progress=report,
-                                                     guitar=settings["guitar"])
-                finally:
-                    TRANSCRIBE_LOCK.release()
+                self._transcribe_and_respond(
+                    file_path,
+                    project=os.path.basename(file_path),
+                    settings=settings,
+                    source=source,
+                    rhythm=rhythm,
+                    report=report,
+                )
+        finally:
+            PROGRESS.update(job, "Terminé", done=True)
 
-            report("Choix des positions sur le manche")
-            payload = build_payload(transcription.notes, transcription.beat_chords, settings,
-                                    project=os.path.basename(file_path), rhythm=parse_rhythm(query))
-            payload["source"] = transcription.source
-            payload["backend"] = transcription.backend
-            write_last_result(payload)
-            self._send_json(payload)
+    def handle_youtube(self, query: dict):
+        """Lien YouTube / YouTube Music → téléchargement audio → transcription + tablature."""
+        settings = parse_settings(query)
+        rhythm = parse_rhythm(query)
+        source = query.get("source", ["auto"])[0]
+        if source not in ("auto", "solo", "band"):
+            source = "auto"
+        job = query.get("job", [""])[0]
+        job = job if ProgressBoard.JOB_ID.match(job) else None
+
+        try:
+            data = json.loads(self._read_body().decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RequestError(400, f"JSON invalide : {exc}") from exc
+        if not isinstance(data, dict):
+            raise RequestError(400, "JSON invalide : objet attendu.")
+
+        raw_url = data.get("url")
+        if not isinstance(raw_url, str) or not raw_url.strip():
+            raise RequestError(400, "Lien YouTube ou YouTube Music manquant.")
+
+        try:
+            youtube_downloader.normalize_youtube_url(raw_url)
+        except youtube_downloader.InvalidYouTubeUrlError as exc:
+            raise RequestError(400, str(exc)) from exc
+
+        def report(stage: str) -> None:
+            PROGRESS.update(job, stage)
+
+        try:
+            report("Connexion à YouTube")
+            try:
+                dl = youtube_downloader.download_youtube_audio(raw_url, progress=report)
+            except youtube_downloader.YouTubeError as exc:
+                raise RequestError(exc.http_status, str(exc)) from exc
+            self._transcribe_and_respond(
+                dl.audio_path,
+                project=dl.title,
+                settings=settings,
+                source=source,
+                rhythm=rhythm,
+                report=report,
+                extra={"youtube_url": dl.url, "youtube_id": dl.video_id},
+            )
         finally:
             PROGRESS.update(job, "Terminé", done=True)
 
@@ -400,7 +471,7 @@ def start_server():
     with http.server.ThreadingHTTPServer((HOST, PORT), StudioServerHandler) as httpd:
         print("=" * 76)
         print(f"🚀 Studio Workstation démarré sur : http://localhost:{PORT}/index.html")
-        print("🎙️ Glisser-déposer de fichiers Audio (.mp3, .wav) et MIDI (.mid) actif !")
+        print("🎙️ Glisser-déposer Audio (.mp3, .wav), MIDI (.mid) et liens YouTube / YouTube Music actifs !")
         print("=" * 76)
         if "--no-browser" not in sys.argv:
             webbrowser.open(f"http://localhost:{PORT}/index.html")

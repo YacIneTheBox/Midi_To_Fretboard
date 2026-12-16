@@ -237,6 +237,14 @@
       border-color: var(--miss);
     }
 
+    .btn-youtube svg {
+      color: #ff554d;
+      flex-shrink: 0;
+    }
+    .btn-youtube:hover {
+      border-color: rgba(255, 85, 77, 0.55);
+    }
+
     .btn-record-primary {
       background: var(--miss);
       border-color: var(--miss);
@@ -461,6 +469,22 @@
 
     @media (max-width: 520px) {
       .recorder-field-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ---------- Modale YouTube / YouTube Music ---------- */
+    .youtube-modal { width: min(490px, 100%); }
+    .youtube-head-icon { color: #ff554d; flex-shrink: 0; }
+    .youtube-error {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #fecdd3;
+    }
+    .youtube-error[hidden] { display: none; }
+    .youtube-hint {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-2);
+      line-height: 1.45;
     }
 
     /* ---------- Menus déroulants ---------- */
@@ -1298,6 +1322,11 @@
       </label>
       <input type="file" id="universalFileInput" class="sr-only" accept=".mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,.json">
 
+      <button class="btn btn-youtube" id="openYoutubeBtn" type="button" title="Télécharger et analyser un lien YouTube ou YouTube Music">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+        YouTube
+      </button>
+
       <button class="btn btn-record" id="openRecorderBtn" type="button" title="Enregistrer votre guitare au microphone">
         <span class="rec-dot" aria-hidden="true"></span>
         Enregistrer
@@ -1731,6 +1760,45 @@
           <span id="recorderStartStopLabel">Démarrer (Espace)</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modale : Importer depuis YouTube / YouTube Music -->
+  <div class="recorder-overlay" id="youtubeOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="youtubeDialogTitle">
+    <div class="recorder-modal youtube-modal">
+      <div class="recorder-head">
+        <div class="recorder-head-title">
+          <svg class="youtube-head-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+          <h3 id="youtubeDialogTitle">Importer depuis YouTube</h3>
+        </div>
+        <button class="icon-btn" id="closeYoutubeBtn" type="button" aria-label="Fermer la fenêtre YouTube">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="youtubeForm" novalidate>
+        <div class="recorder-body">
+          <label class="recorder-field">
+            <span>Lien YouTube ou YouTube Music</span>
+            <input class="studio-select recorder-text-input" id="youtubeUrlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://music.youtube.com/watch?v=... ou https://youtu.be/...">
+          </label>
+          <p class="youtube-error" id="youtubeErrorText" role="alert" hidden></p>
+          <label class="recorder-field">
+            <span>Type de piste</span>
+            <select class="studio-select" id="youtubeSourceSelect">
+              <option value="auto">Détection automatique (recommandé)</option>
+              <option value="band">Morceau complet / groupe</option>
+              <option value="solo">Guitare seule</option>
+            </select>
+          </label>
+          <p class="youtube-hint">Compatible YouTube et YouTube Music. Si le lien contient une playlist, seul le morceau sélectionné est analysé.</p>
+        </div>
+
+        <div class="recorder-foot">
+          <button class="btn btn-soft" id="cancelYoutubeBtn" type="button">Annuler</button>
+          <button class="btn btn-primary" id="youtubeSubmitBtn" type="submit">Télécharger et analyser</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2472,12 +2540,19 @@
     }
 
     // ============================================================================
-    // 3. GESTION DU GLISSER-DÉPOSER (.MID / .MIDI / .JSON) & EXPORTS
+    // 3. GESTION DU GLISSER-DÉPOSER (.MID / .MIDI / .JSON), YOUTUBE & EXPORTS
     // ============================================================================
     let lastAudioFile = null;
     let lastAudioUploadOpts = null;
+    let lastYoutubeUrl = null;
+    let lastYoutubeOpts = null;
     let currentRecordedWavBlob = null;
     let currentRecordedWavName = 'enregistrement.wav';
+
+    const YT_ALLOWED_HOSTS = new Set([
+      'youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtu.be'
+    ]);
+    const YT_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
     function updateWavExportVisibility() {
       const btn = document.getElementById('downloadWavBtn');
@@ -2494,55 +2569,35 @@
       }
     }
 
-    function uploadAudio(file, opts = {}) {
-      const name = file.name;
-      const source = opts.source || 'auto';
-      const displayTitle = opts.displayTitle || name;
-      const bpmRaw = opts.bpm !== undefined && opts.bpm !== null ? String(opts.bpm).trim() : '';
-      const bpmNum = Number(bpmRaw);
-      const hasValidBpm = bpmRaw !== '' && Number.isFinite(bpmNum) && bpmNum >= 20 && bpmNum <= 300;
-      const timeSig = opts.timeSignature || document.getElementById('xmlTimeSigSelect').value || '4/4';
-
-      if (!window.location.protocol.startsWith('http')) {
-        showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un fichier audio.");
-        return Promise.resolve(null);
-      }
-      setBusy(`Analyse de « ${displayTitle} » : envoi du fichier…`);
-      const formData = new FormData();
-      formData.append('audio', file);
-
+    function runTranscriptionJob({ endpointQuery, fetchOptions, initialBusy, progressPrefix, displayTitle, onSuccess }) {
       const job = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      setBusy(initialBusy);
       const progressTimer = setInterval(() => {
         fetch(`/api/progress?job=${job}`)
           .then((res) => (res.ok ? res.json() : null))
           .then((state) => {
-            if (state && !state.done) setBusy(`Analyse de « ${displayTitle} » : ${state.stage}… (${Math.round(state.elapsed_sec)} s)`);
+            if (state && !state.done) {
+              setBusy(`${progressPrefix} : ${state.stage}… (${Math.round(state.elapsed_sec)} s)`);
+            }
           })
           .catch(() => {});
       }, 1000);
 
-      let url = `/api/transcribe?${settingsQuery()}&source=${encodeURIComponent(source)}&job=${job}`;
-      if (hasValidBpm) {
-        url += `&bpm=${encodeURIComponent(String(Math.round(bpmNum)))}&time_signature=${encodeURIComponent(timeSig)}`;
-      }
-
+      const sep = endpointQuery.includes('?') ? '&' : '?';
       arrangeRequestId++;
-      return postJson(url, { method: 'POST', body: formData })
+      return postJson(`${endpointQuery}${sep}job=${job}`, fetchOptions)
         .then((parsed) => {
+          document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
           setMainLoopRange(null, true);
           lastNotes = null;
           lastRawPitchesList = null;
           currentStepIdx = 0;
-          currentRecordedWavBlob = opts.wavBlob || null;
-          currentRecordedWavName = name;
-          updateWavExportVisibility();
-          if (hasValidBpm) {
-            document.getElementById('xmlBpmInput').value = String(Math.round(bpmNum));
-          }
-          applyServerPayload(parsed, displayTitle);
+          if (onSuccess) onSuccess(parsed);
+          const finalTitle = displayTitle || parsed.project;
+          applyServerPayload(parsed, finalTitle);
           renderSequenceStep(true);
           const src = parsed.source === 'band' ? ' (guitare isolée du groupe)' : '';
-          showToast(`« ${displayTitle} » est prêt : ${parsed.num_steps} étapes${src}.`);
+          showToast(`« ${finalTitle} » est prêt : ${parsed.num_steps} étapes${src}.`);
           return parsed;
         })
         .catch((err) => {
@@ -2561,6 +2616,179 @@
         });
     }
 
+    function uploadAudio(file, opts = {}) {
+      const name = file.name;
+      const source = opts.source || 'auto';
+      const displayTitle = opts.displayTitle || name;
+      const bpmRaw = opts.bpm !== undefined && opts.bpm !== null ? String(opts.bpm).trim() : '';
+      const bpmNum = Number(bpmRaw);
+      const hasValidBpm = bpmRaw !== '' && Number.isFinite(bpmNum) && bpmNum >= 20 && bpmNum <= 300;
+      const timeSig = opts.timeSignature || document.getElementById('xmlTimeSigSelect').value || '4/4';
+
+      if (!SERVER_AVAILABLE) {
+        showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un fichier audio.");
+        return Promise.resolve(null);
+      }
+      const formData = new FormData();
+      formData.append('audio', file);
+
+      let url = `/api/transcribe?${settingsQuery()}&source=${encodeURIComponent(source)}`;
+      if (hasValidBpm) {
+        url += `&bpm=${encodeURIComponent(String(Math.round(bpmNum)))}&time_signature=${encodeURIComponent(timeSig)}`;
+      }
+
+      return runTranscriptionJob({
+        endpointQuery: url,
+        fetchOptions: { method: 'POST', body: formData },
+        initialBusy: `Analyse de « ${displayTitle} » : envoi du fichier…`,
+        progressPrefix: `Analyse de « ${displayTitle} »`,
+        displayTitle,
+        onSuccess: () => {
+          lastYoutubeUrl = null;
+          lastYoutubeOpts = null;
+          currentRecordedWavBlob = opts.wavBlob || null;
+          currentRecordedWavName = name;
+          updateWavExportVisibility();
+          if (hasValidBpm) {
+            document.getElementById('xmlBpmInput').value = String(Math.round(bpmNum));
+          }
+        },
+      });
+    }
+
+    function validateYoutubeUrlInput(raw) {
+      const cleaned = String(raw || '').trim();
+      if (!cleaned) {
+        return { ok: false, error: 'Veuillez coller un lien YouTube ou YouTube Music.' };
+      }
+      if (cleaned.length > 2048 || /[\s\x00-\x1f\x7f]/.test(cleaned)) {
+        return { ok: false, error: 'Lien YouTube invalide.' };
+      }
+      let candidate = cleaned;
+      if (!candidate.includes('://')) {
+        const lower = candidate.toLowerCase();
+        for (const host of YT_ALLOWED_HOSTS) {
+          if (lower === host || lower.startsWith(`${host}/`)) {
+            candidate = `https://${candidate}`;
+            break;
+          }
+        }
+      }
+      let parsed;
+      try {
+        parsed = new URL(candidate);
+      } catch (e) {
+        return { ok: false, error: 'Lien non reconnu : collez une URL YouTube ou YouTube Music valide.' };
+      }
+      const host = parsed.hostname.toLowerCase();
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password || !YT_ALLOWED_HOSTS.has(host)) {
+        return { ok: false, error: 'Utilisez un lien youtube.com, youtu.be ou music.youtube.com.' };
+      }
+      const segments = parsed.pathname.split('/').filter(Boolean);
+      let videoId = '';
+      if (host === 'youtu.be' || host === 'www.youtu.be') {
+        videoId = segments[0] || '';
+      } else {
+        const hasV = parsed.searchParams.has('v');
+        if (segments[0] === 'playlist' && !hasV) {
+          return { ok: false, error: 'Les playlists ne sont pas prises en charge : collez le lien d\'un morceau ou d\'une vidéo précise.' };
+        }
+        const pathNorm = parsed.pathname.replace(/\/+$/, '');
+        if (pathNorm === '/watch') {
+          videoId = parsed.searchParams.get('v') || '';
+        } else if (segments.length >= 2 && ['shorts', 'embed', 'live', 'v'].includes(segments[0])) {
+          videoId = segments[1] || '';
+        } else if (!segments.length && hasV) {
+          videoId = parsed.searchParams.get('v') || '';
+        }
+      }
+      if (!YT_VIDEO_ID_RE.test(videoId)) {
+        return { ok: false, error: 'Lien YouTube invalide : identifiant de vidéo introuvable.' };
+      }
+      return { ok: true, url: candidate };
+    }
+
+    function analyzeYoutubeUrl(rawUrl, opts = {}) {
+      const source = opts.source || 'auto';
+      if (!SERVER_AVAILABLE) {
+        showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un lien YouTube.");
+        return Promise.resolve(null);
+      }
+      return runTranscriptionJob({
+        endpointQuery: `/api/youtube?${settingsQuery()}&source=${encodeURIComponent(source)}`,
+        fetchOptions: {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: rawUrl }),
+        },
+        initialBusy: 'Téléchargement YouTube : connexion…',
+        progressPrefix: 'YouTube',
+        displayTitle: null,
+        onSuccess: () => {
+          lastAudioFile = null;
+          lastAudioUploadOpts = null;
+          currentRecordedWavBlob = null;
+          updateWavExportVisibility();
+          lastYoutubeUrl = rawUrl;
+          lastYoutubeOpts = { source };
+        },
+      });
+    }
+
+    const youtubeOverlayEl = document.getElementById('youtubeOverlay');
+    const youtubeFormEl = document.getElementById('youtubeForm');
+    const youtubeUrlInputEl = document.getElementById('youtubeUrlInput');
+    const youtubeSourceSelectEl = document.getElementById('youtubeSourceSelect');
+    const youtubeErrorEl = document.getElementById('youtubeErrorText');
+
+    function isYoutubeModalOpen() {
+      return Boolean(youtubeOverlayEl && !youtubeOverlayEl.hidden);
+    }
+
+    function openYoutubeModal() {
+      stopPlayback();
+      menus.forEach(m => { m.open = false; });
+      youtubeErrorEl.hidden = true;
+      youtubeErrorEl.textContent = '';
+      youtubeOverlayEl.hidden = false;
+      requestAnimationFrame(() => {
+        youtubeUrlInputEl.focus();
+        youtubeUrlInputEl.select();
+      });
+    }
+
+    function closeYoutubeModal() {
+      youtubeOverlayEl.hidden = true;
+      youtubeErrorEl.hidden = true;
+      youtubeErrorEl.textContent = '';
+    }
+
+    document.getElementById('openYoutubeBtn').addEventListener('click', openYoutubeModal);
+    document.getElementById('closeYoutubeBtn').addEventListener('click', closeYoutubeModal);
+    document.getElementById('cancelYoutubeBtn').addEventListener('click', closeYoutubeModal);
+    youtubeOverlayEl.addEventListener('click', (e) => {
+      if (e.target === youtubeOverlayEl) closeYoutubeModal();
+    });
+    youtubeUrlInputEl.addEventListener('input', () => {
+      if (!youtubeErrorEl.hidden) {
+        youtubeErrorEl.hidden = true;
+        youtubeErrorEl.textContent = '';
+      }
+    });
+    youtubeFormEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const check = validateYoutubeUrlInput(youtubeUrlInputEl.value);
+      if (!check.ok) {
+        youtubeErrorEl.textContent = check.error;
+        youtubeErrorEl.hidden = false;
+        youtubeUrlInputEl.focus();
+        return;
+      }
+      const source = youtubeSourceSelectEl.value || 'auto';
+      closeYoutubeModal();
+      analyzeYoutubeUrl(check.url, { source });
+    });
+
     function handleIncomingFile(file) {
       if (!file) return;
       stopPlayback();
@@ -2574,12 +2802,16 @@
       if (isAudio) {
         lastAudioFile = file;
         lastAudioUploadOpts = null;
+        lastYoutubeUrl = null;
+        lastYoutubeOpts = null;
         uploadAudio(file);
         return;
       }
 
       lastAudioFile = null;
       lastAudioUploadOpts = null;
+      lastYoutubeUrl = null;
+      lastYoutubeOpts = null;
       currentRecordedWavBlob = null;
       updateWavExportVisibility();
 
@@ -2802,6 +3034,12 @@
         showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : réanalyse du morceau.`);
         return;
       }
+      if (lastYoutubeUrl) {
+        stopPlayback();
+        analyzeYoutubeUrl(lastYoutubeUrl, lastYoutubeOpts || {});
+        showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : réanalyse du morceau.`);
+        return;
+      }
       recomputeCurrentArrangement(true);
       showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : cordes et cases recalculées.`);
     });
@@ -2941,6 +3179,8 @@
       e.currentTarget.classList.add('active-preset');
       lastAudioFile = null;
       lastAudioUploadOpts = null;
+      lastYoutubeUrl = null;
+      lastYoutubeOpts = null;
       currentRecordedWavBlob = null;
       updateWavExportVisibility();
       lastRawPitchesList = MARIO_RAW_SLICES;
@@ -2959,6 +3199,8 @@
       e.currentTarget.classList.add('active-preset');
       lastAudioFile = null;
       lastAudioUploadOpts = null;
+      lastYoutubeUrl = null;
+      lastYoutubeOpts = null;
       currentRecordedWavBlob = null;
       updateWavExportVisibility();
       lastRawPitchesList = DEMO_RAW_SLICES;
@@ -3049,6 +3291,13 @@
     const menus = Array.from(document.querySelectorAll('details.menu'));
 
     window.addEventListener('keydown', (e) => {
+      if (isYoutubeModalOpen()) {
+        if (e.key === 'Escape') {
+          closeYoutubeModal();
+          e.stopImmediatePropagation();
+        }
+        return;
+      }
       if (isRecorderOpen()) return;
       const tag = e.target.tagName;
       const isTextEntry = (tag === 'INPUT' && !['range', 'checkbox', 'button'].includes(e.target.type))
@@ -3247,6 +3496,7 @@
       },
       showToast,
       isRecorderOpen,
+      isYoutubeModalOpen,
       notifyRecorderOpened() {
         stopPlayback();
         emitPractice('recorderOpened', {});
@@ -3255,6 +3505,8 @@
         stopPlayback();
         lastAudioFile = file;
         lastAudioUploadOpts = opts;
+        lastYoutubeUrl = null;
+        lastYoutubeOpts = null;
         return uploadAudio(file, opts);
       },
       loadSavedRecording(entry) {
@@ -3264,6 +3516,8 @@
         document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
         lastAudioFile = null;
         lastAudioUploadOpts = null;
+        lastYoutubeUrl = null;
+        lastYoutubeOpts = null;
         currentRecordedWavBlob = null;
         updateWavExportVisibility();
         lastNotes = null;

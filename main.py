@@ -10,6 +10,7 @@ from rhythm import parse_time_signature
 from tab_exporter import format_ascii_tab
 from converteur import midi_to_note
 import pipeline
+import youtube_downloader
 
 AUDIO_EXTENSIONS = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 MIDI_EXTENSIONS = (".mid", ".midi")
@@ -30,8 +31,8 @@ def build_parser() -> argparse.ArgumentParser:
         "input_file",
         nargs="?",
         default=None,
-        help="Chemin du fichier audio (.mp3, .wav, .m4a, .ogg, .flac) ou MIDI (.mid/.midi) à arranger "
-             "(sans argument : progression de démonstration)",
+        help="Chemin du fichier audio (.mp3, .wav, .m4a, .ogg, .flac), MIDI (.mid/.midi), "
+             "ou lien YouTube / YouTube Music à arranger (sans argument : progression de démonstration)",
     )
     parser.add_argument(
         "--difficulty",
@@ -110,21 +111,41 @@ def main(argv: list[str] | None = None) -> int:
     print("=" * 82)
 
     input_path = args.input_file
-    if not input_path:
-        input_path = DEMO_PATH
+    project_title: str | None = None
+    is_audio = False
+
+    if input_path and youtube_downloader.is_youtube_url(input_path):
+        print(f"🎬 Lien YouTube détecté : {input_path}")
+        try:
+            dl = youtube_downloader.download_youtube_audio(
+                input_path,
+                progress=lambda msg: print(f"   … {msg}"),
+            )
+        except youtube_downloader.YouTubeError as exc:
+            print(f"❌ {exc}")
+            return 1
+        input_path = dl.audio_path
+        project_title = dl.title
+        is_audio = True
+        cache_suffix = " (cache)" if dl.cached else ""
+        print(f"🎵 Morceau prêt : '{dl.title}'{cache_suffix}")
+    else:
+        if not input_path:
+            input_path = DEMO_PATH
+            if not os.path.exists(input_path):
+                create_sample_midi(input_path, DEMO_PROGRESSION)
+            print(f"ℹ️ Aucun fichier donné : progression de démonstration '{os.path.basename(input_path)}'.")
+
         if not os.path.exists(input_path):
-            create_sample_midi(input_path, DEMO_PROGRESSION)
-        print(f"ℹ️ Aucun fichier donné : progression de démonstration '{os.path.basename(input_path)}'.")
+            print(f"❌ Erreur : Fichier introuvable à l'emplacement '{input_path}'")
+            return 1
 
-    if not os.path.exists(input_path):
-        print(f"❌ Erreur : Fichier introuvable à l'emplacement '{input_path}'")
-        return 1
-
-    lower_path = input_path.lower()
-    is_audio = lower_path.endswith(AUDIO_EXTENSIONS)
-    if not is_audio and not lower_path.endswith(MIDI_EXTENSIONS):
-        print(f"❌ Format non pris en charge : '{input_path}' (audio {', '.join(AUDIO_EXTENSIONS)} ou MIDI)")
-        return 1
+        lower_path = input_path.lower()
+        is_audio = lower_path.endswith(AUDIO_EXTENSIONS)
+        if not is_audio and not lower_path.endswith(MIDI_EXTENSIONS):
+            print(f"❌ Format non pris en charge : '{input_path}' (audio {', '.join(AUDIO_EXTENSIONS)} ou MIDI)")
+            return 1
+        project_title = os.path.basename(input_path)
 
     guitar = {"classique": "classical", "folk": "folk"}[args.guitare]
     beat_chords: list[dict] = []
@@ -176,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     xml_path = os.path.join(args.output_dir, "solved_progression.musicxml")
     pipeline.to_json(arr, json_path)
     grid = pipeline.beat_grid_for(arr, rhythm)
-    pipeline.to_musicxml(arr, grid, title=f"Arrangement ({os.path.basename(input_path)})",
+    pipeline.to_musicxml(arr, grid, title=f"Arrangement ({project_title})",
                          exact_durations=not is_audio, filepath=xml_path)
     if grid:
         print(f"🎼 Rythme écrit : {grid.beats_per_bar}/{grid.beat_type}, ~{grid.bpm:.0f} BPM.")

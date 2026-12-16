@@ -22,6 +22,7 @@ audio = [
     "librosa>=0.10",
     "huggingface-hub>=0.20",
     "piano-transcription-inference @ git+https://github.com/xavriley/piano_transcription_inference.git",
+    "yt-dlp>=2025.1",
 ]
 
 [project.scripts]
@@ -32,7 +33,7 @@ fretboard-studio = "server:start_server"
 py-modules = [
     "main", "server", "pipeline", "arrangement", "audio_transcriber", "constraints", "converteur",
     "cost_model", "demucs_separator", "fingering", "fretboard", "hr_transcriber", "midi_parser",
-    "musicxml_exporter", "rhythm", "solver", "string_model", "tab_exporter",
+    "musicxml_exporter", "rhythm", "solver", "string_model", "tab_exporter", "youtube_downloader",
 ]
 
 [tool.ruff]

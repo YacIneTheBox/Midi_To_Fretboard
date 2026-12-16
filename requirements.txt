@@ -8,3 +8,5 @@ demucs==4.1.0
 librosa==0.11.0
 huggingface-hub==1.33.0
 piano-transcription-inference @ git+https://github.com/xavriley/piano_transcription_inference.git
+# Téléchargement audio YouTube / YouTube Music
+yt-dlp==2026.12.12

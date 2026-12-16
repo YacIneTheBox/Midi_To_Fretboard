@@ -17,7 +17,7 @@ cd ~/Documents/GitHub/Midi_To_Fretboard
 # 1. Un fichier MIDI → tablature dans le terminal
 .venv/bin/python main.py demo_progression.mid
 
-# 2. Interface web (glisser-déposer audio / MIDI / JSON)
+# 2. Interface web (glisser-déposer audio / MIDI / JSON ou lien YouTube / YouTube Music)
 .venv/bin/python server.py
 # la page http://localhost:8000/index.html s'ouvre automatiquement (--no-browser pour désactiver)
 ```
@@ -35,10 +35,11 @@ python3.11 -m venv .venv
 ```
 
 - **MIDI seul** : `numpy` suffit (`pip install -e .`).
-- **Audio** : il faut aussi **`ffmpeg`** installé sur le système. La transcription haute
-  résolution (`guitar_gaps` en classique, `guitar_fl` en folk), Demucs et le modèle des cordes
-  tournent dans ce seul environnement. Demucs et les modèles de transcription utilisent le GPU
-  (CUDA) s'il est disponible, sinon le CPU (plus lent). Le premier lancement télécharge les modèles.
+- **Audio** : il faut aussi **`ffmpeg`** installé sur le système (`yt-dlp` gère en plus les liens
+  YouTube / YouTube Music). La transcription haute résolution (`guitar_gaps` en classique,
+  `guitar_fl` en folk), Demucs et le modèle des cordes tournent dans ce seul environnement.
+  Demucs et les modèles de transcription utilisent le GPU (CUDA) s'il est disponible, sinon le CPU
+  (plus lent). Le premier lancement télécharge les modèles.
 
 ---
 
@@ -47,7 +48,7 @@ python3.11 -m venv .venv
 ### 1. En ligne de commande — `main.py`
 
 ```bash
-.venv/bin/python main.py <fichier> [options]
+.venv/bin/python main.py <fichier_ou_lien_youtube> [options]
 ```
 
 | Option | Valeurs | Défaut | Rôle |
@@ -68,6 +69,7 @@ Exemples :
 .venv/bin/python main.py chanson.mp3 -d medium -c 2
 .venv/bin/python main.py lecon_guitare.mp3 -s solo
 .venv/bin/python main.py valse.mp3 --bpm 90 --time-signature 3/4   # partition avec le rythme
+.venv/bin/python main.py "https://music.youtube.com/watch?v=..."    # YouTube / YouTube Music
 ```
 
 - Sans argument, `main.py` arrange la progression de démonstration `demo_progression.mid`.
@@ -91,6 +93,7 @@ Ouvrir **http://localhost:8000/index.html** puis glisser-déposer :
 
 - un **MIDI** (`.mid`) → envoyé au serveur, arrangé par le même moteur que le CLI ;
 - un **audio** (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`) → envoyé au serveur, transcrit, arrangé ;
+- un **lien YouTube ou YouTube Music** (bouton **YouTube**) → audio téléchargé en cache puis transcrit et arrangé directement ;
 - un **JSON** (`solved_progression.json`) → rechargé tel quel.
 
 Le serveur traite chaque requête dans son propre fil : la page reste utilisable pendant une
@@ -152,7 +155,8 @@ Les tests unitaires tournent aussi sur GitHub à chaque push / pull request
 |---|---|
 | `main.py` | point d'entrée en ligne de commande |
 | `pipeline.py` | notes → tranches → voicings → Viterbi → exports : code commun au CLI et au serveur |
-| `server.py` | serveur web local (un fil par requête) + API `POST /api/transcribe`, `/api/midi`, `/api/arrange`, `GET /api/progress` |
+| `server.py` | serveur web local (un fil par requête) + API `POST /api/transcribe`, `/api/youtube`, `/api/midi`, `/api/arrange`, `GET /api/progress` |
+| `youtube_downloader.py` | validation et téléchargement audio sécurisé depuis YouTube / YouTube Music (cache dans `/tmp/bf_youtube_audio_cache`) |
 | `fretboard.py` | modèle du manche, accordages, capodastre |
 | `constraints.py` | profils de difficulté (`hard`, `medium`), règles de jouabilité, génération des voicings |
 | `cost_model.py` | coûts biomécaniques (statique, transition et modèle de position de main) |

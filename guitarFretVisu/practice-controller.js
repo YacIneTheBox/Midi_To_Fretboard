@@ -602,7 +602,7 @@ function initPracticeController() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (!isPracticeOpen || app.isRecorderOpen?.()) return;
+    if (!isPracticeOpen || app.isRecorderOpen?.() || app.isYoutubeModalOpen?.()) return;
     const tag = e.target.tagName;
     const isTextEntry = (tag === 'INPUT' && !['range', 'checkbox', 'button'].includes(e.target.type))
       || tag === 'TEXTAREA'
