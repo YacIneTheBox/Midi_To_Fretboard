@@ -37,37 +37,25 @@ class TestPipeline(unittest.TestCase):
     def test_server_and_pipeline_agree(self):
         """L'interface et le CLI passent par le même code : même tablature pour les mêmes réglages."""
         notes = _notes(C_AM)
-        settings = {"difficulty": "medium", "tuning": "drop_d", "mode": "full", "capo": 2, "guitar": "folk"}
+        settings = {"difficulty": "medium", "tuning": "drop_d", "capo": 2, "guitar": "folk"}
         payload = server.build_payload(notes, [], settings, project="t")
         arr = pipeline.arrange(notes, tuning="drop_d", capo=2, difficulty="medium", guitar="folk")
         self.assertEqual(payload["sequence"], pipeline.to_json(arr)["sequence"])
         ET.fromstring(payload["musicxml"].split("\n", 2)[2])  # MusicXML bien formé
 
-    def test_detailed_quality(self):
-        arr = pipeline.arrange(_notes(C_AM), difficulty="hard", quality="detailed")
-        self.assertEqual(len(arr.path), len(arr.slices))
-        with self.assertRaises(ValueError):
-            pipeline.arrange(_notes(C_AM), quality="ultra")
-
-    def test_server_rejects_unknown_quality(self):
+    def test_defaults_use_expert_and_classical_position_model(self):
+        from cost_model import GUITAR_PROFILES
+        self.assertEqual(
+            server.parse_settings({}),
+            {"difficulty": "hard", "tuning": "standard", "capo": 0, "guitar": "classical"},
+        )
         with self.assertRaises(server.RequestError):
-            server.parse_settings({"quality": ["ultra"]})
-        self.assertEqual(server.parse_settings({})["quality"], "fast")
-
-    def test_part_selection(self):
-        import parts
-        if not os.path.exists(parts.MODEL_PATH):
-            self.skipTest("modèle de tri absent")
-        # Accords graves tenus + ligne mélodique aiguë rapide
-        notes = [Note(t, t + 1.0, p) for t in (0.0, 1.0, 2.0, 3.0) for p in (40, 47, 52)]
-        notes += [Note(t / 4, t / 4 + 0.2, 76 + (t % 5)) for t in range(16)]
-        solo = pipeline.arrange(notes, difficulty="hard", part="solo")
-        comp = pipeline.arrange(notes, difficulty="hard", part="comp")
-        self.assertEqual(len(solo.notes) + len(comp.notes), len(notes))
-        self.assertGreater(sum(n.pitch for n in solo.notes) / len(solo.notes),
-                           sum(n.pitch for n in comp.notes) / len(comp.notes))
-        with self.assertRaises(ValueError):
-            pipeline.arrange(notes, part="basse")
+            server.parse_settings({"difficulty": ["easy"]})
+        arr = pipeline.arrange(_notes(C_AM))
+        self.assertEqual(arr.difficulty, "hard")
+        self.assertEqual(arr.guitar, "classical")
+        self.assertEqual(GUITAR_PROFILES[arr.guitar]["hand_model"], "position")
+        self.assertEqual(len(arr.path), len(arr.slices))
 
     def test_midi_rhythm_written(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -83,8 +71,6 @@ class TestPipeline(unittest.TestCase):
 class TestBackendByGuitar(unittest.TestCase):
     def test_backend_follows_profile(self):
         import audio_transcriber as at
-        if at.DEFAULT_BACKEND == "basic_pitch":
-            self.skipTest("modèles guitare non installés")
         self.assertEqual(at.backend_for("classical"), "guitar_gaps")
         self.assertEqual(at.backend_for("folk"), "guitar_fl")
         self.assertEqual(at.backend_for(None), at.DEFAULT_BACKEND)
@@ -97,10 +83,15 @@ class TestCli(unittest.TestCase):
             create_sample_midi(midi, C_AM)
             out = os.path.join(tmp, "out")
             with contextlib.redirect_stdout(io.StringIO()):
-                code = main.main([midi, "-d", "easy", "-o", out])
+                code = main.main([midi, "-o", out])
             self.assertEqual(code, 0)
             self.assertTrue(os.path.getsize(os.path.join(out, "solved_progression.json")))
             self.assertTrue(os.path.getsize(os.path.join(out, "solved_progression.musicxml")))
+            out_med = os.path.join(tmp, "out_med")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_med = main.main([midi, "-d", "medium", "-o", out_med])
+            self.assertEqual(code_med, 0)
+            self.assertTrue(os.path.getsize(os.path.join(out_med, "solved_progression.json")))
 
     def test_main_rejects_unknown_format(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -146,7 +137,7 @@ class TestRecordedWavPipeline(unittest.TestCase):
             decode_to_wav(src_wav, out_wav, 16000, 1)
             self.assertGreater(os.path.getsize(out_wav), 44)
 
-        settings = {"difficulty": "medium", "tuning": "standard", "mode": "full", "capo": 0, "guitar": "classical"}
+        settings = {"difficulty": "medium", "tuning": "standard", "capo": 0, "guitar": "classical"}
         payload = server.build_payload(
             _notes([[64], [67], [69]]), [], settings, project="Enregistrement 1",
             rhythm={"bpm": 90.0, "time_signature": (4, 4)},

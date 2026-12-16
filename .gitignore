@@ -219,14 +219,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Données de benchmark (téléchargées)
+# Données locales (non suivies)
 data/
-benchmark/results/
-
-# Morceaux personnels (mp3 + tablatures PDF, droits d'auteur) pour benchmark/tab_pdf_eval.py
 classicalGuitarAudioPdf/
 
-# Sorties générées (stems audio, MIDI bruts, résultats du solveur)
-isolation_tests/out/
+# Sorties générées
 solved_progression.json
 solved_progression.musicxml

@@ -2,9 +2,9 @@ import os
 import tempfile
 import unittest
 
-from arrangement import arrange_notes, chord_chart, group_notes, thin_density
+from arrangement import arrange_notes, group_notes, thin_density
 from constraints import simplify_chord_pitches
-from midi_parser import Note, create_sample_midi, parse_midi_notes, parse_midi_file
+from midi_parser import Note, create_sample_midi, parse_midi_notes
 
 
 def run(pitches_times, dur=0.1):
@@ -15,7 +15,7 @@ class TestArrangement(unittest.TestCase):
     def test_fast_melody_is_not_merged_into_a_chord(self):
         # Gamme Do-Ré-Mi-Fa en doubles-croches (0,12 s d'écart)
         notes = run([(0.0, 60), (0.12, 62), (0.24, 64), (0.36, 65)])
-        for diff in ("easy", "medium", "hard"):
+        for diff in ("medium", "hard"):
             for s in arrange_notes(notes, difficulty=diff):
                 self.assertEqual(len(s.pitches), 1, f"{diff}: {s}")
 
@@ -24,9 +24,9 @@ class TestArrangement(unittest.TestCase):
         slices = arrange_notes(notes, difficulty="hard")
         self.assertEqual([p for s in slices for p in s.pitches], list(range(60, 70)))
 
-    def test_easy_thins_density_keeping_strongest(self):
-        notes = [Note(0.0, 1.0, 60, 1.0), Note(0.1, 0.15, 62, 0.2), Note(0.5, 1.0, 64, 1.0)]
-        slices = arrange_notes(notes, difficulty="easy")
+    def test_medium_thins_density_keeping_strongest(self):
+        notes = [Note(0.0, 1.0, 60, 1.0), Note(0.08, 0.13, 62, 0.2), Note(0.4, 1.0, 64, 1.0)]
+        slices = arrange_notes(notes, difficulty="medium")
         self.assertEqual([s.pitches for s in slices], [[60], [64]])
 
     def test_strummed_chord_is_grouped(self):
@@ -37,14 +37,11 @@ class TestArrangement(unittest.TestCase):
         groups = [[n] for n in run([(0.0, 60), (0.01, 61)])]
         self.assertEqual(len(thin_density(groups, 0.0)), 2)
 
-    def test_chord_chart_skips_unknown_and_repeats(self):
-        chart = chord_chart(
-            [{"time": 0, "chord": "G"}, {"time": 1, "chord": "G"}, {"time": 2, "chord": "Xyz"},
-             {"time": 3, "chord": "C"}],
-            "hard",
-        )
-        self.assertEqual([s.label for s in chart], ["G", "C"])
-        self.assertEqual(chart[0].pitches[0], 43)  # Sol grave à la basse (plus de G/B)
+    def test_beat_chords_adds_context_label(self):
+        notes = run([(0.0, 60), (0.5, 64)])
+        slices = arrange_notes(notes, difficulty="hard", beat_chords=[{"time": 0.0, "chord": "C"}])
+        self.assertEqual(slices[0].label, "C · C4")
+        self.assertEqual(slices[1].label, "C · E4")
 
 
 class TestSimplify(unittest.TestCase):
@@ -64,7 +61,7 @@ class TestMidiNotes(unittest.TestCase):
             notes = parse_midi_notes(path)
             self.assertEqual([(n.pitch, round(n.start, 3), round(n.end, 3)) for n in notes],
                              [(60, 0.0, 0.5), (64, 0.0, 0.5), (62, 0.5, 1.0)])
-            self.assertEqual([s.pitches for s in parse_midi_file(path, difficulty="easy")],
+            self.assertEqual([s.pitches for s in arrange_notes(notes, difficulty="medium")],
                              [[60, 64], [62]])
 
 

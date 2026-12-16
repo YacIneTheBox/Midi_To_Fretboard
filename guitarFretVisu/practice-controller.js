@@ -101,8 +101,7 @@ function initPracticeController() {
     const state = app.getState();
     return {
       title: state.title || '',
-      difficulty: state.difficulty || 'medium',
-      audioMode: state.audioMode || 'full',
+      difficulty: state.difficulty || 'hard',
       tuningKey: state.tuningKey || 'standard',
       capo: state.capo || 0,
       numSteps: state.sequence?.length || 0,

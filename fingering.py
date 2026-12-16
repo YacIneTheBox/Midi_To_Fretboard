@@ -1,20 +1,4 @@
-from dataclasses import dataclass
 from fretboard import FretPosition
-
-FINGER_NAMES = {
-    0: "Vide (0)",
-    1: "Index (1)",
-    2: "Majeur (2)",
-    3: "Annulaire (3)",
-    4: "Auriculaire (4)",
-}
-
-
-@dataclass(frozen=True)
-class FingeredPosition:
-    string: int
-    fret: int
-    finger: int  # 0=Vide, 1=Index, 2=Majeur, 3=Annulaire, 4=Auriculaire
 
 
 def assign_fingers(voicing: tuple[FretPosition, ...]) -> dict[FretPosition, int]:
@@ -87,12 +71,3 @@ def assign_fingers(voicing: tuple[FretPosition, ...]) -> dict[FretPosition, int]
         prev_fret = p.fret
 
     return assignment
-
-
-def to_fingered_voicing(voicing: tuple[FretPosition, ...]) -> tuple[FingeredPosition, ...]:
-    """Convertit un voicing en tuple de FingeredPosition trié par corde."""
-    f_map = assign_fingers(voicing)
-    return tuple(
-        FingeredPosition(string=p.string, fret=p.fret, finger=f_map[p])
-        for p in sorted(voicing, key=lambda x: x.string)
-    )

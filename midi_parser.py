@@ -235,30 +235,6 @@ def _beat_grid(raw_notes, time_signatures, tempo_changes, ticks_per_beat, to_sec
                     positions=ticks / ticks_per_beat)
 
 
-def parse_midi_file(
-    filepath: str,
-    time_window_sec: float | None = None,
-    ignore_drums: bool = True,
-    difficulty: str = "hard",
-    mode: str = "full",
-) -> list[TimeSlice]:
-    """
-    Lit un fichier MIDI et le convertit en tranches jouables (TimeSlice).
-
-    `time_window_sec` : fenêtre de regroupement des notes en accord (défaut 50 ms).
-    La difficulté ne fusionne plus les notes rapides : elle en retire (voir arrangement.py).
-    """
-    from arrangement import CHORD_WINDOW_SEC, arrange_notes
-
-    notes = parse_midi_notes(filepath, ignore_drums=ignore_drums)
-    return arrange_notes(
-        notes,
-        difficulty=difficulty,
-        mode=mode,
-        chord_window_sec=time_window_sec if time_window_sec is not None else CHORD_WINDOW_SEC,
-    )
-
-
 def create_sample_midi(
     filepath: str,
     chords_pitches: list[list[int]],

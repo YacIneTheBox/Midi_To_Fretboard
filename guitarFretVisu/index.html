@@ -1119,7 +1119,6 @@
       font-weight: 600;
       box-shadow: inset 0 0 0 1px var(--border-strong);
     }
-    .segmented.is-inactive { opacity: 0.45; }
 
     /* ---------- Tiroir latéral : Outils & Détails ---------- */
     .drawer-backdrop {
@@ -1364,8 +1363,6 @@
         </div>
       </details>
 
-      <a class="btn btn-soft" id="openPresentationLink" href="presentation.html" style="text-decoration: none;" title="Ouvrir la présentation interactive">Présentation</a>
-
       <details class="menu" id="settingsMenu">
         <summary class="btn btn-soft">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1399,21 +1396,6 @@
             <select class="studio-select" id="guitarSelect">
               <option value="classical">Classique (nylon)</option>
               <option value="folk">Folk (cordes métal)</option>
-            </select>
-          </label>
-          <label class="setting-row" title="Quand deux guitares jouent ensemble (rythmique + solo) : ne garder que l'une des deux parties. Laisser « Tout » pour une guitare seule.">
-            <span>Partie (deux guitares)</span>
-            <select class="studio-select" id="partSelect">
-              <option value="all">Tout</option>
-              <option value="solo">Solo</option>
-              <option value="comp">Accompagnement</option>
-            </select>
-          </label>
-          <label class="setting-row" title="Détaillée (guitare classique) : suit la position réelle de la main sur le manche pour choisir cordes et cases. Calcul plus long, un peu plus précis.">
-            <span>Analyse</span>
-            <select class="studio-select" id="qualitySelect">
-              <option value="fast">Rapide</option>
-              <option value="detailed">Détaillée (plus lente, plus précise)</option>
             </select>
           </label>
           <label class="setting-row">
@@ -1622,15 +1604,9 @@
       </div>
 
       <div class="dock-group dock-arrange">
-        <div class="segmented" id="modeGroup" role="group" aria-label="Style de jeu">
-          <button class="diff-btn active" type="button" data-mode="full" title="Les accords du morceau, avec les riffs entre deux.">Complet</button>
-          <button class="diff-btn" type="button" data-mode="chords" title="Seulement la grille d'accords, calée sur le tempo.">Accords</button>
-          <button class="diff-btn" type="button" data-mode="lead" title="Les phrases mélodiques et les solos de la guitare.">Solo</button>
-        </div>
         <div class="segmented" id="difficultyGroup" role="group" aria-label="Niveau">
-          <button class="diff-btn" type="button" data-diff="easy" title="2 notes au maximum et un rythme calme.">Facile</button>
-          <button class="diff-btn active" type="button" data-diff="medium" title="Jusqu'à 3 notes à la fois, au rythme du morceau.">Normal</button>
-          <button class="diff-btn" type="button" data-diff="hard" title="Toutes les notes détectées, jusqu'à 6 cordes.">Expert</button>
+          <button class="diff-btn" type="button" data-diff="medium" title="Jusqu'à 3 notes à la fois, au rythme du morceau.">Normal</button>
+          <button class="diff-btn active" type="button" data-diff="hard" title="Toutes les notes détectées, jusqu'à 6 cordes.">Expert</button>
         </div>
         <button class="btn practice-toggle-btn" id="practiceToggleBtn" type="button" title="Activer l'entraînement interactif façon Guitar Hero">
           <span>S'entraîner</span>
@@ -1668,7 +1644,6 @@
       <div class="drawer-section">
         <p class="detail-title">Arrangement actif</p>
         <div class="hint-box">
-          <span id="modeHint"></span>
           <span id="diffHint"></span>
         </div>
       </div>
@@ -1783,7 +1758,7 @@
 
     const FINGER_SHORT = { 0: 'Vide', 1: 'D1', 2: 'D2', 3: 'D3', 4: 'D4' };
     const FINGER_FULL  = { 0: 'à vide', 1: 'index', 2: 'majeur', 3: 'annulaire', 4: 'auriculaire' };
-    const LEVEL_NAMES = { easy: 'Facile', medium: 'Normal', hard: 'Expert' };
+    const LEVEL_NAMES = { medium: 'Normal', hard: 'Expert' };
 
     function formatTime(sec) {
       const t = Math.max(0, Number(sec) || 0);
@@ -1792,10 +1767,8 @@
 
     let currentTuningKey = 'standard';
     let currentCapo = 0;
-    let currentDifficulty = 'medium';
-    let currentAudioMode = 'full';
+    let currentDifficulty = 'hard';
     let lastRawPitchesList = null;
-    let lastAudioModesSlices = null;
     // Notes fidèles (début, fin, hauteur) : le serveur Python les arrange à chaque changement de réglage
     let lastNotes = null;
     let lastBeatChords = [];
@@ -2416,9 +2389,7 @@
 
     function settingsQuery() {
       const guitar = document.getElementById('guitarSelect').value;
-      const quality = document.getElementById('qualitySelect').value;
-      const part = document.getElementById('partSelect').value;
-      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&mode=${currentAudioMode}&guitar=${guitar}&quality=${quality}&part=${part}`;
+      return `difficulty=${currentDifficulty}&tuning=${currentTuningKey}&capo=${currentCapo}&guitar=${guitar}`;
     }
 
     async function postJson(url, options) {
@@ -2443,8 +2414,6 @@
       lastNotes = Array.isArray(parsed.notes) ? parsed.notes : lastNotes;
       lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
       lastBeatGrid = parsed.beat_grid || null;
-      lastAudioModesSlices = parsed.modes_slices || null;
-      lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : lastRawPitchesList;
       if (parsed.source) lastSourceKind = parsed.source;
       updateRhythmNote();
       currentSourceTitle = title || parsed.project || currentSourceTitle;
@@ -2626,8 +2595,7 @@
             lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
             lastBeatChords = Array.isArray(parsed.beat_chords) ? parsed.beat_chords : [];
             lastBeatGrid = parsed.beat_grid || null;
-            lastAudioModesSlices = parsed.modes_slices || null;
-            lastRawPitchesList = Array.isArray(parsed.raw_slices) ? parsed.raw_slices : null;
+            lastRawPitchesList = null;
             currentSourceTitle = parsed.project || name;
             activeSequence = parsed;
             currentStepIdx = 0;
@@ -2749,17 +2717,36 @@
       if (!activeSequence || !activeSequence.sequence) return;
       const bpm = document.getElementById('xmlBpmInput').value.trim();
       const isAudio = lastSourceKind === 'solo' || lastSourceKind === 'band';
-      if (SERVER_AVAILABLE && lastNotes && bpm && isAudio) {
+      if (SERVER_AVAILABLE && lastNotes && ((bpm && isAudio) || !activeSequence.musicxml)) {
+        const hasAudioTempo = Boolean(bpm && isAudio);
         const timeSig = document.getElementById('xmlTimeSigSelect').value;
-        const query = `${settingsQuery()}&bpm=${encodeURIComponent(bpm)}&time_signature=${encodeURIComponent(timeSig)}`;
-        const body = JSON.stringify({ notes: lastNotes, beat_chords: lastBeatChords, project: currentSourceTitle, source: lastSourceKind });
-        postJson(`/api/arrange?${query}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+        const query = hasAudioTempo
+          ? `${settingsQuery()}&bpm=${encodeURIComponent(bpm)}&time_signature=${encodeURIComponent(timeSig)}`
+          : settingsQuery();
+        const payloadBody = {
+          notes: lastNotes,
+          beat_chords: lastBeatChords,
+          project: currentSourceTitle,
+          source: lastSourceKind,
+        };
+        if (!hasAudioTempo && lastBeatGrid) {
+          payloadBody.beat_grid = lastBeatGrid;
+        }
+        postJson(`/api/arrange?${query}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payloadBody),
+        })
           .then((parsed) => {
             lastBeatGrid = parsed.beat_grid || null;
             activeSequence.musicxml = parsed.musicxml;
             updateRhythmNote();
             saveMusicXml(parsed.musicxml);
-            showToast(`Partition téléchargée : rythme écrit à ~${bpm} BPM, mesure ${timeSig}.`);
+            showToast(hasAudioTempo
+              ? `Partition téléchargée : rythme écrit à ~${bpm} BPM, mesure ${timeSig}.`
+              : (lastBeatGrid
+                ? 'Partition téléchargée avec le rythme (MuseScore / Guitar Pro).'
+                : 'Partition téléchargée : une noire par accord (indiquez un tempo pour le rythme).'));
           })
           .catch((err) => showToast(`Erreur : ${err.message}`));
         return;
@@ -2771,73 +2758,20 @@
           : 'Partition téléchargée : une noire par accord (indiquez un tempo pour le rythme).');
         return;
       }
-      const stepAlter = [['C',0],['C',1],['D',0],['D',1],['E',0],['F',0],['F',1],['G',0],['G',1],['A',0],['A',1],['B',0]];
-      const xml = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<score-partwise version="3.1">',
-        `  <work><work-title>${activeSequence.project || 'Guitar Tab'}</work-title></work>`,
-        '  <part-list><score-part id="P1"><part-name>Guitar Tab</part-name></score-part></part-list>',
-        '  <part id="P1"><measure number="1">',
-        '    <attributes><divisions>1</divisions><clef><sign>TAB</sign><line>5</line></clef><staff-details><staff-lines>6</staff-lines></staff-details></attributes>'
-      ];
-      activeSequence.sequence.forEach(stepObj => {
-        stepObj.positions.forEach((p, idx) => {
-          const midi = p.midi || 60;
-          const oct = Math.floor(midi / 12) - 1;
-          const [st, alt] = stepAlter[midi % 12];
-          xml.push('    <note>');
-          if (idx > 0) xml.push('      <chord/>');
-          xml.push(`      <pitch><step>${st}</step>${alt ? `<alter>${alt}</alter>` : ''}<octave>${oct}</octave></pitch>`);
-          xml.push('      <duration>1</duration><type>quarter</type>');
-          xml.push(`      <notations><technical><string>${p.guitar_string}</string><fret>${p.fret}</fret>${p.finger ? `<fingering>${p.finger}</fingering>` : ''}</technical></notations>`);
-          xml.push('    </note>');
-        });
-      });
-      xml.push('  </measure></part></score-partwise>');
-      const blob = new Blob([xml.join('\n')], { type: 'application/vnd.recordare.musicxml+xml' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'solved_progression.musicxml';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Partition solved_progression.musicxml téléchargée (MuseScore / Guitar Pro).');
+      showToast(SERVER_AVAILABLE ? "Export MusicXML indisponible pour ce fichier." : SERVER_HELP);
     });
 
     // ============================================================================
-    // 4. ÉVÉNEMENTS DE MODE, DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
+    // 4. ÉVÉNEMENTS DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
     // ============================================================================
-    const MODE_LABELS = { full: 'Complet', chords: 'Accords', lead: 'Solo' };
-    const MODE_HINTS = {
-      full: "Complet : les accords du morceau, avec les riffs de guitare entre deux.",
-      chords: "Accords : seulement la grille d'accords, calée sur le tempo.",
-      lead: "Solo : les phrases mélodiques et les solos de la guitare."
-    };
     const DIFF_HINTS = {
-      easy: "Facile : 2 notes au maximum et un rythme calme.",
       medium: "Normal : jusqu'à 3 notes à la fois, au rythme du morceau.",
       hard: "Expert : toutes les notes détectées, jusqu'à 6 cordes."
     };
 
     function updateHints() {
-      const isAudioSource = Boolean(lastNotes || lastAudioModesSlices);
-      document.getElementById('modeGroup').classList.toggle('is-inactive', !isAudioSource);
-      document.getElementById('modeHint').textContent = isAudioSource
-        ? MODE_HINTS[currentAudioMode]
-        : 'Style de jeu complet/accords/solo disponible après import audio ou MIDI.';
       document.getElementById('diffHint').textContent = DIFF_HINTS[currentDifficulty] || '';
     }
-
-    document.querySelectorAll('#modeGroup .diff-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#modeGroup .diff-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentAudioMode = btn.dataset.mode;
-        currentStepIdx = 0;
-        recomputeCurrentArrangement(true);
-        showToast(`Style de jeu : ${MODE_LABELS[currentAudioMode] || currentAudioMode}`);
-      });
-    });
 
     document.querySelectorAll('#difficultyGroup .diff-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2859,17 +2793,6 @@
       currentCapo = parseInt(e.target.value, 10) || 0;
       recomputeCurrentArrangement(true);
       showToast(`Capodastre : ${currentCapo > 0 ? 'Case ' + currentCapo : 'Aucun'}`);
-    });
-
-    document.getElementById('partSelect').addEventListener('change', (e) => {
-      recomputeCurrentArrangement(true);
-      showToast(`Partie : ${e.target.options[e.target.selectedIndex].text}`);
-    });
-
-    document.getElementById('qualitySelect').addEventListener('change', (e) => {
-      const detailed = e.target.value === 'detailed';
-      recomputeCurrentArrangement(true);
-      showToast(detailed ? 'Analyse détaillée : position réelle de la main.' : 'Analyse rapide.');
     });
 
     document.getElementById('guitarSelect').addEventListener('change', (e) => {
@@ -3016,7 +2939,6 @@
       setMainLoopRange(null, true);
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
-      lastAudioModesSlices = null;
       lastAudioFile = null;
       lastAudioUploadOpts = null;
       currentRecordedWavBlob = null;
@@ -3035,7 +2957,6 @@
       setMainLoopRange(null, true);
       document.querySelectorAll('.preset-group .btn').forEach(b => b.classList.remove('active-preset'));
       e.currentTarget.classList.add('active-preset');
-      lastAudioModesSlices = null;
       lastAudioFile = null;
       lastAudioUploadOpts = null;
       currentRecordedWavBlob = null;
@@ -3280,7 +3201,6 @@
           tuningKey: currentTuningKey,
           capo: currentCapo,
           difficulty: currentDifficulty,
-          audioMode: currentAudioMode,
           title: currentSourceTitle,
           isPlaying,
           loopRange: mainLoopRange,
@@ -3292,8 +3212,6 @@
       setLoopRange(range, notifyPractice = true) {
         setMainLoopRange(range, notifyPractice);
       },
-      rewindToStart,
-      jumpSteps,
       goToStep(idx, playAudio = false) {
         if (!activeSequence || !activeSequence.sequence.length) return;
         currentStepIdx = Math.max(0, Math.min(activeSequence.sequence.length - 1, idx));
@@ -3361,14 +3279,6 @@
         return () => practiceSubscribers.delete(fn);
       },
     };
-
-    if (window.self !== window.top) {
-      const presLink = document.getElementById('openPresentationLink');
-      if (presLink) {
-        presLink.hidden = true;
-        presLink.style.display = 'none';
-      }
-    }
   </script>
   <script type="module" src="practice-controller.js"></script>
   <script type="module" src="recorder-controller.js"></script>

@@ -38,11 +38,6 @@ def _compute_file_hash(file_path: str, max_duration_sec: float | None) -> str:
     return h.hexdigest()[:16]
 
 
-def compute_file_hash(file_path: str, max_duration_sec: float | None = None) -> str:
-    """Empreinte du fichier audio (sert de clé de cache)."""
-    return _compute_file_hash(file_path, max_duration_sec)
-
-
 def decode_to_wav(input_audio_path: str, out_path: str, sr: int, channels: int,
                   max_duration_sec: float | None = None) -> None:
     """Décode n'importe quel format audio (mp3, m4a…) en WAV float32 via ffmpeg."""

@@ -26,7 +26,6 @@ import numpy as np
 from fretboard import STANDARD_TUNING
 
 PROJECT_DIR = os.path.abspath(os.path.dirname(__file__))
-MODEL_PATH = os.path.join(PROJECT_DIR, "models", "string_classifier.pt")
 NPZ_MODEL_PATH = os.path.join(PROJECT_DIR, "models", "string_classifier.npz")
 
 SR, HOP, BPO = 22050, 256, 36           # 3 cases de CQT par demi-ton
@@ -84,34 +83,6 @@ def playable_strings(pitch: int, tuning=STANDARD_TUNING) -> np.ndarray:
     return (frets >= 0) & (frets <= MAX_FRET)
 
 
-def build_network():
-    import torch.nn as nn
-    import torch
-
-    class StringNet(nn.Module):
-        """Spectre + hauteur → score par corde (cordes impossibles masquées)."""
-
-        def __init__(self):
-            super().__init__()
-            self.pitch_emb = nn.Embedding(60, 16)
-            n_in = FEATURE_SHAPE[0] * FEATURE_SHAPE[1] + 16
-            self.mlp = nn.Sequential(
-                nn.Linear(n_in, 256), nn.ReLU(), nn.Dropout(0.3),
-                nn.Linear(256, 128), nn.ReLU(), nn.Dropout(0.3),
-                nn.Linear(128, N_STRINGS),
-            )
-            self.register_buffer("mu", torch.zeros(FEATURE_SHAPE))
-            self.register_buffer("sd", torch.ones(FEATURE_SHAPE))
-
-        def forward(self, x, pitch, mask):
-            x = (x - self.mu) / self.sd
-            p = (pitch - LOWEST_MIDI).clamp(0, 59)
-            z = self.mlp(torch.cat([x.flatten(1), self.pitch_emb(p)], 1))
-            return z.masked_fill(~mask, -1e9)
-
-    return StringNet()
-
-
 class _NumpyStringNet:
     """Inférence pure NumPy de StringNet (zéro dépendance PyTorch, zéro pickle)."""
 
@@ -139,48 +110,17 @@ class _NumpyStringNet:
         return e / np.sum(e, axis=1, keepdims=True)
 
 
-def export_npz(pt_path: str = MODEL_PATH, npz_path: str = NPZ_MODEL_PATH) -> str:
-    """Exporte le modèle PyTorch (.pt) en archive NumPy portable (.npz, sans pickle)."""
-    import torch
-
-    sd = torch.load(pt_path, map_location="cpu", weights_only=True)
-    arrays = {
-        "mu": sd["mu"].numpy(),
-        "sd": sd["sd"].numpy(),
-        "pitch_emb": sd["pitch_emb.weight"].numpy(),
-        "w0": sd["mlp.0.weight"].numpy(),
-        "b0": sd["mlp.0.bias"].numpy(),
-        "w1": sd["mlp.3.weight"].numpy(),
-        "b1": sd["mlp.3.bias"].numpy(),
-        "w2": sd["mlp.6.weight"].numpy(),
-        "b2": sd["mlp.6.bias"].numpy(),
-    }
-    os.makedirs(os.path.dirname(npz_path), exist_ok=True)
-    np.savez_compressed(npz_path, **arrays)
-    return npz_path
-
-
 _MODEL = None
 
 
 def load_model():
-    """Modèle chargé une fois : préfère le format portable .npz (NumPy pur), repli sur .pt."""
+    """Modèle chargé une fois depuis le format portable .npz (NumPy pur)."""
     global _MODEL
     if _MODEL is None:
-        if os.path.exists(NPZ_MODEL_PATH):
-            with np.load(NPZ_MODEL_PATH, allow_pickle=False) as z:
-                _MODEL = _NumpyStringNet({k: z[k] for k in z.files})
-            return _MODEL
-        if not os.path.exists(MODEL_PATH):
+        if not os.path.exists(NPZ_MODEL_PATH):
             return None
-        try:
-            import torch
-        except ImportError:
-            return None
-        net = build_network()
-        net.load_state_dict(torch.load(MODEL_PATH, map_location="cpu", weights_only=True))
-        net.eval()
-        _MODEL = net
+        with np.load(NPZ_MODEL_PATH, allow_pickle=False) as z:
+            _MODEL = _NumpyStringNet({k: z[k] for k in z.files})
     return _MODEL
 
 
@@ -201,14 +141,7 @@ def predict_probs(cqt_db: np.ndarray, notes, model=None) -> list[tuple[float, ..
     x_np = np.stack(feats)
     p_np = np.array([notes[i].pitch for i in idx], dtype=np.int64)
     m_np = np.stack([playable_strings(notes[i].pitch) for i in idx])
-    if isinstance(model, _NumpyStringNet):
-        probs = model.predict_proba(x_np, p_np, m_np)
-    else:
-        import torch
-
-        with torch.no_grad():
-            probs = model(torch.from_numpy(x_np), torch.from_numpy(p_np),
-                          torch.from_numpy(m_np)).softmax(1).numpy()
+    probs = model.predict_proba(x_np, p_np, m_np)
     for k, i in enumerate(idx):
         out[i] = tuple(round(float(p), 4) for p in probs[k])
     return out

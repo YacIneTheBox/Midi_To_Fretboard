@@ -37,8 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--difficulty",
         "-d",
         choices=list(DIFFICULTY_PROFILES.keys()),
-        default="medium",
-        help="Niveau de difficulté : easy (Débutant), medium (Intermédiaire), hard (Expert)",
+        default="hard",
+        help="Niveau de difficulté : hard (Expert, défaut) ou medium (Normal)",
     )
     parser.add_argument(
         "--tuning",
@@ -55,29 +55,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Case du capodastre (0 = sans capodastre)",
     )
     parser.add_argument(
-        "--mode",
-        "-m",
-        choices=["full", "chords", "lead"],
-        default="full",
-        help="Mode d'arrangement : full (Accords + Riffs), chords (Grille d'accords), lead (Solo / Riffs)",
-    )
-
-    parser.add_argument(
         "--source",
         "-s",
         choices=["auto", "solo", "band"],
         default="auto",
         help="Audio : solo (guitare seule, pas de séparation), band (morceau avec groupe : Demucs isole la guitare), auto (détection)",
     )
-
-    parser.add_argument(
-        "--backend",
-        "-b",
-        choices=["guitar_gaps", "guitar_fl", "basic_pitch"],
-        default=None,
-        help="Audio : modèle de transcription (défaut selon --guitare : guitar_gaps en classique, guitar_fl en folk ; ou basic_pitch)",
-    )
-
     parser.add_argument(
         "--bpm",
         type=float,
@@ -90,26 +73,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="4/4",
         help="Audio, avec --bpm : signature rythmique (4/4, 3/4, 2/4, 6/8…). Défaut 4/4.",
     )
-
     parser.add_argument(
         "--guitare",
         choices=["classique", "folk"],
         default="classique",
         help="Type de guitare : classique (nylon, défaut) ou folk (cordes métal : les cordes sont "
              "aussi devinées au son). Change la façon de choisir cordes et cases.",
-    )
-    parser.add_argument(
-        "--qualite",
-        choices=["rapide", "detaille"],
-        default="rapide",
-        help="rapide (défaut) ou detaille : choix des cordes plus long et plus précis (guitare "
-             "classique : position réelle de la main sur le manche)",
-    )
-    parser.add_argument(
-        "--partie",
-        choices=["tout", "solo", "accompagnement"],
-        default="tout",
-        help="Deux guitares en même temps (rythmique + solo) : ne garder que le solo ou l'accompagnement",
     )
     parser.add_argument(
         "--output-dir",
@@ -157,14 +126,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"❌ Format non pris en charge : '{input_path}' (audio {', '.join(AUDIO_EXTENSIONS)} ou MIDI)")
         return 1
 
-    quality = {"rapide": "fast", "detaille": "detailed"}[args.qualite]
     guitar = {"classique": "classical", "folk": "folk"}[args.guitare]
     beat_chords: list[dict] = []
     if is_audio:
         from audio_transcriber import transcribe_notes
-        print(f"🎙️ Fichier Audio détecté : '{input_path}' (Mode: {args.mode.upper()})")
+        print(f"🎙️ Fichier Audio détecté : '{input_path}'")
         print(f"🧠 Transcription en cours (source={args.source})...")
-        transcription = transcribe_notes(input_path, source=args.source, backend=args.backend,
+        transcription = transcribe_notes(input_path, source=args.source,
                                          progress=lambda msg: print(f"   … {msg}"), guitar=guitar)
         notes, beat_chords = transcription.notes, transcription.beat_chords
         rhythm = {"bpm": args.bpm, "time_signature": time_signature} if args.bpm else None
@@ -180,8 +148,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         arr = pipeline.arrange(notes, tuning=args.tuning, capo=args.capo, difficulty=args.difficulty,
-                               mode=args.mode, guitar=guitar, beat_chords=beat_chords, quality=quality,
-                               part={"tout": "all", "solo": "solo", "accompagnement": "comp"}[args.partie])
+                               guitar=guitar, beat_chords=beat_chords)
     except pipeline.ArrangementError as exc:
         print(f"⚠️ {exc}")
         return 1

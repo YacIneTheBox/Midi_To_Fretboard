@@ -53,73 +53,9 @@ TRANSITION_WEIGHTS: dict[str, float] = {
 }
 
 
-# Guitare classique (nylon) : entraînés par CRF linéaire (benchmark/train_crf.py --profile classical,
-# L2 alpha=1e-3, 400 tablatures classtab.org). Bonne corde : classtab test 85,9 % (compositeurs
-# jamais vus) ; vrais enregistrements (jamais utilisés) : 69,0 % par note (Asturias 62,5 %,
-# Écossaise 99,2 %, Gymnopédie 81,5 % — contre 68,7 % en descente de coordonnées).
+# Guitare classique (nylon) : modèle « position » de la main (position_states, index posé
+# en position sous la note la plus basse tant que les notes tiennent dans 4 cases).
 CLASSICAL_STATIC_WEIGHTS: dict[str, float] = {
-    "span_pow": 0.5406,
-    "max_fret": -0.1452,
-    "above_7": 0.0,
-    "above_12": 0.3764,
-    "open_high": 0.2252,
-    "string_holes": 0.3668,
-    "n_fretted": 0.4691,
-    "all_open": 0.5828,
-    "n_open": -0.4691,
-    "min_fret": 0.2877,
-}
-CLASSICAL_TRANSITION_WEIGHTS: dict[str, float] = {
-    "open_dist": 0.0,
-    "open_switch": 0.5831,
-    "jump": 0.3537,
-    "jump_excess": 0.0232,
-    "centroid": 0.3241,
-    "string_centroid": 0.1122,
-    "common": -0.4544,
-    "same_finger": -0.458,
-    "hand_offset": 0.0,
-    "centroid_fast": 0.0,
-    "jump_fast": 0.0,
-    "sustain_cut": 0.0,
-}
-
-# Profils par type de guitare (réglage « Type de guitare » de l'interface, --guitare du CLI)
-#   hand_model    : la main reste en place pendant les cordes à vide (hand_states)
-#   sound_strings : cordes devinées au son (string_model.py, entraîné sur cordes métal)
-#   backend       : modèle de transcription audio par défaut (F1 notes, voir README) :
-#                   guitar_gaps (classique, GAPS 0.938) / guitar_fl (folk, GuitarSet 0.899 contre 0.870)
-# Sens imposé à chaque poids lors du réglage (benchmark/tune_solver*.py) :
-#   "+" pénalité (≥ 0), "-" bonus (≤ 0), "±" préférence libre (ex. monter ou rester bas).
-# Sans ces bornes, le réglage sur peu de morceaux pouvait récompenser une gêne (cordes sautées,
-# passage forcé vers les cordes à vide). Exception mesurée : `string_centroid` (changement de
-# corde) reste libre : réglé sur 3 morceaux, il devenait négatif (Asturias) ; réglé sur les
-# tablatures de classtab, il redevient une pénalité. On laisse les données trancher.
-WEIGHT_SIGNS: dict[str, str] = {
-    "span_pow": "+", "max_fret": "±", "above_7": "+", "above_12": "+", "open_high": "+",
-    "string_holes": "+", "n_fretted": "±", "all_open": "±", "n_open": "±", "min_fret": "±",
-    "open_dist": "+", "open_switch": "+", "jump": "+", "jump_excess": "+", "centroid": "+",
-    "string_centroid": "±", "common": "-", "same_finger": "-", "hand_offset": "+",
-    "centroid_fast": "+", "jump_fast": "+", "sustain_cut": "+",
-}
-
-
-def weight_allowed(key: str, value: float) -> bool:
-    """Vrai si `value` respecte le sens imposé au poids `key` (WEIGHT_SIGNS)."""
-    sign = WEIGHT_SIGNS.get(key, "±")
-    return sign == "±" or (value >= 0 if sign == "+" else value <= 0)
-
-
-def clamp_weights(weights: dict[str, float]) -> dict[str, float]:
-    """Ramène à 0 les poids de mauvais signe."""
-    return {k: (v if weight_allowed(k, v) else 0.0) for k, v in weights.items()}
-
-
-# Analyse « détaillée », guitare classique : position réelle de la main (position_states, plus
-# lent). Poids réglés sur classtab avec ce modèle (benchmark/tune_solver_classtab.py --hand position).
-# Mesures (bonne corde) : classtab test 86,0 → 86,2 % ; vrais enregistrements Asturias 62,0 → 63,4,
-# Écossaise 99,7 → 100, Gymnopédie 82,1 → 84,7 % (comparé au mode rapide).
-CLASSICAL_POSITION_STATIC_WEIGHTS: dict[str, float] = {
     "span_pow": 11.25,
     "max_fret": 6.0,
     "above_7": 1.1388,
@@ -131,7 +67,7 @@ CLASSICAL_POSITION_STATIC_WEIGHTS: dict[str, float] = {
     "n_open": -6.0,
     "min_fret": 1.0,
 }
-CLASSICAL_POSITION_TRANSITION_WEIGHTS: dict[str, float] = {
+CLASSICAL_TRANSITION_WEIGHTS: dict[str, float] = {
     "open_dist": 3.3,
     "open_switch": 0.0,
     "jump": 18.0,
@@ -146,12 +82,15 @@ CLASSICAL_POSITION_TRANSITION_WEIGHTS: dict[str, float] = {
     "sustain_cut": 0.0,
 }
 
+# Profils par type de guitare (réglage « Type de guitare » de l'interface, --guitare du CLI)
+#   hand_model    : la main reste en place pendant les cordes à vide et suit la position (position_states)
+#   sound_strings : cordes devinées au son (string_model.py, entraîné sur cordes métal)
+#   backend       : modèle de transcription audio par défaut :
+#                   guitar_gaps (classique, GAPS 0.938) / guitar_fl (folk, GuitarSet 0.899)
 GUITAR_PROFILES: dict[str, dict] = {
     "classical": {"label": "Classique (nylon)", "static": CLASSICAL_STATIC_WEIGHTS,
-                  "transition": CLASSICAL_TRANSITION_WEIGHTS, "hand_model": True, "sound_strings": False,
-                  "backend": "guitar_gaps",
-                  "detailed": {"static": CLASSICAL_POSITION_STATIC_WEIGHTS,
-                               "transition": CLASSICAL_POSITION_TRANSITION_WEIGHTS, "hand_model": "position"}},
+                  "transition": CLASSICAL_TRANSITION_WEIGHTS, "hand_model": "position",
+                  "sound_strings": False, "backend": "guitar_gaps"},
     "folk": {"label": "Folk (cordes métal)", "static": STATIC_WEIGHTS,
              "transition": TRANSITION_WEIGHTS, "hand_model": False, "sound_strings": True,
              "backend": "guitar_fl"},
@@ -498,25 +437,6 @@ def transition_cost_matrix(
         cost[invalid] = np.inf
 
     return cost
-
-
-def hand_states(song_candidates: list[list[tuple[FretPosition, ...]]]) -> list[list[tuple]]:
-    """
-    États (voicing, position de la main) pour le Viterbi : la main se trouve à la case la plus
-    basse frettée ; pendant un voicing tout à vide, elle reste où elle était (un état par
-    position possible héritée de l'étape précédente ; 0 = main libre au début).
-    """
-    states, prev_hands = [], {0}
-    for cands in song_candidates:
-        cur = []
-        for v in cands:
-            if any(p.fret for p in v):
-                cur.append((v, get_anchor_fret(v)))
-            else:
-                cur.extend((v, h) for h in sorted(prev_hands))
-        states.append(cur)
-        prev_hands = {h for _, h in cur}
-    return states
 
 
 def position_states(song_candidates: list[list[tuple[FretPosition, ...]]], reach: int = 3) -> list[list[tuple]]:

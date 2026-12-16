@@ -2,13 +2,6 @@ import itertools
 from fretboard import FretPosition, Fretboard
 
 DIFFICULTY_PROFILES: dict[str, dict] = {
-    "easy": {
-        "label": "Facile (Débutant)",
-        "min_step_interval_sec": 0.36,  # Max ~2.7 notes/sec
-        "max_notes_per_chord": 2,       # Mélodie ou Dyade simple (2 doigts max)
-        "max_span": 3,                  # Écartement réduit à 3 cases
-        "fingerstyle": False,           # règles simples : pas de cordes sautées, pas de vide + case haute
-    },
     "medium": {
         "label": "Intermédiaire (Normal)",
         "min_step_interval_sec": 0.22,  # Max ~4.5 notes/sec

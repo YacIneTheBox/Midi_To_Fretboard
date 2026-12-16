@@ -3,12 +3,13 @@ import os
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
-from fretboard import Fretboard, FretPosition, TUNING_PRESETS
-from constraints import is_playable, generate_valid_voicings, simplify_chord_pitches
+from fretboard import Fretboard, FretPosition
+from constraints import is_playable, generate_valid_voicings
 from cost_model import transition_cost, static_voicing_cost
 from fingering import assign_fingers
-from solver import solve, solve_with_details
-from midi_parser import create_sample_midi, parse_midi_file
+from solver import solve_with_details
+from arrangement import arrange_notes
+from midi_parser import create_sample_midi, parse_midi_notes
 from tab_exporter import format_ascii_tab, export_to_json
 from musicxml_exporter import export_to_musicxml
 
@@ -54,12 +55,12 @@ class TestConstraints(unittest.TestCase):
         )
         self.assertFalse(is_playable(blocked_open))
 
-    def test_difficulty_easy_limits_notes_per_chord(self):
+    def test_difficulty_medium_limits_notes_per_chord(self):
         fb = Fretboard()
-        voicings = generate_valid_voicings([48, 52, 55, 60, 64], fb, difficulty="easy")
+        voicings = generate_valid_voicings([48, 52, 55, 60, 64], fb, difficulty="medium")
         self.assertTrue(len(voicings) > 0)
         for v in voicings:
-            self.assertLessEqual(len(v), 2)
+            self.assertLessEqual(len(v), 3)
 
 
 class TestFingeringAndTunings(unittest.TestCase):
@@ -105,23 +106,23 @@ class TestViterbiSolver(unittest.TestCase):
         self.fb = Fretboard()
 
     def test_empty_song(self):
-        self.assertEqual(solve([]), [])
+        self.assertEqual(solve_with_details([]).path, [])
 
     def test_single_chord_picks_lowest_static_cost(self):
         v_open = (FretPosition(3, 2), FretPosition(4, 1), FretPosition(5, 0))
         v_high = (FretPosition(1, 12), FretPosition(2, 10), FretPosition(3, 9))
-        res = solve([[v_high, v_open]])
+        res = solve_with_details([[v_high, v_open]]).path
         self.assertEqual(res, [v_open])
 
     def test_impossible_step_raises_value_error(self):
         v1 = (FretPosition(3, 2), FretPosition(4, 1), FretPosition(5, 0))
         with self.assertRaises(ValueError):
-            solve([[v1], []])
+            solve_with_details([[v1], []])
 
     def test_two_chords_prefers_open_am_with_open_a_string(self):
         c_voicings = generate_valid_voicings([48, 52, 55, 60, 64], self.fb)
         am_voicings = generate_valid_voicings([45, 52, 57, 60, 64], self.fb)
-        path = solve([c_voicings, am_voicings])
+        path = solve_with_details([c_voicings, am_voicings]).path
         expected_am = (
             FretPosition(1, 0),
             FretPosition(2, 2),
@@ -158,23 +159,31 @@ class TestViterbiSolver(unittest.TestCase):
         self.assertEqual(len(viterbi_res.path), 4)
 
     def test_vectorized_viterbi_matches_reference_across_profiles(self):
-        from cost_model import GUITAR_PROFILES
-        chords = [[48, 52, 55], [45, 52, 57], [50, 53, 57], [43, 47, 55], [64]]
-        cands = [generate_valid_voicings(ch, self.fb, difficulty="hard") for ch in chords]
-        for guitar in ("folk", "classical"):
-            prof = GUITAR_PROFILES[guitar]
-            r_vec = solve_with_details(cands, guitar=guitar)
-            r_ref = solve_with_details(
-                cands,
-                cost_fn=lambda a, b, w=prof["transition"]: transition_cost(a, b, w),
-                static_cost_fn=lambda v, w=prof["static"]: static_voicing_cost(v, w),
-                hand_model=prof["hand_model"],
-            )
-            if not prof["hand_model"]:
-                self.assertAlmostEqual(r_vec.total_cost, r_ref.total_cost, places=6)
-                self.assertEqual(r_vec.path, r_ref.path)
-            else:
-                self.assertEqual(len(r_vec.path), len(chords))
+        from cost_model import GUITAR_PROFILES, hand_transition_cost, position_states
+        chords = [[48, 52, 55], [59], [43, 47, 55]]
+        cands = [generate_valid_voicings(ch, self.fb, difficulty="hard")[:6] for ch in chords]
+
+        # Folk : sans modèle de position de main
+        prof_folk = GUITAR_PROFILES["folk"]
+        r_folk = solve_with_details(cands, guitar="folk")
+        min_folk = min(
+            sum(static_voicing_cost(v, prof_folk["static"]) for v in path)
+            + sum(transition_cost(path[t], path[t + 1], prof_folk["transition"]) for t in range(len(path) - 1))
+            for path in itertools.product(*cands)
+        )
+        self.assertAlmostEqual(r_folk.total_cost, min_folk, places=6)
+
+        # Classique : modèle complet de position de main (position_states + hand_transition_cost)
+        prof_cls = GUITAR_PROFILES["classical"]
+        r_cls = solve_with_details(cands, guitar="classical")
+        states = position_states(cands)
+        min_cls = min(
+            sum(static_voicing_cost(st[0], prof_cls["static"]) for st in path)
+            + sum(hand_transition_cost(path[t], path[t + 1], prof_cls["transition"]) for t in range(len(path) - 1))
+            for path in itertools.product(*states)
+        )
+        self.assertAlmostEqual(r_cls.total_cost, min_cls, places=6)
+        self.assertEqual(len(r_cls.path), 3)
 
     def test_time_dependent_transition_penalizes_fast_jumps(self):
         from cost_model import transition_features
@@ -200,33 +209,6 @@ class TestViterbiSolver(unittest.TestCase):
         self.assertEqual(f_cut["sustain_cut"], 1.0)
         self.assertEqual(f_keep["sustain_cut"], 0.0)
 
-    def test_crf_gradient_matches_finite_differences(self):
-        try:
-            from scipy.optimize import check_grad
-        except ImportError:
-            self.skipTest("scipy non installé")
-        import numpy as np
-        from benchmark.train_crf import _clamp_masks, crf_loss_and_grad
-
-        rng = np.random.default_rng(123)
-        ks, kt = 4, 3
-        ns = [3, 4, 2, 3]
-        piece = {
-            "S": [rng.normal(size=(n, ks)) for n in ns],
-            "T": [rng.normal(size=(ns[t], ns[t + 1], kt)) for t in range(len(ns) - 1)],
-            "M": [np.zeros((ns[t], ns[t + 1])) for t in range(len(ns) - 1)],
-            "match": [rng.integers(0, 3, size=n).astype(float) for n in ns],
-            "n_ref": 8.0,
-        }
-        masks = [_clamp_masks(piece)]
-        theta = rng.normal(scale=0.3, size=ks + kt)
-        err = check_grad(
-            lambda x: crf_loss_and_grad(x, [piece], ks, 0.05, masks)[0],
-            lambda x: crf_loss_and_grad(x, [piece], ks, 0.05, masks)[1],
-            theta,
-        )
-        self.assertLess(err, 1e-6)
-
 
 class TestPhase4MidiAndExporter(unittest.TestCase):
     def test_midi_roundtrip_and_exports_json_and_musicxml(self):
@@ -240,7 +222,7 @@ class TestPhase4MidiAndExporter(unittest.TestCase):
             xml_file = os.path.join(tmpdir, "out.musicxml")
 
             create_sample_midi(mid_file, chords)
-            slices = parse_midi_file(mid_file, difficulty="hard")
+            slices = arrange_notes(parse_midi_notes(mid_file), difficulty="hard")
 
             self.assertEqual(len(slices), 2)
             self.assertEqual(slices[0].pitches, chords[0])
@@ -248,7 +230,7 @@ class TestPhase4MidiAndExporter(unittest.TestCase):
 
             fb = Fretboard()
             candidates = [generate_valid_voicings(s.pitches, fb, difficulty="hard") for s in slices]
-            solved = solve(candidates)
+            solved = solve_with_details(candidates).path
 
             tab = format_ascii_tab(solved, labels=["C", "Am"])
             self.assertIn("e|", tab)
@@ -263,23 +245,6 @@ class TestPhase4MidiAndExporter(unittest.TestCase):
             self.assertEqual(root.tag, "score-partwise")
             self.assertTrue(len(root.findall(".//fret")) > 0)
             self.assertTrue(len(root.findall(".//fingering")) > 0)
-
-
-class TestAudioTranscription(unittest.TestCase):
-    def test_find_python_with_basic_pitch(self):
-        from audio_transcriber import find_python_with_basic_pitch
-        py_exec = find_python_with_basic_pitch()
-        self.assertIsNotNone(py_exec)
-        self.assertTrue(os.path.exists(py_exec))
-
-    def test_transcribe_audio_file_if_available(self):
-        test_wav = "/home/yacine/Documents/GuitarJamAi/guitar_capture.wav"
-        if os.path.exists(test_wav):
-            from audio_transcriber import transcribe_audio_to_slices
-            slices = transcribe_audio_to_slices(test_wav, difficulty="easy")
-            self.assertTrue(len(slices) > 0)
-            for s in slices:
-                self.assertLessEqual(len(s.pitches), 2)
 
 
 if __name__ == "__main__":

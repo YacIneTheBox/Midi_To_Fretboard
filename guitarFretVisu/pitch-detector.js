@@ -66,7 +66,7 @@ export function midiToFreq(midi) {
 /**
  * Convert a frequency in Hz to a continuous MIDI note number.
  */
-export function freqToMidiFloat(freq) {
+function freqToMidiFloat(freq) {
   return 69 + 12 * Math.log2(freq / 440);
 }
 
@@ -170,21 +170,6 @@ export function computeZeroPaddedSpectrum(samples, winLen = 4096, fftSize = 8192
   }
 
   return { magnitudes, fftSize: pow2Fft, rms };
-}
-
-/**
- * Compute Hann-windowed magnitude spectrum over the largest power-of-2 length <= samples.length.
- */
-export function computeMagnitudeSpectrum(samples) {
-  if (!samples || samples.length < 16) {
-    return { magnitudes: new Float32Array(0), fftSize: 0 };
-  }
-  let fftSize = 1;
-  while (fftSize * 2 <= samples.length) {
-    fftSize *= 2;
-  }
-  const { magnitudes } = computeZeroPaddedSpectrum(samples, fftSize, fftSize);
-  return { magnitudes, fftSize };
 }
 
 /**

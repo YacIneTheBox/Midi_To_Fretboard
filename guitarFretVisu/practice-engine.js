@@ -34,12 +34,11 @@ export class ScoreStore {
 
   makeKey(meta = {}) {
     const title = String(meta.title || 'default').trim();
-    const difficulty = meta.difficulty || 'medium';
-    const audioMode = meta.audioMode || 'full';
+    const difficulty = meta.difficulty || 'hard';
     const tuningKey = meta.tuningKey || 'standard';
     const capo = Number(meta.capo || 0);
     const numSteps = Number(meta.numSteps || 0);
-    return `${STORAGE_PREFIX}${title}|${difficulty}|${audioMode}|${tuningKey}|c${capo}|n${numSteps}`;
+    return `${STORAGE_PREFIX}${title}|${difficulty}|${tuningKey}|c${capo}|n${numSteps}`;
   }
 
   getBest(meta) {

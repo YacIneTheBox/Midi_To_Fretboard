@@ -10,12 +10,10 @@ import urllib.parse
 import webbrowser
 from fretboard import TUNING_PRESETS
 from constraints import DIFFICULTY_PROFILES
-from arrangement import arrange_notes
 from audio_transcriber import transcribe_notes
 from midi_parser import Note, read_midi
 from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES
 from rhythm import BeatGrid, parse_time_signature
-import parts
 import pipeline
 
 HOST = "127.0.0.1"  # S3 : écoute locale uniquement (pas d'exposition au réseau)
@@ -214,10 +212,6 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
         source = query.get("source", ["auto"])[0]
         if source not in ("auto", "solo", "band"):
             source = "auto"
-        force_reload = query.get("force_reload", ["0"])[0] in ("1", "true", "yes")
-        backend = query.get("backend", [None])[0]
-        if backend not in (None, "guitar_gaps", "guitar_fl", "basic_pitch"):
-            raise RequestError(400, f"Moteur inconnu : {backend}")
         job = query.get("job", [""])[0]
         job = job if ProgressBoard.JOB_ID.match(job) else None
 
@@ -232,8 +226,7 @@ class StudioServerHandler(http.server.SimpleHTTPRequestHandler):
                     report("En attente de la fin d'une autre analyse")
                     TRANSCRIBE_LOCK.acquire()
                 try:
-                    transcription = transcribe_notes(file_path, source=source, force_recompute=force_reload,
-                                                     backend=backend, progress=report,
+                    transcription = transcribe_notes(file_path, source=source, progress=report,
                                                      guitar=settings["guitar"])
                 finally:
                     TRANSCRIBE_LOCK.release()
@@ -308,9 +301,8 @@ class RequestError(Exception):
 
 def parse_settings(query: dict) -> dict:
     """Valide les réglages envoyés par l'interface (valeurs inconnues → erreur 400)."""
-    difficulty = query.get("difficulty", ["medium"])[0]
+    difficulty = query.get("difficulty", ["hard"])[0]
     tuning = query.get("tuning", ["standard"])[0]
-    mode = query.get("mode", ["full"])[0]
     try:
         capo = int(query.get("capo", ["0"])[0])
     except ValueError:
@@ -319,24 +311,13 @@ def parse_settings(query: dict) -> dict:
         raise RequestError(400, f"Difficulté inconnue : {difficulty}")
     if tuning not in TUNING_PRESETS:
         raise RequestError(400, f"Accordage inconnu : {tuning}")
-    if mode not in ("full", "chords", "lead"):
-        raise RequestError(400, f"Mode inconnu : {mode}")
     if not 0 <= capo <= 12:
         raise RequestError(400, "capo doit être entre 0 et 12.")
     # Type de guitare : poids du solveur, modèle de la main, cordes devinées au son (folk)
     guitar = query.get("guitar", [DEFAULT_GUITAR])[0]
     if guitar not in GUITAR_PROFILES:
         raise RequestError(400, f"Type de guitare inconnu : {guitar}")
-    # Analyse rapide ou détaillée (plus longue, plus précise)
-    quality = query.get("quality", ["fast"])[0]
-    if quality not in pipeline.QUALITIES:
-        raise RequestError(400, f"Qualité inconnue : {quality}")
-    # Deux guitares : garder la partie solo ou l'accompagnement (parts.py)
-    part = query.get("part", ["all"])[0]
-    if part not in parts.PARTS:
-        raise RequestError(400, f"Partie inconnue : {part}")
-    return {"difficulty": difficulty, "tuning": tuning, "mode": mode, "capo": capo, "guitar": guitar,
-            "quality": quality, "part": part}
+    return {"difficulty": difficulty, "tuning": tuning, "capo": capo, "guitar": guitar}
 
 
 def parse_rhythm(query: dict) -> dict | None:
@@ -373,10 +354,6 @@ def _parse_string_probs(raw) -> tuple[float, ...] | None:
     return probs if all(0.0 <= p <= 1.0 for p in probs) else None
 
 
-def _slices_json(slices) -> list[dict]:
-    return [{"timeSec": s.time_sec, "pitches": s.pitches, "label": s.label} for s in slices]
-
-
 def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, project: str,
                   rhythm: dict | None = None) -> dict:
     """
@@ -384,34 +361,24 @@ def build_payload(notes: list[Note], beat_chords: list[dict], settings: dict, pr
     `rhythm` = {"grid": BeatGrid} (MIDI : grille exacte) ou {"bpm", "time_signature"} (audio :
     grille suivie sur les attaques). Sans lui, le MusicXML met une noire par accord.
     """
-    difficulty, mode = settings["difficulty"], settings["mode"]
+    difficulty = settings["difficulty"]
     try:
         arr = pipeline.arrange(notes, tuning=settings["tuning"], capo=settings["capo"], difficulty=difficulty,
-                               mode=mode, guitar=settings.get("guitar", DEFAULT_GUITAR), beat_chords=beat_chords,
-                               quality=settings.get("quality", "fast"), part=settings.get("part", "all"))
+                               guitar=settings.get("guitar", DEFAULT_GUITAR), beat_chords=beat_chords)
     except pipeline.ArrangementError as exc:
         raise RequestError(422, str(exc)) from exc
     payload = pipeline.to_json(arr)
     grid = pipeline.beat_grid_for(arr, rhythm)
     payload.update(
         project=project,
-        mode=mode,
         beat_grid=grid.to_dict() if grid else None,
         # Durées exactes seulement pour un MIDI (grille du fichier) : silences écrits
         musicxml=pipeline.to_musicxml(arr, grid, title=f"Arrangement ({project})" if project else "Arrangement",
                                       exact_durations=bool(rhythm and rhythm.get("grid"))),
         tuning_key=settings["tuning"],
-        quality=settings.get("quality", "fast"),
-        part=settings.get("part", "all"),
         # Notes fidèles : l'interface les renvoie à /api/arrange quand un réglage change
         notes=[_note_json(n) for n in notes],
         beat_chords=beat_chords,
-        raw_slices=_slices_json(arr.slices),
-        modes_slices={
-            m: _slices_json(arr.slices if m == mode else arrange_notes(
-                arr.notes, difficulty=difficulty, mode=m, beat_chords=beat_chords))
-            for m in ("full", "chords", "lead")
-        },
     )
     return payload
 
@@ -431,14 +398,12 @@ def start_server():
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     http.server.ThreadingHTTPServer.daemon_threads = True
     with http.server.ThreadingHTTPServer((HOST, PORT), StudioServerHandler) as httpd:
-        target_page = "presentation.html" if "--presentation" in sys.argv else "index.html"
         print("=" * 76)
         print(f"🚀 Studio Workstation démarré sur : http://localhost:{PORT}/index.html")
-        print(f"🎸 Présentation interactive       : http://localhost:{PORT}/presentation.html")
         print("🎙️ Glisser-déposer de fichiers Audio (.mp3, .wav) et MIDI (.mid) actif !")
         print("=" * 76)
         if "--no-browser" not in sys.argv:
-            webbrowser.open(f"http://localhost:{PORT}/{target_page}")
+            webbrowser.open(f"http://localhost:{PORT}/index.html")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

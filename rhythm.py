@@ -58,21 +58,6 @@ class BeatGrid:
         return cls(beats=beats, beats_per_bar=num, first_downbeat_index=max(0, first), beat_type=den,
                    positions=positions)
 
-    @classmethod
-    def build(cls, beats, downbeats=None, default_bpb: int = 4) -> "BeatGrid":
-        b = np.asarray(sorted(beats), dtype=float)
-        if len(b) < 2:
-            b = np.arange(0.0, 2.0, 0.5)  # pas de pulsation : 120 BPM par défaut
-        bpb, first = default_bpb, 0
-        if downbeats is not None and len(downbeats) >= 2:
-            idx = [int(np.argmin(np.abs(b - d))) for d in downbeats]
-            gaps = np.diff(idx)
-            gaps = gaps[gaps > 0]
-            if len(gaps):
-                bpb = int(np.bincount(gaps).argmax())
-            first = idx[0] % max(1, bpb)
-        return cls(beats=b, beats_per_bar=max(1, bpb), first_downbeat_index=first)
-
     def time_to_beat(self, t: float) -> float:
         """Position fractionnaire (en temps) d'un instant, avec extrapolation aux bords."""
         b, p = self.beats, self._pos()

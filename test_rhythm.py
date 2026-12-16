@@ -30,7 +30,7 @@ class TestRhythm(unittest.TestCase):
     def setUp(self):
         # Temps de durée variable (rubato)
         self.beats = np.insert(np.cumsum([0.5, 0.55, 0.6, 0.5, 0.45, 0.5, 0.5, 0.5]), 0, 0.0)
-        self.grid = BeatGrid.build(self.beats, downbeats=self.beats[::4])
+        self.grid = BeatGrid(beats=self.beats, beats_per_bar=4, first_downbeat_index=0)
         self.at = lambda x: float(np.interp(x, np.arange(len(self.beats)), self.beats))
 
     def test_eighths_and_triplets_under_rubato(self):

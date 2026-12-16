@@ -6,8 +6,6 @@
 import {
   GuitarAudioRecorder,
   RecordingStore,
-  encodeWav16Mono,
-  trimLeadingTrailingSilence,
 } from './audio-recorder.js';
 import { detectMonophonicPitch, midiToName } from './pitch-detector.js';
 
@@ -438,14 +436,6 @@ function initRecorderController() {
   navigator?.mediaDevices?.addEventListener?.('devicechange', () => {
     if (!overlayEl.hidden) refreshMicDevices();
   });
-
-  app.submitRecordedPcm = async (samples, sampleRate, opts = {}) => {
-    const trimmed = trimLeadingTrailingSilence(samples, sampleRate);
-    if (trimmed.isSilent) return null;
-    const wavBytes = encodeWav16Mono(trimmed.samples, sampleRate);
-    const title = opts.title || `Enregistrement ${nextTakeNumber}`;
-    return processWavAndTranscribe(wavBytes, trimmed.durationSec, title, opts.bpm || '');
-  };
 
   renderSavedRecordings();
 }

@@ -365,7 +365,7 @@ test('PracticeEngine A-B loop, skipStep, and ScoreStore persistence', () => {
 
   const mem = new Map();
   const store = new ScoreStore(mem);
-  const meta = { title: 'Test Song', difficulty: 'medium', audioMode: 'full', tuningKey: 'standard', capo: 0, numSteps: 4 };
+  const meta = { title: 'Test Song', difficulty: 'hard', tuningKey: 'standard', capo: 0, numSteps: 4 };
   const first = store.saveAttempt(meta, { stars: 3, accuracy: 1.0, maxStreak: 4, mode: 'wait' });
   assert.equal(first.isNewBest, true);
   const lower = store.saveAttempt(meta, { stars: 1, accuracy: 0.65, maxStreak: 2, mode: 'wait' });

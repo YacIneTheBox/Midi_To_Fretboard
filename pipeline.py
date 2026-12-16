@@ -1,17 +1,16 @@
 """
 Pipeline commun au CLI (main.py) et au serveur (server.py) :
 
-    notes fidèles → tranches (difficulté / mode) → voicings → Viterbi → exports JSON / MusicXML
+    notes fidèles → tranches (difficulté) → voicings → Viterbi → exports JSON / MusicXML
 
 Un seul endroit décide comment une suite de notes devient une tablature : le CLI et
 l'interface web donnent donc toujours le même résultat pour les mêmes réglages.
 """
 from dataclasses import dataclass, field
 
-import parts
 import string_model
 from arrangement import arrange_notes
-from constraints import generate_valid_voicings
+from constraints import DIFFICULTY_PROFILES, generate_valid_voicings
 from converteur import midi_to_note
 from cost_model import DEFAULT_GUITAR, GUITAR_PROFILES, ringing_pitches_per_step
 from fretboard import Fretboard, FretPosition
@@ -24,9 +23,6 @@ from tab_exporter import export_to_json
 Voicing = tuple[FretPosition, ...]
 
 
-QUALITIES = ("fast", "detailed")
-
-
 class ArrangementError(ValueError):
     """Rien de jouable : aucune note, ou aucune tranche plaçable sur le manche."""
 
@@ -35,14 +31,13 @@ class ArrangementError(ValueError):
 class Arrangement:
     fretboard: Fretboard
     difficulty: str
-    mode: str
     guitar: str
     path: list[Voicing]
     total_cost: float
     slices: list[TimeSlice]                 # tranches retenues (une par voicing de `path`)
     labels: list[str]
     skipped: list[TimeSlice] = field(default_factory=list)  # tranches sans voicing jouable
-    notes: list[Note] = field(default_factory=list)          # notes arrangées (après choix de la partie)
+    notes: list[Note] = field(default_factory=list)          # notes arrangées
     uses_sound: bool = False                # le son a aidé à choisir les cordes (profil folk)
 
     @property
@@ -58,26 +53,20 @@ def arrange(
     notes: list[Note],
     tuning: str = "standard",
     capo: int = 0,
-    difficulty: str = "medium",
-    mode: str = "full",
+    difficulty: str = "hard",
     guitar: str = DEFAULT_GUITAR,
     beat_chords: list[dict] | None = None,
-    quality: str = "fast",
-    part: str = "all",
 ) -> Arrangement:
     """
     Notes fidèles → suite de voicings la moins fatigante (lève ArrangementError si rien n'est jouable).
-    `quality` : "fast" ou "detailed" (variante plus lente et plus précise du profil, voir solver).
-    `part` : "all", ou "solo" / "comp" quand deux guitares jouent ensemble (voir parts.py).
     """
     if guitar not in GUITAR_PROFILES:
         raise ValueError(f"Type de guitare inconnu : {guitar}")
-    if quality not in QUALITIES:
-        raise ValueError(f"Qualité inconnue : {quality} ({', '.join(QUALITIES)})")
-    notes = parts.select_part(notes, part)
-    slices = arrange_notes(notes, difficulty=difficulty, mode=mode, beat_chords=beat_chords or [])
+    if difficulty not in DIFFICULTY_PROFILES:
+        raise ValueError(f"Difficulté inconnue : {difficulty}")
+    slices = arrange_notes(notes, difficulty=difficulty, beat_chords=beat_chords or [])
     if not slices:
-        raise ArrangementError("Aucune note à arranger." if part == "all" else "Aucune note dans cette partie.")
+        raise ArrangementError("Aucune note à arranger.")
 
     fb = Fretboard(tuning=tuning, capo=capo)
     candidates, kept, skipped = [], [], []
@@ -94,7 +83,7 @@ def arrange(
     step_cost = string_model.step_cost_for(kept, notes, fb.tuning,
                                            enabled=GUITAR_PROFILES[guitar]["sound_strings"])
     result = solve_with_details(
-        candidates, guitar=guitar, step_cost_fn=step_cost, detailed=quality == "detailed",
+        candidates, guitar=guitar, step_cost_fn=step_cost,
         times_sec=[s.time_sec for s in kept],
         sustain_pitches=ringing_pitches_per_step(kept, notes),
         tuning=fb.tuning,
@@ -104,7 +93,7 @@ def arrange(
         s.label or "+".join(midi_to_note(fb.tuning[p.string] + p.fret) for p in sorted(v, key=lambda p: p.string))
         for s, v in zip(kept, result.path)
     ]
-    return Arrangement(fb, difficulty, mode, guitar, result.path, result.total_cost, kept, labels,
+    return Arrangement(fb, difficulty, guitar, result.path, result.total_cost, kept, labels,
                        skipped, notes=notes, uses_sound=step_cost is not None)
 
 

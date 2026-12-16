@@ -169,7 +169,6 @@ function compactPayload(payload) {
   if (!payload || typeof payload !== 'object') return payload;
   const slim = { ...payload };
   delete slim.musicxml;
-  delete slim.modes_slices;
   return slim;
 }
 
