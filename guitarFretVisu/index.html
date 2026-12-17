@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fretboard Arranger</title>
+  <title>FretSense — Guitar Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="practice.css">
+  <link rel="stylesheet" href="presentation.css">
   <style>
     :root {
       color-scheme: dark;
@@ -1304,64 +1305,64 @@
             <path d="M3 7h18M3 12h18M3 17h18"/><circle cx="15" cy="12" r="2.5" fill="currentColor" stroke="none"/>
           </svg>
         </span>
-        <span class="brand-name">Fretboard Arranger</span>
+        <span class="brand-name">FretSense</span>
       </div>
 
-      <div class="source-chip" title="Morceau chargé">
+      <div class="source-chip" title="Loaded track">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span id="loadedFileName">Super Mario Bros</span>
       </div>
 
-      <span class="tuning-chip" id="fretboardTitleLabel">Accordage standard</span>
+      <span class="tuning-chip" id="fretboardTitleLabel">Standard Tuning</span>
     </div>
 
     <div class="topbar-actions">
       <label class="btn btn-primary" for="universalFileInput">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        Importer
+        Import
       </label>
       <input type="file" id="universalFileInput" class="sr-only" accept=".mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,.json">
 
-      <button class="btn btn-youtube" id="openYoutubeBtn" type="button" title="Télécharger et analyser un lien YouTube ou YouTube Music">
+      <button class="btn btn-youtube" id="openYoutubeBtn" type="button" title="Download and analyze a YouTube or YouTube Music link">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
         YouTube
       </button>
 
-      <button class="btn btn-record" id="openRecorderBtn" type="button" title="Enregistrer votre guitare au microphone">
+      <button class="btn btn-record" id="openRecorderBtn" type="button" title="Record your guitar with the microphone">
         <span class="rec-dot" aria-hidden="true"></span>
-        Enregistrer
+        Record
       </button>
 
       <details class="menu" id="samplesMenu">
-        <summary class="btn">Exemples</summary>
+        <summary class="btn">Samples</summary>
         <div class="menu-panel preset-group">
           <button class="menu-item btn active-preset" id="loadMarioBtn" type="button">
-            <span>Super Mario Bros<small>Mélodie à 3 voix</small></span>
+            <span>Super Mario Bros<small>3-voice melody</small></span>
           </button>
           <button class="menu-item btn" id="loadDemoSeqBtn" type="button">
-            <span>Do, La mineur, Fa, Sol<small>Progression d'accords</small></span>
+            <span>C, A minor, F, G<small>Chord progression</small></span>
           </button>
           <div class="saved-recordings-box" id="savedRecordingsSection" hidden>
-            <div class="saved-recordings-title">Mes enregistrements</div>
+            <div class="saved-recordings-title">My recordings</div>
             <div id="savedRecordingsList"></div>
           </div>
         </div>
       </details>
 
       <details class="menu" id="exportMenu">
-        <summary class="btn">Exporter</summary>
+        <summary class="btn">Export</summary>
         <div class="menu-panel">
-          <button class="menu-item" id="downloadJsonBtn" type="button"><span>Fichier JSON<small>Pour réimporter dans l'application</small></span></button>
-          <button class="menu-item" id="downloadXmlBtn" type="button"><span>Fichier MusicXML<small>Pour MuseScore ou Guitar Pro</small></span></button>
-          <button class="menu-item" id="downloadWavBtn" type="button" hidden><span>Audio enregistré (.wav)<small>Votre prise guitare brute</small></span></button>
+          <button class="menu-item" id="downloadJsonBtn" type="button"><span>JSON file<small>Re-import into this app</small></span></button>
+          <button class="menu-item" id="downloadXmlBtn" type="button"><span>MusicXML file<small>For MuseScore or Guitar Pro</small></span></button>
+          <button class="menu-item" id="downloadWavBtn" type="button" hidden><span>Recorded audio (.wav)<small>Your raw guitar take</small></span></button>
           <div class="rhythm-box" id="rhythmBox">
-            <p class="rhythm-note" id="rhythmNote">Audio : indiquez le tempo pour écrire le rythme dans la partition.</p>
+            <p class="rhythm-note" id="rhythmNote">Audio: enter a tempo to notate rhythm in the score.</p>
             <label class="setting-row">
-              <span>Tempo (noires/min)</span>
-              <input class="studio-select rhythm-input" id="xmlBpmInput" type="number" min="20" max="300" step="1" placeholder="ex. 80">
+              <span>Tempo (BPM)</span>
+              <input class="studio-select rhythm-input" id="xmlBpmInput" type="number" min="20" max="300" step="1" placeholder="e.g. 80">
             </label>
             <label class="setting-row">
-              <span>Mesure</span>
+              <span>Time signature</span>
               <select class="studio-select" id="xmlTimeSigSelect">
                 <option value="4/4">4/4</option><option value="3/4">3/4</option><option value="2/4">2/4</option>
                 <option value="6/8">6/8</option><option value="12/8">12/8</option>
@@ -1373,21 +1374,21 @@
 
       <button class="btn" id="inspectorToggleBtn" type="button" aria-expanded="false" aria-controls="inspectorDrawer">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
-        Outils & Détails
+        Tools &amp; Details
       </button>
 
       <details class="menu" id="shortcutsMenu">
-        <summary class="btn btn-icon-only" aria-label="Raccourcis clavier" title="Raccourcis clavier">?</summary>
+        <summary class="btn btn-icon-only" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</summary>
         <div class="menu-panel shortcuts-panel">
           <div class="shortcut-list">
-            <div class="shortcut-row"><span>Lecture / Pause</span><span class="kbd-key">Espace</span></div>
-            <div class="shortcut-row"><span>Retour début / point A</span><span class="kbd-key">0 / Début</span></div>
-            <div class="shortcut-row"><span>Reculer / avancer de 4</span><span class="kbd-key">Maj + ← / →</span></div>
-            <div class="shortcut-row"><span>Étape préc. / suiv.</span><span class="kbd-key">← / →</span></div>
-            <div class="shortcut-row"><span>Faire sonner l'accord</span><span class="kbd-key">R</span></div>
-            <div class="shortcut-row"><span>Boucle A–B (ou Maj+clic tab)</span><span class="kbd-key">L · A · B</span></div>
-            <div class="shortcut-row"><span>Effacer la boucle</span><span class="kbd-key">Maj + L</span></div>
-            <div class="shortcut-row"><span>Vitesse ±0,1×</span><span class="kbd-key">[ / ]</span></div>
+            <div class="shortcut-row"><span>Play / Pause</span><span class="kbd-key">Space</span></div>
+            <div class="shortcut-row"><span>Back to start / Point A</span><span class="kbd-key">0 / Home</span></div>
+            <div class="shortcut-row"><span>Jump back / forward 4</span><span class="kbd-key">Shift + ← / →</span></div>
+            <div class="shortcut-row"><span>Previous / next step</span><span class="kbd-key">← / →</span></div>
+            <div class="shortcut-row"><span>Strum current chord</span><span class="kbd-key">R</span></div>
+            <div class="shortcut-row"><span>A–B loop (or Shift+click tab)</span><span class="kbd-key">L · A · B</span></div>
+            <div class="shortcut-row"><span>Clear loop</span><span class="kbd-key">Shift + L</span></div>
+            <div class="shortcut-row"><span>Speed ±0.1×</span><span class="kbd-key">[ / ]</span></div>
           </div>
         </div>
       </details>
@@ -1395,44 +1396,44 @@
       <details class="menu" id="settingsMenu">
         <summary class="btn btn-soft">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          Réglages
+          Settings
         </summary>
         <div class="menu-panel menu-wide">
           <label class="setting-row">
-            <span>Accordage</span>
+            <span>Tuning</span>
             <select class="studio-select" id="tuningSelect">
               <option value="standard">Standard (E A D G B e)</option>
               <option value="drop_d">Drop D (D A D G B e)</option>
               <option value="dadgad">DADGAD (D A D G A d)</option>
               <option value="open_g">Open G (D G D G B d)</option>
-              <option value="half_step_down">Eb (un demi-ton plus bas)</option>
+              <option value="half_step_down">Eb (half-step down)</option>
             </select>
           </label>
           <label class="setting-row">
-            <span>Capodastre</span>
+            <span>Capo</span>
             <select class="studio-select" id="capoSelect">
-              <option value="0">Aucun</option>
-              <option value="1">Case 1</option>
-              <option value="2">Case 2</option>
-              <option value="3">Case 3</option>
-              <option value="4">Case 4</option>
-              <option value="5">Case 5</option>
-              <option value="7">Case 7</option>
+              <option value="0">None</option>
+              <option value="1">Fret 1</option>
+              <option value="2">Fret 2</option>
+              <option value="3">Fret 3</option>
+              <option value="4">Fret 4</option>
+              <option value="5">Fret 5</option>
+              <option value="7">Fret 7</option>
             </select>
           </label>
-          <label class="setting-row" title="Change le modèle de transcription (classique : guitar_gaps, folk : guitar_fl) et la façon de choisir cordes et cases. Folk : les cordes sont aussi devinées au son.">
-            <span>Type de guitare</span>
+          <label class="setting-row" title="Switches transcription model (classical: guitar_gaps, folk: guitar_fl) and string-selection strategy. Folk also uses acoustic string estimation.">
+            <span>Guitar type</span>
             <select class="studio-select" id="guitarSelect">
-              <option value="classical">Classique (nylon)</option>
-              <option value="folk">Folk (cordes métal)</option>
+              <option value="classical">Classical (nylon)</option>
+              <option value="folk">Folk (steel strings)</option>
             </select>
           </label>
           <label class="setting-row">
-            <span>Son de la guitare</span>
+            <span>Guitar sound</span>
             <span class="switch"><input type="checkbox" id="soundToggle" checked><i></i></span>
           </label>
           <label class="setting-row">
-            <span>Afficher toutes les notes</span>
+            <span>Show all notes</span>
             <span class="switch"><input type="checkbox" id="showAllToggle"><i></i></span>
           </label>
         </div>
@@ -1446,7 +1447,7 @@
 
   <main class="workspace" id="workspace">
 
-    <section class="stage-head" aria-label="Accord en cours">
+    <section class="stage-head" aria-label="Current chord">
       <div class="stage-now" id="stepCounter">
         <h2 class="now-chord" id="chordName">–</h2>
         <span class="now-context-pill" id="chordContext"></span>
@@ -1454,31 +1455,31 @@
         <span class="hand-pos-pill" id="handPositionBadge"></span>
         <span class="main-loop-badge" id="mainLoopBadge" hidden>
           <span id="mainLoopBadgeText"></span>
-          <button type="button" class="loop-clear-x" id="clearMainLoopBtn" title="Désactiver la boucle (Maj+L)" aria-label="Désactiver la boucle">×</button>
+          <button type="button" class="loop-clear-x" id="clearMainLoopBtn" title="Disable loop (Shift+L)" aria-label="Disable loop">×</button>
         </span>
       </div>
 
       <div class="legend">
-        <span class="legend-item"><span class="legend-dot dot-melody"></span>Mélodie</span>
-        <span class="legend-item"><span class="legend-dot dot-harmony"></span>Harmonie</span>
-        <span class="finger-key" title="D1 index, D2 majeur, D3 annulaire, D4 auriculaire">Doigts : D1–D4</span>
+        <span class="legend-item"><span class="legend-dot dot-melody"></span>Melody</span>
+        <span class="legend-item"><span class="legend-dot dot-harmony"></span>Harmony</span>
+        <span class="finger-key" title="F1 index, F2 middle, F3 ring, F4 pinky">Fingers: F1–F4</span>
       </div>
     </section>
 
-    <section class="fretboard-deck" aria-label="Manche de guitare">
+    <section class="fretboard-deck" aria-label="Guitar fretboard">
       <div class="fretboard-scroll">
         <div class="fretboard" id="fretboard"></div>
       </div>
     </section>
 
-    <section class="lower-deck" aria-label="Tablature et entraînement">
+    <section class="lower-deck" aria-label="Tablature and practice">
       <div class="panel" id="tabPanel">
         <div class="panel-head">
           <div class="panel-head-left">
             <h3>Tablature</h3>
             <span id="songMetaInfo"></span>
           </div>
-          <span class="hint">Clic : aller à l'étape · Maj+Clic : boucle A–B</span>
+          <span class="hint">Click: jump to step · Shift+Click: A–B loop</span>
         </div>
         <div class="tab-scroll-wrapper" id="tabScrollWrapper">
           <div class="tab-grid" id="tabGrid"></div>
@@ -1490,55 +1491,59 @@
           <div class="practice-toolbar-group">
             <button class="btn btn-compact practice-mic-btn" id="practiceMicBtn" type="button">
               <span class="mic-dot" aria-hidden="true"></span>
-              <span id="practiceMicLabel">Activer le micro</span>
+              <span id="practiceMicLabel">Enable mic</span>
             </button>
-            <div class="mic-level" title="Niveau d'entrée micro" aria-hidden="true">
+            <div class="mic-level" title="Mic input level" aria-hidden="true">
               <div class="mic-level-fill" id="practiceMicLevelFill"></div>
               <div class="mic-gate-marker" id="practiceGateMarker"></div>
             </div>
-            <span class="live-note-pill" id="practiceLiveNote" title="Note détectée en direct par le micro" hidden>–</span>
+            <span class="live-note-pill" id="practiceLiveNote" title="Live note detected from mic" hidden>–</span>
 
-            <div class="practice-segmented" id="practiceModeGroup" role="group" aria-label="Mode d'entraînement">
-              <button class="practice-seg-btn active" type="button" data-practice-mode="wait">Attente</button>
-              <button class="practice-seg-btn" type="button" data-practice-mode="rhythm">Rythme</button>
+            <div class="practice-segmented" id="practiceModeGroup" role="group" aria-label="Practice mode">
+              <button class="practice-seg-btn active" type="button" data-practice-mode="wait">Wait</button>
+              <button class="practice-seg-btn" type="button" data-practice-mode="rhythm">Rhythm</button>
             </div>
 
-            <div class="practice-segmented" id="practiceChordModeGroup" role="group" aria-label="Validation des accords">
-              <button class="practice-seg-btn active" type="button" data-chord-mode="strum">Accord</button>
-              <button class="practice-seg-btn" type="button" data-chord-mode="arpeggio">Arpège</button>
+            <div class="practice-segmented" id="practiceChordModeGroup" role="group" aria-label="Chord validation">
+              <button class="practice-seg-btn active" type="button" data-chord-mode="strum">Chord</button>
+              <button class="practice-seg-btn" type="button" data-chord-mode="arpeggio">Arpeggio</button>
             </div>
           </div>
 
           <div class="practice-toolbar-group">
             <button class="btn btn-soft btn-compact" id="practicePauseBtn" type="button" hidden>Pause</button>
-            <button class="btn btn-soft btn-compact" id="practiceRestartBtn" type="button" title="Recommencer la session depuis le début">Recommencer</button>
-            <button class="btn btn-soft btn-compact practice-loop-btn" id="practiceLoopBtn" type="button" title="Définir une boucle A–B sur le passage actuel">Boucle A–B</button>
-            <button class="btn btn-soft btn-compact" id="practicePreviewBtn" type="button" title="Écouter la note ou l'accord attendu (R)">Écouter</button>
-            <button class="btn btn-soft btn-compact" id="practiceSkipBtn" type="button" title="Passer à l'étape suivante (S)">Passer</button>
-            <button class="btn btn-soft btn-compact practice-peek-btn" id="practicePeekTabBtn" type="button" aria-pressed="false" title="Afficher ou masquer la tablature sous la piste">Tablature</button>
+            <button class="btn btn-soft btn-compact" id="practiceRestartBtn" type="button" title="Restart session from the beginning">Restart</button>
+            <button class="btn btn-soft btn-compact practice-loop-btn" id="practiceLoopBtn" type="button" title="Set an A–B loop over a section">Loop A–B</button>
+            <button class="btn btn-soft btn-compact" id="practicePreviewBtn" type="button" title="Hear the expected note or chord (R)">Listen</button>
+            <button class="btn btn-soft btn-compact" id="practiceSkipBtn" type="button" title="Skip to next step (S)">Skip</button>
+            <button class="btn btn-soft btn-compact practice-peek-btn" id="practicePeekTabBtn" type="button" aria-pressed="false" title="Show or hide tablature below the highway">Tablature</button>
 
             <details class="menu" id="practiceOptionsMenu">
               <summary class="btn btn-soft btn-compact">Options</summary>
               <div class="menu-panel practice-options-panel">
                 <label class="setting-row">
-                  <span>Entrée micro</span>
+                  <span>Mic input</span>
                   <select class="studio-select practice-mic-select" id="practiceMicSelect">
-                    <option value="">Micro par défaut</option>
+                    <option value="">Default mic</option>
                   </select>
                 </label>
                 <label class="setting-row">
-                  <span>Seuil micro</span>
+                  <span>Mic threshold</span>
                   <span style="display:inline-flex;align-items:center;gap:6px;">
-                    <input type="range" id="practiceGateSlider" min="0.001" max="0.040" step="0.001" value="0.004">
-                    <span class="practice-options-val" id="practiceGateValue">0.004</span>
+                    <input type="range" id="practiceGateSlider" min="0.001" max="0.040" step="0.0005" value="0.0035">
+                    <span class="practice-options-val" id="practiceGateValue">0.0035</span>
                   </span>
                 </label>
+                <div class="setting-row">
+                  <span>Room noise</span>
+                  <button class="btn btn-soft btn-compact" id="practiceCalibrateBtn" type="button" title="Sample 1.2s of room silence to auto-set mic threshold">Calibrate</button>
+                </div>
                 <label class="setting-row">
-                  <span>Octave libre</span>
+                  <span>Any octave</span>
                   <span class="switch"><input type="checkbox" id="practiceOctaveToggle"><i></i></span>
                 </label>
-                <label class="setting-row" title="Compense la latence audio en mode Rythme">
-                  <span>Décalage audio</span>
+                <label class="setting-row" title="Compensate audio latency in Rhythm mode">
+                  <span>Audio offset</span>
                   <span style="display:inline-flex;align-items:center;gap:6px;">
                     <input type="range" id="practiceLatencySlider" min="-100" max="200" step="10" value="0">
                     <span class="practice-options-val" id="practiceLatencyValue">+0 ms</span>
@@ -1551,14 +1556,14 @@
 
         <div class="practice-telemetry">
           <div class="practice-target">
-            <span>Cible :</span>
+            <span>Target:</span>
             <strong id="practiceTarget">–</strong>
           </div>
-          <div class="coach-pill" id="practiceCoach" data-status="idle" aria-live="polite">Jouez la note ou l’accord affiché…</div>
+          <div class="coach-pill" id="practiceCoach" data-status="idle" aria-live="polite">Play the displayed note or chord…</div>
           <div class="practice-stats">
             <span class="practice-loop-pill" id="practiceLoopPill" hidden></span>
-            <span class="stat-streak">Série <strong id="practiceStreak">×0</strong></span>
-            <span>Précision <strong id="practiceAccuracy">–</strong></span>
+            <span class="stat-streak">Streak <strong id="practiceStreak">×0</strong></span>
+            <span>Accuracy <strong id="practiceAccuracy">–</strong></span>
           </div>
         </div>
 
@@ -1567,139 +1572,143 @@
 
           <div class="practice-summary" id="practiceSummary" hidden>
             <div class="summary-stars" id="practiceSummaryStars">★★★</div>
-            <div class="summary-title" id="practiceSummaryTitle">Bravo, morceau maîtrisé !</div>
-            <span class="summary-record-tag" id="practiceSummaryRecord" hidden>Nouveau record personnel</span>
+            <div class="summary-title" id="practiceSummaryTitle">Great job, song mastered!</div>
+            <span class="summary-record-tag" id="practiceSummaryRecord" hidden>New personal best</span>
             <div class="summary-metrics">
-              <span>Précision <strong id="practiceSummaryAcc">100%</strong></span>
-              <span>Meilleure série <strong id="practiceSummaryStreak">×0</strong></span>
+              <span>Accuracy <strong id="practiceSummaryAcc">100%</strong></span>
+              <span>Best streak <strong id="practiceSummaryStreak">×0</strong></span>
             </div>
             <div class="summary-actions">
-              <button class="btn btn-primary btn-compact" id="practiceRetryBtn" type="button">Rejouer</button>
-              <button class="btn btn-soft btn-compact" id="practiceSwitchRhythmBtn" type="button">Essayer en Mode Rythme</button>
-              <button class="btn btn-compact" id="practiceCloseSummaryBtn" type="button">Fermer</button>
+              <button class="btn btn-primary btn-compact" id="practiceRetryBtn" type="button">Replay</button>
+              <button class="btn btn-soft btn-compact" id="practiceSwitchRhythmBtn" type="button">Try Rhythm Mode</button>
+              <button class="btn btn-compact" id="practiceCloseSummaryBtn" type="button">Close</button>
             </div>
           </div>
         </div>
 
         <div class="practice-helper-foot">
-          <span>Astuce : cliquez aussi sur les cases du manche pour jouer sans micro.</span>
-          <span>Raccourcis : R écouter · S passer · 0 début · Espace pause/écouter · Échap quitter</span>
+          <span>Tip: you can also click fretboard cells directly to play without a microphone.</span>
+          <span>Shortcuts: R listen · S skip · 0 start · Space pause/listen · Esc exit</span>
         </div>
       </div>
     </section>
 
   </main>
 
-  <footer class="transport-dock" aria-label="Contrôles de lecture et d'apprentissage">
-    <div class="progress" id="progressTrack" role="progressbar" aria-label="Progression dans le morceau">
+  <footer class="transport-dock" aria-label="Playback and practice controls">
+    <div class="progress" id="progressTrack" role="progressbar" aria-label="Song progress">
       <div class="progress-loop-range" id="progressLoopRange" hidden></div>
       <div id="progressFill"></div>
     </div>
 
     <div class="dock-inner">
       <div class="dock-group dock-transport">
-        <button class="icon-btn" id="rewindStartBtn" type="button" aria-label="Retour au début" title="Retour au début ou point A (0 / Début)">
+        <button class="icon-btn" id="rewindStartBtn" type="button" aria-label="Back to start" title="Back to start or Point A (0 / Home)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.5v14H5zm13.5 0v14L8.5 12z"/></svg>
         </button>
-        <button class="icon-btn" id="backMeasureBtn" type="button" aria-label="Reculer de 4 étapes" title="Reculer de 4 étapes (Maj+←)">
+        <button class="icon-btn" id="backMeasureBtn" type="button" aria-label="Jump back 4 steps" title="Jump back 4 steps (Shift+←)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 6v12L2 12zm10 0v12l-9-6z"/></svg>
           <span>-4</span>
         </button>
-        <button class="icon-btn" id="prevStepBtn" type="button" aria-label="Étape précédente" title="Étape précédente (←)">
+        <button class="icon-btn" id="prevStepBtn" type="button" aria-label="Previous step" title="Previous step (←)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5v14L7 12z"/></svg>
         </button>
-        <button class="play-btn" id="playSeqBtn" type="button" title="Lecture / pause (Espace)">
+        <button class="play-btn" id="playSeqBtn" type="button" title="Play / Pause (Space)">
           <svg class="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
           <svg class="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
-          <span id="playSeqLabel">Lire</span>
+          <span id="playSeqLabel">Play</span>
         </button>
-        <button class="icon-btn" id="nextStepBtn" type="button" aria-label="Étape suivante" title="Étape suivante (→)">
+        <button class="icon-btn" id="nextStepBtn" type="button" aria-label="Next step" title="Next step (→)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l9 7-9 7z"/></svg>
         </button>
-        <button class="btn btn-soft" id="strumBtn" type="button" title="Faire sonner l'accord affiché (R)">Gratter</button>
+        <button class="btn btn-soft" id="strumBtn" type="button" title="Strum the current chord (R)">Strum</button>
       </div>
 
       <div class="dock-group dock-learning">
-        <button class="btn btn-soft loop-btn" id="mainLoopBtn" type="button" title="Définir une boucle A–B (L, ou Maj+Clic sur la tablature)">Boucle A–B</button>
-        <div class="speed-control" aria-label="Vitesse de lecture">
+        <button class="btn btn-soft loop-btn" id="mainLoopBtn" type="button" title="Set an A–B loop (L, or Shift+Click on tablature)">Loop A–B</button>
+        <div class="speed-control" aria-label="Playback speed">
           <div class="speed-presets" id="speedPresets">
             <button type="button" class="speed-chip" data-speed-preset="0.5">0.5×</button>
             <button type="button" class="speed-chip" data-speed-preset="0.75">0.75×</button>
             <button type="button" class="speed-chip active" data-speed-preset="1">1×</button>
           </div>
-          <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.05" value="1.0" aria-label="Réglage fin de la vitesse">
+          <input type="range" id="speedSlider" min="0.4" max="2.0" step="0.05" value="1.0" aria-label="Fine playback speed">
           <span id="speedValue">1.0×</span>
         </div>
       </div>
 
       <div class="dock-group dock-arrange">
-        <div class="segmented" id="difficultyGroup" role="group" aria-label="Niveau">
-          <button class="diff-btn" type="button" data-diff="medium" title="Jusqu'à 3 notes à la fois, au rythme du morceau.">Normal</button>
-          <button class="diff-btn active" type="button" data-diff="hard" title="Toutes les notes détectées, jusqu'à 6 cordes.">Expert</button>
+        <div class="segmented" id="difficultyGroup" role="group" aria-label="Difficulty">
+          <button class="diff-btn" type="button" data-diff="medium" title="Up to 3 notes at once, aligned with song rhythm.">Normal</button>
+          <button class="diff-btn active" type="button" data-diff="hard" title="All detected notes, up to 6 strings.">Expert</button>
         </div>
-        <button class="btn practice-toggle-btn" id="practiceToggleBtn" type="button" title="Activer l'entraînement interactif façon Guitar Hero">
-          <span>S'entraîner</span>
+        <button class="btn practice-toggle-btn" id="practiceToggleBtn" type="button" title="Open interactive Guitar Hero practice mode">
+          <span>Practice</span>
           <span class="practice-stars-badge" id="practiceStarsBadge" hidden></span>
+        </button>
+        <button class="btn btn-soft pres-entry-btn" id="enterPresentationBtn" type="button" title="Open interactive project slides">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Slides</span>
         </button>
       </div>
     </div>
   </footer>
 
-  <!-- Tiroir latéral : Outils & Détails -->
+  <!-- Side drawer: Tools & Details -->
   <div class="drawer-backdrop" id="inspectorBackdrop" hidden></div>
-  <aside class="inspector-drawer" id="inspectorDrawer" hidden aria-label="Outils et détails de la position">
+  <aside class="inspector-drawer" id="inspectorDrawer" hidden aria-label="Position tools and details">
     <div class="drawer-head">
-      <h3>Outils & Détails</h3>
-      <button class="icon-btn" id="closeInspectorBtn" type="button" aria-label="Fermer le panneau">
+      <h3>Tools &amp; Details</h3>
+      <button class="icon-btn" id="closeInspectorBtn" type="button" aria-label="Close panel">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="drawer-body">
       <div class="drawer-section">
-        <p class="detail-title">Position de la main</p>
+        <p class="detail-title">Hand position</p>
         <div class="metrics-group">
           <div class="metric-box"><span class="metric-label">Position</span><span class="metric-val" id="metricAnchor">–</span></div>
-          <div class="metric-box"><span class="metric-label">Écartement</span><span class="metric-val" id="metricSpan">–</span></div>
-          <div class="metric-box"><span class="metric-label">Niveau</span><span class="metric-val" id="metricDiff">–</span></div>
-          <div class="metric-box"><span class="metric-label">Instant</span><span class="metric-val" id="metricTime">–</span></div>
+          <div class="metric-box"><span class="metric-label">Span</span><span class="metric-val" id="metricSpan">–</span></div>
+          <div class="metric-box"><span class="metric-label">Level</span><span class="metric-val" id="metricDiff">–</span></div>
+          <div class="metric-box"><span class="metric-label">Time</span><span class="metric-val" id="metricTime">–</span></div>
         </div>
       </div>
 
       <div class="drawer-section">
-        <p class="detail-title">Notes à jouer (cliquez pour écouter)</p>
+        <p class="detail-title">Notes to play (click to listen)</p>
         <div class="coords-list" id="coordsList"></div>
       </div>
 
       <div class="drawer-section">
-        <p class="detail-title">Arrangement actif</p>
+        <p class="detail-title">Active arrangement</p>
         <div class="hint-box">
           <span id="diffHint"></span>
         </div>
       </div>
 
       <div class="drawer-section">
-        <p class="detail-title">Explorer une note sur le manche</p>
+        <p class="detail-title">Explore a note on the fretboard</p>
         <div class="explorer-body">
           <div class="note-buttons" id="noteButtons"></div>
           <div class="explorer-actions">
-            <label class="inline-check"><input type="checkbox" id="multiSelectToggle"> Plusieurs notes</label>
-            <button class="btn btn-compact" id="clearBtn" type="button">Réinitialiser</button>
+            <label class="inline-check"><input type="checkbox" id="multiSelectToggle"> Multiple notes</label>
+            <button class="btn btn-compact" id="clearBtn" type="button">Reset</button>
           </div>
         </div>
       </div>
     </div>
   </aside>
 
-  <!-- Modale : Enregistrement guitare -->
+  <!-- Modal: Record your guitar -->
   <div class="recorder-overlay" id="recorderOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="recorderDialogTitle">
     <div class="recorder-modal">
       <div class="recorder-head">
         <div class="recorder-head-title">
           <span class="rec-dot" id="recorderHeadDot" aria-hidden="true"></span>
-          <h3 id="recorderDialogTitle">Enregistrer votre guitare</h3>
-          <span class="recorder-badge" id="recorderStatusBadge">Prêt</span>
+          <h3 id="recorderDialogTitle">Record your guitar</h3>
+          <span class="recorder-badge" id="recorderStatusBadge">Ready</span>
         </div>
-        <button class="icon-btn" id="closeRecorderBtn" type="button" aria-label="Fermer l'enregistreur">
+        <button class="icon-btn" id="closeRecorderBtn" type="button" aria-label="Close recorder">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -1707,13 +1716,13 @@
       <div class="recorder-body">
         <div class="recorder-field-grid">
           <label class="recorder-field">
-            <span>Nom du morceau</span>
-            <input class="studio-select recorder-text-input" id="recorderTitleInput" type="text" maxlength="80" value="Enregistrement 1" placeholder="ex. Riff en La mineur">
+            <span>Track name</span>
+            <input class="studio-select recorder-text-input" id="recorderTitleInput" type="text" maxlength="80" value="Recording 1" placeholder="e.g. A minor riff">
           </label>
           <label class="recorder-field">
-            <span>Entrée micro</span>
+            <span>Mic input</span>
             <select class="studio-select" id="recorderMicSelect">
-              <option value="">Micro par défaut</option>
+              <option value="">Default mic</option>
             </select>
           </label>
         </div>
@@ -1721,9 +1730,9 @@
         <div class="recorder-options-row">
           <label class="inline-check">
             <input type="checkbox" id="recorderCountInToggle" checked>
-            <span>Décompte 3–2–1 avant d'enregistrer</span>
+            <span>3–2–1 count-in before recording</span>
           </label>
-          <label class="recorder-bpm-field" title="Tempo optionnel pour le décompte et le rythme MusicXML">
+          <label class="recorder-bpm-field" title="Optional tempo for count-in and MusicXML rhythm">
             <span>Tempo (BPM)</span>
             <input class="studio-select rhythm-input" id="recorderBpmInput" type="number" min="30" max="240" step="1" value="90" placeholder="90">
             <span class="recorder-beat-dot" id="recorderBeatDot" aria-hidden="true"></span>
@@ -1734,44 +1743,44 @@
           <div class="recorder-meter-top">
             <span class="recorder-timer" id="recorderTimer">0:00</span>
             <div class="recorder-readouts">
-              <span class="recorder-clip-badge" id="recorderClipBadge" hidden>Saturation</span>
-              <span class="live-note-pill" id="recorderLiveNote" title="Note détectée en direct">–</span>
+              <span class="recorder-clip-badge" id="recorderClipBadge" hidden>Clipping</span>
+              <span class="live-note-pill" id="recorderLiveNote" title="Live detected note">–</span>
             </div>
           </div>
           <div class="recorder-vu" aria-hidden="true">
             <div class="recorder-vu-fill" id="recorderLevelFill"></div>
           </div>
-          <p class="recorder-status-text" id="recorderStatusText">Jouez quelques notes pour vérifier votre micro, puis lancez l'enregistrement.</p>
+          <p class="recorder-status-text" id="recorderStatusText">Play a few notes to test your microphone, then start recording.</p>
         </div>
 
         <div class="recorder-last-take" id="recorderLastTakeBox" hidden>
           <div class="recorder-last-head">
-            <span>Dernière prise brute</span>
-            <button class="btn btn-soft btn-compact" id="recorderDownloadLastWavBtn" type="button">Télécharger (.wav)</button>
+            <span>Last raw take</span>
+            <button class="btn btn-soft btn-compact" id="recorderDownloadLastWavBtn" type="button">Download (.wav)</button>
           </div>
           <audio id="recorderPreviewAudio" controls preload="metadata"></audio>
         </div>
       </div>
 
       <div class="recorder-foot">
-        <button class="btn btn-soft" id="recorderRetakeBtn" type="button" hidden>Recommencer</button>
+        <button class="btn btn-soft" id="recorderRetakeBtn" type="button" hidden>Retake</button>
         <button class="btn btn-record-primary" id="recorderStartStopBtn" type="button">
           <span class="rec-dot" aria-hidden="true"></span>
-          <span id="recorderStartStopLabel">Démarrer (Espace)</span>
+          <span id="recorderStartStopLabel">Start (Space)</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modale : Importer depuis YouTube / YouTube Music -->
+  <!-- Modal: Import from YouTube / YouTube Music -->
   <div class="recorder-overlay" id="youtubeOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="youtubeDialogTitle">
     <div class="recorder-modal youtube-modal">
       <div class="recorder-head">
         <div class="recorder-head-title">
           <svg class="youtube-head-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
-          <h3 id="youtubeDialogTitle">Importer depuis YouTube</h3>
+          <h3 id="youtubeDialogTitle">Import from YouTube</h3>
         </div>
-        <button class="icon-btn" id="closeYoutubeBtn" type="button" aria-label="Fermer la fenêtre YouTube">
+        <button class="icon-btn" id="closeYoutubeBtn" type="button" aria-label="Close YouTube dialog">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -1779,36 +1788,39 @@
       <form id="youtubeForm" novalidate>
         <div class="recorder-body">
           <label class="recorder-field">
-            <span>Lien YouTube ou YouTube Music</span>
-            <input class="studio-select recorder-text-input" id="youtubeUrlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://music.youtube.com/watch?v=... ou https://youtu.be/...">
+            <span>YouTube or YouTube Music link</span>
+            <input class="studio-select recorder-text-input" id="youtubeUrlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://music.youtube.com/watch?v=... or https://youtu.be/...">
           </label>
           <p class="youtube-error" id="youtubeErrorText" role="alert" hidden></p>
           <label class="recorder-field">
-            <span>Type de piste</span>
+            <span>Track type</span>
             <select class="studio-select" id="youtubeSourceSelect">
-              <option value="auto">Détection automatique (recommandé)</option>
-              <option value="band">Morceau complet / groupe</option>
-              <option value="solo">Guitare seule</option>
+              <option value="auto">Auto-detect (recommended)</option>
+              <option value="band">Full band / mix</option>
+              <option value="solo">Solo guitar</option>
             </select>
           </label>
-          <p class="youtube-hint">Compatible YouTube et YouTube Music. Si le lien contient une playlist, seul le morceau sélectionné est analysé.</p>
+          <p class="youtube-hint">Supports YouTube and YouTube Music. For playlist links, only the selected track is analyzed.</p>
         </div>
 
         <div class="recorder-foot">
-          <button class="btn btn-soft" id="cancelYoutubeBtn" type="button">Annuler</button>
-          <button class="btn btn-primary" id="youtubeSubmitBtn" type="submit">Télécharger et analyser</button>
+          <button class="btn btn-soft" id="cancelYoutubeBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="youtubeSubmitBtn" type="submit">Download &amp; analyze</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Dépôt de fichier sur toute la fenêtre -->
+  <!-- Full-window drag and drop -->
   <div class="drop-overlay" id="dropOverlay">
     <div class="drop-box">
-      <h2>Déposez votre fichier</h2>
-      <p>MP3, WAV, MIDI ou JSON : la tablature est créée automatiquement.</p>
+      <h2>Drop your file</h2>
+      <p>MP3, WAV, MIDI or JSON: tablature is arranged automatically.</p>
     </div>
   </div>
+
+  <!-- Integrated Presentation Overlay -->
+  <div id="presentationOverlay" class="pres-overlay" hidden role="dialog" aria-modal="true" aria-label="Interactive Presentation"></div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1824,8 +1836,8 @@
       half_step_down: [39, 44, 49, 54, 58, 63]
     };
 
-    const FINGER_SHORT = { 0: 'Vide', 1: 'D1', 2: 'D2', 3: 'D3', 4: 'D4' };
-    const FINGER_FULL  = { 0: 'à vide', 1: 'index', 2: 'majeur', 3: 'annulaire', 4: 'auriculaire' };
+    const FINGER_SHORT = { 0: 'Open', 1: 'F1', 2: 'F2', 3: 'F3', 4: 'F4' };
+    const FINGER_FULL  = { 0: 'open', 1: 'index', 2: 'middle', 3: 'ring', 4: 'pinky' };
     const LEVEL_NAMES = { medium: 'Normal', hard: 'Expert' };
 
     function formatTime(sec) {
@@ -2080,11 +2092,11 @@
       if (mainLoopRange) {
         const a = mainLoopRange.startIdx + 1;
         const b = mainLoopRange.endIdx + 1;
-        mainLoopBtn.textContent = `Boucle ${a}–${b}`;
+        mainLoopBtn.textContent = `Loop ${a}–${b}`;
         mainLoopBtn.classList.add('is-active');
         mainLoopBtn.classList.remove('is-setting');
         mainLoopBadge.hidden = false;
-        mainLoopBadgeText.textContent = `Boucle ${a}–${b}`;
+        mainLoopBadgeText.textContent = `Loop ${a}–${b}`;
         if (total > 1) {
           const leftPct = (mainLoopRange.startIdx / (total - 1)) * 100;
           const widthPct = Math.max(1.5, ((mainLoopRange.endIdx - mainLoopRange.startIdx) / (total - 1)) * 100);
@@ -2095,14 +2107,14 @@
           progressLoopRangeEl.hidden = true;
         }
       } else if (pendingMainLoopA !== null) {
-        mainLoopBtn.textContent = `Fin B ? (A=${pendingMainLoopA + 1})`;
+        mainLoopBtn.textContent = `End B? (A=${pendingMainLoopA + 1})`;
         mainLoopBtn.classList.remove('is-active');
         mainLoopBtn.classList.add('is-setting');
         mainLoopBadge.hidden = false;
-        mainLoopBadgeText.textContent = `A=${pendingMainLoopA + 1} · choisir B`;
+        mainLoopBadgeText.textContent = `A=${pendingMainLoopA + 1} · pick B`;
         progressLoopRangeEl.hidden = true;
       } else {
-        mainLoopBtn.textContent = 'Boucle A–B';
+        mainLoopBtn.textContent = 'Loop A–B';
         mainLoopBtn.classList.remove('is-active', 'is-setting');
         mainLoopBadge.hidden = true;
         mainLoopBadgeText.textContent = '';
@@ -2142,13 +2154,13 @@
       if (!seq.length) return;
       if (mainLoopRange) {
         setMainLoopRange(null, true);
-        showToast('Boucle A–B désactivée.');
+        showToast('Loop A–B disabled.');
         return;
       }
       if (pendingMainLoopA === null) {
         pendingMainLoopA = currentStepIdx;
         updateLoopControlsUi();
-        showToast(`Point A fixé (étape ${pendingMainLoopA + 1}). Allez à l'étape B puis recliquez.`);
+        showToast(`Point A set (step ${pendingMainLoopA + 1}). Go to step B and click again.`);
         return;
       }
       setMainLoopRange({ startIdx: pendingMainLoopA, endIdx: currentStepIdx }, true);
@@ -2157,7 +2169,7 @@
           currentStepIdx = mainLoopRange.startIdx;
           renderSequenceStep(false);
         }
-        showToast(`Boucle A–B active : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+        showToast(`Loop A–B active: steps ${mainLoopRange.startIdx + 1} to ${mainLoopRange.endIdx + 1}.`);
       }
     }
 
@@ -2189,7 +2201,7 @@
 
         const label = document.createElement('div');
         label.className = 'string-label';
-        label.innerHTML = `<span title="Corde ${gStr}">${openPitchName}</span><span class="string-status-dot muted" id="strStatus_${gStr}">×</span>`;
+        label.innerHTML = `<span title="String ${gStr}">${openPitchName}</span><span class="string-status-dot muted" id="strStatus_${gStr}">×</span>`;
         fretboardEl.appendChild(label);
 
         for (let fret = 0; fret <= TOTAL_FRETS; fret++) {
@@ -2256,7 +2268,7 @@
       }
       const spacer = document.createElement('div');
       spacer.className = 'tab-label-spacer';
-      spacer.textContent = 'Accord';
+      spacer.textContent = 'Chord';
       headersCol.appendChild(spacer);
       tabGridEl.appendChild(headersCol);
 
@@ -2297,11 +2309,11 @@
               pendingMainLoopA = idx;
               updateLoopControlsUi();
               emitPractice('loopChanged', { loopRange: null });
-              showToast(`Point A fixé (étape ${idx + 1}). Maj+Clic sur une colonne pour B.`);
+              showToast(`Point A set (step ${idx + 1}). Shift+Click a column for B.`);
             } else {
               setMainLoopRange({ startIdx: pendingMainLoopA, endIdx: idx }, true);
               if (mainLoopRange) {
-                showToast(`Boucle A–B active : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+                showToast(`Loop A–B active: steps ${mainLoopRange.startIdx + 1} to ${mainLoopRange.endIdx + 1}.`);
               }
             }
             return;
@@ -2315,7 +2327,7 @@
         tabGridEl.appendChild(col);
       });
 
-      songMetaInfo.textContent = `${activeSequence.sequence.length} étapes`;
+      songMetaInfo.textContent = `${activeSequence.sequence.length} steps`;
       document.getElementById('loadedFileName').textContent = currentSourceTitle;
       updateLoopControlsUi();
     }
@@ -2411,18 +2423,18 @@
       let chordContext = '';
       if (rawLabel.includes(' · ')) {
         const [ctx, notes] = rawLabel.split(' · ');
-        chordContext = `Sur l'accord ${ctx}`;
+        chordContext = `Over ${ctx} chord`;
         chordTitle = notes;
       }
       chordNameEl.textContent = chordTitle || '–';
       chordNameEl.title = chordTitle;
       chordContextEl.textContent = chordContext;
-      stepMetaEl.textContent = `Étape ${currentStepIdx + 1} / ${totalSteps} · ${formatTime(stepObj.time_sec)}`;
+      stepMetaEl.textContent = `Step ${currentStepIdx + 1} / ${totalSteps} · ${formatTime(stepObj.time_sec)}`;
       progressFillEl.style.width = `${totalSteps > 1 ? (currentStepIdx / (totalSteps - 1)) * 100 : 100}%`;
 
       handPositionBadge.textContent = minFret > 0
-        ? `Cases ${minFret}–${Math.max(maxFret, minFret + 3)}`
-        : 'Cordes à vide';
+        ? `Frets ${minFret}–${Math.max(maxFret, minFret + 3)}`
+        : 'Open strings';
 
       const fretScroller = document.querySelector('.fretboard-scroll');
       const anchorHeader = document.querySelector(`.fret-header[data-header-fret="${minFret > 0 ? minFret : 0}"]`);
@@ -2436,8 +2448,8 @@
         }
       }
 
-      metricAnchor.textContent = minFret > 0 ? `Case ${minFret}` : 'Cordes à vide';
-      metricSpan.textContent = `${span} case${span > 1 ? 's' : ''}`;
+      metricAnchor.textContent = minFret > 0 ? `Fret ${minFret}` : 'Open strings';
+      metricSpan.textContent = `${span} fret${span > 1 ? 's' : ''}`;
       metricDiff.textContent = LEVEL_NAMES[currentDifficulty] || currentDifficulty;
       metricTime.textContent = formatTime(stepObj.time_sec);
 
@@ -2447,7 +2459,7 @@
         .map(p => {
           const fTxt = FINGER_FULL[p.finger || 0];
           return `<span class="coord-badge" onclick="pluckGuitarString(${p.guitar_string}, ${p.fret})">
-            <strong>${p.pitch}</strong>corde ${p.guitar_string}, case ${p.fret}, ${fTxt}
+            <strong>${p.pitch}</strong>string ${p.guitar_string}, fret ${p.fret}, ${fTxt}
           </span>`;
         })
         .join('');
@@ -2464,7 +2476,7 @@
       const res = await fetch(url, options);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `Erreur serveur ${res.status}`);
+        throw new Error(err.error || `Server error ${res.status}`);
       }
       return res.json();
     }
@@ -2503,7 +2515,7 @@
       emitPractice('sequenceLoaded', { sequence: parsed.sequence || [] });
     }
 
-    const SERVER_HELP = "Lancez « python server.py » puis ouvrez http://localhost:8000/index.html : l'arrangement est calculé par le serveur.";
+    const SERVER_HELP = 'Run "python server.py" and open http://localhost:8000/index.html so the server can compute arrangements.';
 
     function recomputeCurrentArrangement(playFirstStep = false) {
       stopPlayback();
@@ -2533,7 +2545,7 @@
           .catch((err) => {
             if (requestId !== arrangeRequestId) return;
             console.warn(err);
-            showToast(err instanceof TypeError ? `Serveur injoignable. ${SERVER_HELP}` : `Erreur : ${err.message}`);
+            showToast(err instanceof TypeError ? `Server unreachable. ${SERVER_HELP}` : `Error: ${err.message}`);
           });
       }
       return Promise.resolve();
@@ -2547,7 +2559,7 @@
     let lastYoutubeUrl = null;
     let lastYoutubeOpts = null;
     let currentRecordedWavBlob = null;
-    let currentRecordedWavName = 'enregistrement.wav';
+    let currentRecordedWavName = 'recording.wav';
 
     const YT_ALLOWED_HOSTS = new Set([
       'youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtu.be'
@@ -2569,6 +2581,35 @@
       }
     }
 
+    function translateServerStage(stage) {
+      const s = String(stage || '').trim();
+      const map = {
+        'Réception du fichier': 'Receiving file',
+        "En attente de la fin d'une autre analyse": 'Waiting for another analysis to finish',
+        'Choix des positions sur le manche': 'Optimizing fretboard positions',
+        'Connexion à YouTube': 'Connecting to YouTube',
+        'Audio récupéré depuis le cache YouTube': 'Loaded audio from YouTube cache',
+        'Récupération des informations YouTube': 'Fetching YouTube track info',
+        'Téléchargement terminé': 'Download complete',
+        'Lecture du fichier': 'Reading audio file',
+        "Décodage de l'audio": 'Decoding audio',
+        'Séparation des instruments (Demucs)': 'Separating instruments (Demucs)',
+        'Analyse du son de chaque corde': 'Analyzing string timbre',
+        'Terminé': 'Done',
+      };
+      if (map[s]) return map[s];
+      if (s.startsWith('Téléchargement de « ')) {
+        return `Downloading "${s.slice(20, -2)}"`;
+      }
+      if (s.startsWith('Téléchargement YouTube (')) {
+        return s.replace('Téléchargement YouTube (', 'Downloading YouTube audio (').replace(' Mo)', ' MB)').replace(' %)', '%)');
+      }
+      if (s.startsWith('Transcription des notes (')) {
+        return s.replace('Transcription des notes (', 'Transcribing notes (');
+      }
+      return s;
+    }
+
     function runTranscriptionJob({ endpointQuery, fetchOptions, initialBusy, progressPrefix, displayTitle, onSuccess }) {
       const job = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       setBusy(initialBusy);
@@ -2577,7 +2618,7 @@
           .then((res) => (res.ok ? res.json() : null))
           .then((state) => {
             if (state && !state.done) {
-              setBusy(`${progressPrefix} : ${state.stage}… (${Math.round(state.elapsed_sec)} s)`);
+              setBusy(`${progressPrefix}: ${translateServerStage(state.stage)}… (${Math.round(state.elapsed_sec)} s)`);
             }
           })
           .catch(() => {});
@@ -2596,17 +2637,17 @@
           const finalTitle = displayTitle || parsed.project;
           applyServerPayload(parsed, finalTitle);
           renderSequenceStep(true);
-          const src = parsed.source === 'band' ? ' (guitare isolée du groupe)' : '';
-          showToast(`« ${finalTitle} » est prêt : ${parsed.num_steps} étapes${src}.`);
+          const src = parsed.source === 'band' ? ' (guitar isolated from mix)' : '';
+          showToast(`"${finalTitle}" is ready: ${parsed.num_steps} steps${src}.`);
           return parsed;
         })
         .catch((err) => {
           console.warn(err);
           if (err instanceof TypeError) {
-            showToast("Le serveur ne répond pas. Lancez « python server.py » puis rechargez la page.");
+            showToast('Server unreachable. Run "python server.py" and reload this page.');
           } else {
-            const firstLine = String(err.message).split('\n').filter(Boolean).pop() || 'erreur inconnue';
-            showToast(`L'analyse a échoué : ${firstLine.slice(0, 160)}`);
+            const firstLine = String(err.message).split('\n').filter(Boolean).pop() || 'unknown error';
+            showToast(`Analysis failed: ${firstLine.slice(0, 160)}`);
           }
           return null;
         })
@@ -2626,7 +2667,7 @@
       const timeSig = opts.timeSignature || document.getElementById('xmlTimeSigSelect').value || '4/4';
 
       if (!SERVER_AVAILABLE) {
-        showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un fichier audio.");
+        showToast('Open the app via http://localhost:8000/index.html (run "python server.py") to analyze audio files.');
         return Promise.resolve(null);
       }
       const formData = new FormData();
@@ -2640,8 +2681,8 @@
       return runTranscriptionJob({
         endpointQuery: url,
         fetchOptions: { method: 'POST', body: formData },
-        initialBusy: `Analyse de « ${displayTitle} » : envoi du fichier…`,
-        progressPrefix: `Analyse de « ${displayTitle} »`,
+        initialBusy: `Analyzing "${displayTitle}": uploading file…`,
+        progressPrefix: `Analyzing "${displayTitle}"`,
         displayTitle,
         onSuccess: () => {
           lastYoutubeUrl = null;
@@ -2659,10 +2700,10 @@
     function validateYoutubeUrlInput(raw) {
       const cleaned = String(raw || '').trim();
       if (!cleaned) {
-        return { ok: false, error: 'Veuillez coller un lien YouTube ou YouTube Music.' };
+        return { ok: false, error: 'Please paste a YouTube or YouTube Music link.' };
       }
       if (cleaned.length > 2048 || /[\s\x00-\x1f\x7f]/.test(cleaned)) {
-        return { ok: false, error: 'Lien YouTube invalide.' };
+        return { ok: false, error: 'Invalid YouTube link.' };
       }
       let candidate = cleaned;
       if (!candidate.includes('://')) {
@@ -2678,11 +2719,11 @@
       try {
         parsed = new URL(candidate);
       } catch (e) {
-        return { ok: false, error: 'Lien non reconnu : collez une URL YouTube ou YouTube Music valide.' };
+        return { ok: false, error: 'Unrecognized link: paste a valid YouTube or YouTube Music URL.' };
       }
       const host = parsed.hostname.toLowerCase();
       if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password || !YT_ALLOWED_HOSTS.has(host)) {
-        return { ok: false, error: 'Utilisez un lien youtube.com, youtu.be ou music.youtube.com.' };
+        return { ok: false, error: 'Use a youtube.com, youtu.be, or music.youtube.com link.' };
       }
       const segments = parsed.pathname.split('/').filter(Boolean);
       let videoId = '';
@@ -2691,7 +2732,7 @@
       } else {
         const hasV = parsed.searchParams.has('v');
         if (segments[0] === 'playlist' && !hasV) {
-          return { ok: false, error: 'Les playlists ne sont pas prises en charge : collez le lien d\'un morceau ou d\'une vidéo précise.' };
+          return { ok: false, error: 'Playlists are not supported: paste a link to a specific track or video.' };
         }
         const pathNorm = parsed.pathname.replace(/\/+$/, '');
         if (pathNorm === '/watch') {
@@ -2703,7 +2744,7 @@
         }
       }
       if (!YT_VIDEO_ID_RE.test(videoId)) {
-        return { ok: false, error: 'Lien YouTube invalide : identifiant de vidéo introuvable.' };
+        return { ok: false, error: 'Invalid YouTube link: missing video ID.' };
       }
       return { ok: true, url: candidate };
     }
@@ -2711,7 +2752,7 @@
     function analyzeYoutubeUrl(rawUrl, opts = {}) {
       const source = opts.source || 'auto';
       if (!SERVER_AVAILABLE) {
-        showToast("Ouvrez l'interface via http://localhost:8000/index.html (lancez « python server.py ») pour analyser un lien YouTube.");
+        showToast('Open the app via http://localhost:8000/index.html (run "python server.py") to analyze YouTube links.');
         return Promise.resolve(null);
       }
       return runTranscriptionJob({
@@ -2721,7 +2762,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: rawUrl }),
         },
-        initialBusy: 'Téléchargement YouTube : connexion…',
+        initialBusy: 'YouTube download: connecting…',
         progressPrefix: 'YouTube',
         displayTitle: null,
         onSuccess: () => {
@@ -2821,7 +2862,7 @@
           try {
             const parsed = JSON.parse(evt.target.result);
             if (!parsed || !Array.isArray(parsed.sequence)) {
-              throw new Error('Structure JSON invalide.');
+              throw new Error('Invalid JSON structure.');
             }
             setMainLoopRange(null, true);
             lastNotes = Array.isArray(parsed.notes) ? parsed.notes : null;
@@ -2834,9 +2875,9 @@
             buildInteractiveTab();
             renderSequenceStep(!isPracticePanelOpen());
             emitPractice('sequenceLoaded', { sequence: parsed.sequence || [] });
-            showToast(`JSON « ${name} » importé (${parsed.sequence.length} étapes).`);
+            showToast(`JSON "${name}" imported (${parsed.sequence.length} steps).`);
           } catch (err) {
-            showToast(`Erreur JSON : ${err.message}`);
+            showToast(`JSON error: ${err.message}`);
           }
         };
         reader.readAsText(file);
@@ -2845,7 +2886,7 @@
           const formData = new FormData();
           formData.append('midi', file);
           arrangeRequestId++;
-          setBusy(`Arrangement de « ${name} »…`);
+          setBusy(`Arranging "${name}"…`);
           postJson(`/api/midi?${settingsQuery()}`, { method: 'POST', body: formData })
             .then((parsed) => {
               setMainLoopRange(null, true);
@@ -2855,15 +2896,15 @@
               currentStepIdx = 0;
               applyServerPayload(parsed, name);
               renderSequenceStep(true);
-              showToast(`« ${name} » arrangé : ${parsed.num_steps} étapes.`);
+              showToast(`"${name}" arranged: ${parsed.num_steps} steps.`);
             })
-            .catch((err) => showToast(`Erreur MIDI : ${err.message}`))
+            .catch((err) => showToast(`MIDI error: ${err.message}`))
             .finally(() => setBusy(null));
           return;
         }
         showToast(SERVER_HELP);
       } else {
-        showToast('Déposez un fichier audio, .mid, .midi ou .json.');
+        showToast('Drop an audio, .mid, .midi, or .json file.');
       }
     }
 
@@ -2909,7 +2950,7 @@
       a.download = 'solved_progression.json';
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Fichier solved_progression.json téléchargé.');
+      showToast('Downloaded solved_progression.json.');
     });
 
     document.getElementById('downloadWavBtn').addEventListener('click', () => {
@@ -2917,21 +2958,21 @@
       const url = URL.createObjectURL(currentRecordedWavBlob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = currentRecordedWavName || 'enregistrement.wav';
+      a.download = currentRecordedWavName || 'recording.wav';
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`Audio enregistré téléchargé (${a.download}).`);
+      showToast(`Downloaded recorded audio (${a.download}).`);
     });
 
     function updateRhythmNote() {
       const note = document.getElementById('rhythmNote');
       const isAudio = lastSourceKind === 'solo' || lastSourceKind === 'band';
       if (lastBeatGrid && !isAudio) {
-        note.textContent = `Rythme du fichier MIDI : ${lastBeatGrid.beats_per_bar}/${lastBeatGrid.beat_type}. Le tempo ci-dessous ne sert que pour l'audio.`;
+        note.textContent = `MIDI rhythm: ${lastBeatGrid.beats_per_bar}/${lastBeatGrid.beat_type}. Tempo below applies to audio only.`;
       } else if (lastBeatGrid) {
-        note.textContent = 'Rythme calé sur le tempo saisi. Sur un jeu très libre (rubato), des mesures peuvent être décalées.';
+        note.textContent = 'Rhythm aligned to entered tempo. On very free rubato playing, barlines may drift.';
       } else {
-        note.textContent = "Audio : indiquez le tempo pour écrire le rythme dans la partition. Sinon, une noire par accord.";
+        note.textContent = 'Audio: enter a tempo to notate rhythm in the score, otherwise one quarter note per chord.';
       }
     }
 
@@ -2975,30 +3016,30 @@
             updateRhythmNote();
             saveMusicXml(parsed.musicxml);
             showToast(hasAudioTempo
-              ? `Partition téléchargée : rythme écrit à ~${bpm} BPM, mesure ${timeSig}.`
+              ? `Score downloaded: rhythm written at ~${bpm} BPM (${timeSig}).`
               : (lastBeatGrid
-                ? 'Partition téléchargée avec le rythme (MuseScore / Guitar Pro).'
-                : 'Partition téléchargée : une noire par accord (indiquez un tempo pour le rythme).'));
+                ? 'Score downloaded with rhythm (MuseScore / Guitar Pro).'
+                : 'Score downloaded: quarter notes (enter a tempo for rhythm).'));
           })
-          .catch((err) => showToast(`Erreur : ${err.message}`));
+          .catch((err) => showToast(`Error: ${err.message}`));
         return;
       }
       if (activeSequence.musicxml) {
         saveMusicXml(activeSequence.musicxml);
         showToast(lastBeatGrid
-          ? 'Partition téléchargée avec le rythme (MuseScore / Guitar Pro).'
-          : 'Partition téléchargée : une noire par accord (indiquez un tempo pour le rythme).');
+          ? 'Score downloaded with rhythm (MuseScore / Guitar Pro).'
+          : 'Score downloaded: quarter notes (enter a tempo for rhythm).');
         return;
       }
-      showToast(SERVER_AVAILABLE ? "Export MusicXML indisponible pour ce fichier." : SERVER_HELP);
+      showToast(SERVER_AVAILABLE ? 'MusicXML export unavailable for this file.' : SERVER_HELP);
     });
 
     // ============================================================================
-    // 4. ÉVÉNEMENTS DE DIFFICULTÉ, D'ACCORDAGE, CAPO & LECTURE
+    // 4. DIFFICULTY, TUNING, CAPO & PLAYBACK EVENTS
     // ============================================================================
     const DIFF_HINTS = {
-      medium: "Normal : jusqu'à 3 notes à la fois, au rythme du morceau.",
-      hard: "Expert : toutes les notes détectées, jusqu'à 6 cordes."
+      medium: 'Normal: up to 3 notes at once, aligned with song rhythm.',
+      hard: 'Expert: all detected notes, up to 6 strings.'
     };
 
     function updateHints() {
@@ -3011,37 +3052,37 @@
         btn.classList.add('active');
         currentDifficulty = btn.dataset.diff;
         recomputeCurrentArrangement(true);
-        showToast(`Niveau : ${LEVEL_NAMES[currentDifficulty]}`);
+        showToast(`Level: ${LEVEL_NAMES[currentDifficulty]}`);
       });
     });
 
     document.getElementById('tuningSelect').addEventListener('change', (e) => {
       currentTuningKey = e.target.value;
       recomputeCurrentArrangement(true);
-      showToast(`Accordage : ${e.target.options[e.target.selectedIndex].text}`);
+      showToast(`Tuning: ${e.target.options[e.target.selectedIndex].text}`);
     });
 
     document.getElementById('capoSelect').addEventListener('change', (e) => {
       currentCapo = parseInt(e.target.value, 10) || 0;
       recomputeCurrentArrangement(true);
-      showToast(`Capodastre : ${currentCapo > 0 ? 'Case ' + currentCapo : 'Aucun'}`);
+      showToast(`Capo: ${currentCapo > 0 ? 'Fret ' + currentCapo : 'None'}`);
     });
 
     document.getElementById('guitarSelect').addEventListener('change', (e) => {
       if (lastAudioFile) {
         stopPlayback();
         uploadAudio(lastAudioFile, lastAudioUploadOpts || {});
-        showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : réanalyse du morceau.`);
+        showToast(`Guitar ${e.target.options[e.target.selectedIndex].text}: re-analyzing track.`);
         return;
       }
       if (lastYoutubeUrl) {
         stopPlayback();
         analyzeYoutubeUrl(lastYoutubeUrl, lastYoutubeOpts || {});
-        showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : réanalyse du morceau.`);
+        showToast(`Guitar ${e.target.options[e.target.selectedIndex].text}: re-analyzing track.`);
         return;
       }
       recomputeCurrentArrangement(true);
-      showToast(`Guitare ${e.target.options[e.target.selectedIndex].text} : cordes et cases recalculées.`);
+      showToast(`Guitar ${e.target.options[e.target.selectedIndex].text}: fretboard recalculated.`);
     });
 
     const playSeqBtn = document.getElementById('playSeqBtn');
@@ -3067,7 +3108,7 @@
       }
       playback = null;
       stopAllVoices();
-      playSeqLabel.textContent = 'Lire';
+      playSeqLabel.textContent = 'Play';
       playSeqBtn.classList.remove('is-playing');
     }
 
@@ -3207,7 +3248,7 @@
       lastNotes = null;
       lastBeatChords = [];
       lastSourceKind = null;
-      currentSourceTitle = 'Progression C → Am → F → G';
+      currentSourceTitle = 'C → Am → F → G Progression';
       currentStepIdx = 0;
       recomputeCurrentArrangement(true);
     });
@@ -3248,7 +3289,7 @@
     mainLoopBtn.addEventListener('click', handleMainLoopCycle);
     document.getElementById('clearMainLoopBtn').addEventListener('click', () => {
       setMainLoopRange(null, true);
-      showToast('Boucle A–B désactivée.');
+      showToast('Loop A–B disabled.');
     });
 
     document.querySelectorAll('.speed-chip').forEach((btn) => {
@@ -3291,6 +3332,7 @@
     const menus = Array.from(document.querySelectorAll('details.menu'));
 
     window.addEventListener('keydown', (e) => {
+      if (window.FretboardApp?.isPresentationOpen?.()) return;
       if (isYoutubeModalOpen()) {
         if (e.key === 'Escape') {
           closeYoutubeModal();
@@ -3328,7 +3370,7 @@
         e.preventDefault();
         if (e.shiftKey) {
           setMainLoopRange(null, true);
-          showToast('Boucle A–B désactivée.');
+          showToast('Loop A–B disabled.');
         } else {
           handleMainLoopCycle();
         }
@@ -3337,13 +3379,13 @@
         e.preventDefault();
         if (mainLoopRange && currentStepIdx <= mainLoopRange.endIdx) {
           setMainLoopRange({ startIdx: currentStepIdx, endIdx: mainLoopRange.endIdx }, true);
-          showToast(`Boucle A–B mise à jour : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+          showToast(`Loop A–B updated: steps ${mainLoopRange.startIdx + 1} to ${mainLoopRange.endIdx + 1}.`);
         } else {
           mainLoopRange = null;
           pendingMainLoopA = currentStepIdx;
           updateLoopControlsUi();
           emitPractice('loopChanged', { loopRange: null });
-          showToast(`Point A fixé (étape ${pendingMainLoopA + 1}). Appuyez sur B à la fin du passage.`);
+          showToast(`Point A set (step ${pendingMainLoopA + 1}). Press B at the end of the section.`);
         }
       } else if (e.key === 'b' || e.key === 'B') {
         if (!activeSequence?.sequence?.length) return;
@@ -3353,7 +3395,7 @@
           : (mainLoopRange ? mainLoopRange.startIdx : 0);
         setMainLoopRange({ startIdx: start, endIdx: currentStepIdx }, true);
         if (mainLoopRange) {
-          showToast(`Boucle A–B active : étapes ${mainLoopRange.startIdx + 1} à ${mainLoopRange.endIdx + 1}.`);
+          showToast(`Loop A–B active: steps ${mainLoopRange.startIdx + 1} to ${mainLoopRange.endIdx + 1}.`);
         }
       } else if (e.key === '[') {
         e.preventDefault();
@@ -3497,6 +3539,29 @@
       showToast,
       isRecorderOpen,
       isYoutubeModalOpen,
+      isPresentationOpen() {
+        const pres = document.getElementById('presentationOverlay');
+        return Boolean(pres && !pres.hidden);
+      },
+      pluckNote(guitarString, fret, delaySec = 0, durationSec = 1.6) {
+        pluckGuitarString(guitarString, fret, delaySec, durationSec);
+      },
+      openYoutubeModal,
+      openRecorderModal() {
+        const recOverlay = document.getElementById('recorderOverlay');
+        if (!recOverlay || recOverlay.hidden) {
+          document.getElementById('openRecorderBtn')?.click();
+        }
+      },
+      openPracticeMode() {
+        const panel = document.getElementById('practicePanel');
+        if (panel && panel.hidden) {
+          document.getElementById('practiceToggleBtn')?.click();
+        }
+      },
+      loadMarioDemo() {
+        document.getElementById('loadMarioBtn')?.click();
+      },
       notifyRecorderOpened() {
         stopPlayback();
         emitPractice('recorderOpened', {});
@@ -3526,7 +3591,7 @@
         currentStepIdx = 0;
         applyServerPayload(entry.payload, entry.title);
         renderSequenceStep(!isPracticePanelOpen());
-        showToast(`Enregistrement « ${entry.title} » chargé (${entry.payload.sequence.length} étapes).`);
+        showToast(`Recording "${entry.title}" loaded (${entry.payload.sequence.length} steps).`);
       },
       subscribe(fn) {
         if (typeof fn === 'function') practiceSubscribers.add(fn);
@@ -3536,5 +3601,6 @@
   </script>
   <script type="module" src="practice-controller.js"></script>
   <script type="module" src="recorder-controller.js"></script>
+  <script type="module" src="presentation.js"></script>
 </body>
 </html>

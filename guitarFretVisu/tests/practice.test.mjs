@@ -5,6 +5,7 @@ import {
   buildCoachingHint,
   computeRms,
   detectMonophonicPitch,
+  detectTargetNoteOverRing,
   estimatePolyphonicPitches,
   midiToFreq,
   scoreChordMatch,
@@ -127,12 +128,12 @@ test('detectMonophonicPitch handles quiet acoustic pluck and hardware DC offset'
   assert.equal(rolledOffRes.midi, 40);
 });
 
-test('buildCoachingHint gives actionable French coaching hints', () => {
+test('buildCoachingHint gives actionable English coaching hints', () => {
   const target = [{ midi: 64, pitch: 'E4' }];
   assert.equal(buildCoachingHint({ midi: 64, cents: 4 }, target).status, 'hit');
-  assert.match(buildCoachingHint({ midi: 64, cents: -36 }, target).text, /légèrement bas/);
-  assert.match(buildCoachingHint({ midi: 65, cents: 0 }, target).text, /1 case trop haut/);
-  assert.match(buildCoachingHint({ midi: 62, cents: 0 }, target).text, /2 cases trop bas/);
+  assert.match(buildCoachingHint({ midi: 64, cents: -36 }, target).text, /slightly flat/);
+  assert.match(buildCoachingHint({ midi: 65, cents: 0 }, target).text, /1 fret too high/);
+  assert.match(buildCoachingHint({ midi: 62, cents: 0 }, target).text, /2 frets too low/);
   assert.equal(buildCoachingHint({ midi: 45, cents: 0 }, target).status, 'wrong');
   assert.equal(
     buildCoachingHint({ midi: 76, cents: 0 }, target, { octaveLenient: true }).status,
@@ -273,7 +274,7 @@ test('PracticeEngine Virtual fretboard clicks support single notes, wrong hints,
 
   const wrong = engine.processVirtualNote({ midi: 65 }, 10);
   assert.equal(wrong.event, 'wrong');
-  assert.match(wrong.coaching.text, /1 case trop haut/);
+  assert.match(wrong.coaching.text, /1 fret too high/);
   assert.equal(engine.currentStepIdx, 0);
 
   const hit1 = engine.processVirtualNote({ midi: 64 }, 20);
@@ -372,4 +373,347 @@ test('PracticeEngine A-B loop, skipStep, and ScoreStore persistence', () => {
   assert.equal(lower.isNewBest, false);
   assert.equal(store.getBest(meta).stars, 3);
   assert.equal(store.getBest(meta).accuracy, 1.0);
+});
+
+test('High-note quiet attacks, over-ring rescue, harmonic-alias safety, rapid re-attack, and weak treble chords', () => {
+  // 1. Quiet fast-decaying high notes (E5=76, A5=81, C6=84) in trailing 46ms of an 8192-sample buffer with room noise
+  const roomNoise = () => {
+    const out = new Float32Array(8192);
+    let seed = 99;
+    for (let i = 0; i < out.length; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      out[i] = ((seed / 0xffffffff) * 2 - 1) * 0.0022;
+    }
+    return out;
+  };
+  for (const midi of [76, 81, 84]) {
+    const buf = roomNoise();
+    const f0 = midiToFreq(midi);
+    for (let i = 6144; i < 8192; i++) {
+      const t = (i - 6144) / SR;
+      buf[i] += 0.0085 * Math.exp(-t / 0.10) * (Math.sin(2 * Math.PI * f0 * t) + 0.3 * Math.sin(4 * Math.PI * f0 * t));
+    }
+    const engine = new PracticeEngine({ mode: 'wait' });
+    engine.setSequence(makeSteps([{ label: `H${midi}`, midis: [midi] }]), 0);
+    engine.start(0);
+    const f1 = engine.processAudioFrame(buf, SR, 100);
+    assert.equal(f1.event, 'tracking', `Expected frame 1 tracking for quiet MIDI ${midi}, got ${f1.event}`);
+    const f2 = engine.processAudioFrame(buf, SR, 130);
+    assert.equal(f2.event, 'hit', `Expected frame 2 hit for quiet MIDI ${midi}`);
+  }
+
+  // 2. Soft E5 (76) plucked over 2.5x louder ringing D3 (50) with harmonics -> validated cleanly over 3 frames / 45ms
+  const overRing = new Float32Array(8192);
+  const fD3 = midiToFreq(50);
+  const fE5 = midiToFreq(76);
+  for (let i = 0; i < 8192; i++) {
+    const t = i / SR;
+    overRing[i] += 0.08 * (Math.sin(2 * Math.PI * fD3 * t) + 0.7 * Math.sin(4 * Math.PI * fD3 * t) + 0.5 * Math.sin(6 * Math.PI * fD3 * t));
+    if (i >= 6144) {
+      const t2 = (i - 6144) / SR;
+      overRing[i] += 0.032 * Math.exp(-t2 / 0.15) * (Math.sin(2 * Math.PI * fE5 * t2) + 0.3 * Math.sin(4 * Math.PI * fE5 * t2));
+    }
+  }
+  const ringEngine = new PracticeEngine({ mode: 'wait' });
+  ringEngine.setSequence(makeSteps([{ label: 'E5overD3', midis: [76] }]), 0);
+  ringEngine.start(0);
+  assert.equal(ringEngine.processAudioFrame(overRing, SR, 100).event, 'tracking');
+  assert.equal(ringEngine.processAudioFrame(overRing, SR, 125).event, 'tracking');
+  const ringHit = ringEngine.processAudioFrame(overRing, SR, 150);
+  assert.equal(ringHit.event, 'hit');
+  assert.equal(ringHit.finished, true);
+
+  // 3. Negative harmonic-alias safety checks: rich E3 (52) & rolled-off E2 (40) must NOT trigger E4 (64) or B4 (71), nor E5 trigger F5
+  const richE3 = synthGuitarTone([52], { amplitude: 0.25, harmonics: [1.0, 0.75, 0.55, 0.38, 0.22] });
+  assert.equal(detectTargetNoteOverRing(richE3, SR, [64]), null, 'E3 2nd harmonic must not trigger E4');
+  assert.equal(detectTargetNoteOverRing(richE3, SR, [71]), null, 'E3 3rd harmonic must not trigger B4');
+  const rolledE2 = synthGuitarTone([40], { amplitude: 0.25, harmonics: [0.02, 0.7, 0.5, 0.35, 0.2] });
+  assert.equal(detectTargetNoteOverRing(rolledE2, SR, [52]), null, 'Rolled-off E2 harmonic must not trigger E3');
+
+  const wrongSemiEngine = new PracticeEngine({ mode: 'wait' });
+  wrongSemiEngine.setSequence(makeSteps([{ label: 'F5', midis: [77] }]), 0);
+  wrongSemiEngine.start(0);
+  const e5Tone = synthGuitarTone([76]);
+  assert.equal(wrongSemiEngine.processAudioFrame(e5Tone, SR, 100).event, 'mismatch');
+  assert.equal(wrongSemiEngine.processAudioFrame(e5Tone, SR, 130).event, 'mismatch');
+
+  // 4. Rapid repeated high notes (E5 -> E5, 170 ms apart in an 8192-sample stream) -> second pluck re-attacks cleanly
+  const stream = new Float32Array(Math.floor(SR * 0.5));
+  for (let i = 0; i < stream.length; i++) {
+    const t = i / SR;
+    if (t >= 0.05) stream[i] += 0.045 * Math.exp(-(t - 0.05) / 0.12) * Math.sin(2 * Math.PI * fE5 * (t - 0.05));
+    if (t >= 0.22) stream[i] += 0.045 * Math.exp(-(t - 0.22) / 0.12) * Math.sin(2 * Math.PI * fE5 * (t - 0.22));
+  }
+  const repEngine = new PracticeEngine({ mode: 'wait' });
+  repEngine.setSequence(makeSteps([{ label: 'E5-1', midis: [76] }, { label: 'E5-2', midis: [76] }]), 0);
+  repEngine.start(0);
+  let repFinished = false;
+  for (let ms = 60; ms <= 450; ms += 16) {
+    const end = Math.min(stream.length, Math.floor((ms / 1000) * SR));
+    const frame = stream.subarray(Math.max(0, end - 8192), end);
+    const res = repEngine.processAudioFrame(frame, SR, ms);
+    if (res?.finished) {
+      repFinished = true;
+      break;
+    }
+  }
+  assert.equal(repFinished, true, 'Expected rapid repeated E5 -> E5 to trigger re-attack and finish');
+
+  // 5. Mario chord [50, 66, 76] with soft pure-ish high E5 vs loud bass D3
+  const marioWeakTreble = new Float32Array(8192);
+  const fF4s = midiToFreq(66);
+  for (let i = 0; i < 8192; i++) {
+    const t = i / SR;
+    marioWeakTreble[i] += 0.30 * (Math.sin(2 * Math.PI * fD3 * t) + 0.7 * Math.sin(4 * Math.PI * fD3 * t) + 0.5 * Math.sin(6 * Math.PI * fD3 * t));
+    marioWeakTreble[i] += 0.14 * (Math.sin(2 * Math.PI * fF4s * t) + 0.5 * Math.sin(4 * Math.PI * fF4s * t));
+    marioWeakTreble[i] += 0.020 * (Math.sin(2 * Math.PI * fE5 * t) + 0.1 * Math.sin(4 * Math.PI * fE5 * t));
+  }
+  assert.equal(scoreChordMatch(marioWeakTreble, SR, [50, 66, 76]).matched, true);
+  assert.equal(scoreChordMatch(marioWeakTreble, SR, [50, 67, 76]).matched, false);
+});
+
+test('PracticeEngine rejects broadband noise, pink room rumble, and guitar body-tap/scrape bursts', () => {
+  const makeWhiteNoise = (amp, seedStart = 1234) => {
+    const out = new Float32Array(8192);
+    let seed = seedStart;
+    for (let i = 0; i < out.length; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      out[i] = ((seed / 0xffffffff) * 2 - 1) * amp;
+    }
+    return out;
+  };
+
+  const makePinkRumble = (amp, seedStart = 5678) => {
+    const white = makeWhiteNoise(1, seedStart);
+    const out = new Float32Array(8192);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < out.length; i++) {
+      b0 = 0.99 * b0 + white[i] * 0.08;
+      b1 = 0.96 * b1 + white[i] * 0.14;
+      b2 = 0.85 * b2 + white[i] * 0.20;
+      out[i] = (b0 + b1 + b2) * amp;
+    }
+    return out;
+  };
+
+  const makeScrapeBurst = (amp, seedStart = 9012) => {
+    const white = makeWhiteNoise(1, seedStart);
+    const out = new Float32Array(8192);
+    for (let i = 6144; i < 8192; i++) {
+      const t = (i - 6144) / SR;
+      out[i] = white[i] * amp * Math.exp(-t / 0.025);
+    }
+    return out;
+  };
+
+  const makeResonantScrape = (amp, centerHz, seedStart = 4321) => {
+    const white = makeWhiteNoise(1, seedStart);
+    const out = new Float32Array(8192);
+    const r = 0.94;
+    const c = 2 * r * Math.cos((2 * Math.PI * centerHz) / SR);
+    const r2 = r * r;
+    let y1 = 0;
+    let y2 = 0;
+    for (let i = 4096; i < 8192; i++) {
+      const y = white[i] * 0.08 + c * y1 - r2 * y2;
+      y2 = y1;
+      y1 = y;
+      out[i] = y * amp;
+    }
+    return out;
+  };
+
+  const noiseGenerators = [
+    (frameIdx) => makeWhiteNoise(0.05, 100 + frameIdx * 7919),
+    (frameIdx) => makeWhiteNoise(0.20, 200 + frameIdx * 7919),
+    (frameIdx) => makePinkRumble(0.06, 300 + frameIdx * 7919),
+    (frameIdx) => makeScrapeBurst(0.15, 400 + frameIdx * 7919),
+    (frameIdx) => makeResonantScrape(0.20, 700, 500 + frameIdx * 7919),
+    (frameIdx) => makeResonantScrape(0.20, midiToFreq(76), 600 + frameIdx * 7919),
+  ];
+
+  const targetCases = [
+    { label: 'High E5', midis: [76] },
+    { label: 'Mid G3', midis: [55] },
+    { label: 'Cmaj chord', midis: [48, 52, 55] },
+    { label: 'Mario chord', midis: [50, 66, 76] },
+  ];
+
+  for (const tc of targetCases) {
+    for (let gIdx = 0; gIdx < noiseGenerators.length; gIdx++) {
+      const engine = new PracticeEngine({ mode: 'wait' });
+      engine.setSequence(makeSteps([{ label: tc.label, midis: tc.midis }, { label: 'Next', midis: [60] }]), 0);
+      engine.start(0);
+      for (let f = 0; f < 20; f++) {
+        const buf = noiseGenerators[gIdx](f);
+        engine.processAudioFrame(buf, SR, 100 + f * 16);
+      }
+      assert.equal(engine.stats.hits, 0, `Noise generator ${gIdx} must not advance ${tc.label}`);
+      assert.equal(engine.currentStepIdx, 0, `Noise generator ${gIdx} moved step on ${tc.label}`);
+    }
+  }
+});
+
+test('PracticeEngine handles unmuted sustaining strings across melodies, arpeggios, chords, and re-plucks', () => {
+  const mixSustaining = (notesSpec, decaySec = 0.85) => {
+    const buf = new Float32Array(8192);
+    for (const { midi, amp, ageSec = 0 } of notesSpec) {
+      const f0 = midiToFreq(midi);
+      const weights = [1.0, 0.7, 0.48, 0.3, 0.16];
+      for (let h = 0; h < weights.length; h++) {
+        const freq = f0 * (h + 1);
+        if (freq > SR * 0.45) break;
+        for (let i = 0; i < buf.length; i++) {
+          const t = ageSec + i / SR;
+          buf[i] += amp * Math.exp(-t / decaySec) * weights[h] * Math.sin((2 * Math.PI * freq * i) / SR);
+        }
+      }
+    }
+    return buf;
+  };
+
+  // 1. Two unmuted 4-note melodies/arpeggios where all previous strings keep ringing
+  const feedStepFrames = (engine, buf, startMs, count = 4) => {
+    let last = null;
+    for (let f = 0; f < count; f++) {
+      last = engine.processAudioFrame(buf, SR, startMs + f * 25);
+    }
+    return last;
+  };
+
+  for (const seqMidis of [[40, 55, 59, 64], [57, 60, 62, 76]]) {
+    const engine = new PracticeEngine({ mode: 'wait' });
+    engine.setSequence(makeSteps(seqMidis.map((m) => ({ label: `M${m}`, midis: [m] }))), 0);
+    engine.start(0);
+    const active = [];
+    seqMidis.forEach((midi, idx) => {
+      for (const prev of active) prev.amp *= 0.82;
+      active.push({ midi, amp: 0.09, ageSec: 0 });
+      const buf = mixSustaining(active);
+      feedStepFrames(engine, buf, 100 + idx * 240, 4);
+    });
+    assert.equal(engine.isFinished, true, `Expected unmuted sequence ${seqMidis.join('-')} to finish`);
+  }
+
+  // 2. C Major chord sustaining into single D4 (62) without muting
+  const chordToNote = new PracticeEngine({ mode: 'wait' });
+  chordToNote.setSequence(makeSteps([
+    { label: 'Cmaj', midis: [48, 52, 55, 60, 64] },
+    { label: 'D4', midis: [62] },
+  ]), 0);
+  chordToNote.start(0);
+  const cMajSpec = [48, 52, 55, 60, 64].map((m) => ({ midi: m, amp: 0.08 }));
+  feedStepFrames(chordToNote, mixSustaining(cMajSpec), 100, 3);
+  assert.equal(chordToNote.currentStepIdx, 1);
+  const cMajPlusD4 = mixSustaining([
+    ...cMajSpec.map((n) => ({ ...n, amp: 0.055 })),
+    { midi: 62, amp: 0.09 },
+  ]);
+  feedStepFrames(chordToNote, cMajPlusD4, 300, 4);
+  assert.equal(chordToNote.isFinished, true, 'Cmaj sustain into D4 must finish without muting');
+
+  // 3. C Major chord sustaining while E4 (64) decays and is re-plucked without muting bass strings
+  const chordToRepluck = new PracticeEngine({ mode: 'wait' });
+  chordToRepluck.setSequence(makeSteps([
+    { label: 'Cmaj', midis: [48, 52, 55, 60, 64] },
+    { label: 'E4', midis: [64] },
+  ]), 0);
+  chordToRepluck.start(0);
+  feedStepFrames(chordToRepluck, mixSustaining(cMajSpec), 100, 3);
+  assert.equal(chordToRepluck.needsReattack, true);
+  // Decaying Cmaj without re-plucking E4 must NOT auto-advance
+  for (let k = 0; k < 4; k++) {
+    const eAmp = 0.06 - k * 0.012;
+    const dec = mixSustaining([
+      { midi: 48, amp: 0.07 },
+      { midi: 52, amp: 0.06 },
+      { midi: 55, amp: 0.06 },
+      { midi: 60, amp: 0.06 },
+      { midi: 64, amp: eAmp },
+    ]);
+    chordToRepluck.processAudioFrame(dec, SR, 260 + k * 25);
+  }
+  assert.equal(chordToRepluck.currentStepIdx, 1, 'Decaying E4 inside Cmaj must wait for genuine re-pluck');
+  // Re-plucking E4 while low Cmaj strings remain loud advances cleanly
+  const repluckOverBass = mixSustaining([
+    { midi: 48, amp: 0.07 },
+    { midi: 52, amp: 0.06 },
+    { midi: 55, amp: 0.06 },
+    { midi: 60, amp: 0.06 },
+    { midi: 64, amp: 0.11 },
+  ]);
+  feedStepFrames(chordToRepluck, repluckOverBass, 420, 4);
+  assert.equal(chordToRepluck.isFinished, true, 'Re-plucked E4 over sustaining Cmaj bass must advance');
+
+  // 4. E Minor bass strings bleeding into D Major, and C Major pivot into A Minor without muting
+  const eminToDmaj = new PracticeEngine({ mode: 'wait' });
+  eminToDmaj.setSequence(makeSteps([
+    { label: 'Em', midis: [40, 47, 52, 55, 59, 64] },
+    { label: 'D', midis: [50, 57, 62, 66] },
+  ]), 0);
+  eminToDmaj.start(0);
+  const emBuf = mixSustaining([40, 47, 52, 55, 59, 64].map((m) => ({ midi: m, amp: 0.09 })));
+  feedStepFrames(eminToDmaj, emBuf, 100, 3);
+  assert.equal(eminToDmaj.currentStepIdx, 1);
+  // Continuing to hold Em alone must NOT match D
+  feedStepFrames(eminToDmaj, emBuf, 280, 3);
+  assert.equal(eminToDmaj.isFinished, false);
+  // Strumming D Major while Em bass strings [40, 47, 55] bleed must advance cleanly
+  const dWithEmBleed = mixSustaining([
+    { midi: 40, amp: 0.08 },
+    { midi: 47, amp: 0.07 },
+    { midi: 55, amp: 0.05 },
+    { midi: 50, amp: 0.10 },
+    { midi: 57, amp: 0.10 },
+    { midi: 62, amp: 0.10 },
+    { midi: 66, amp: 0.10 },
+  ]);
+  feedStepFrames(eminToDmaj, dWithEmBleed, 420, 3);
+  assert.equal(eminToDmaj.isFinished, true, 'D Major over lingering Em bass must finish without muting');
+
+  const cToAm = new PracticeEngine({ mode: 'wait' });
+  cToAm.setSequence(makeSteps([
+    { label: 'C', midis: [48, 52, 55, 60, 64] },
+    { label: 'Am', midis: [45, 52, 57, 60, 64] },
+  ]), 0);
+  cToAm.start(0);
+  feedStepFrames(cToAm, mixSustaining(cMajSpec), 100, 3);
+  assert.equal(cToAm.needsReattack, false, 'Pivot chord transition C -> Am must not force mute/reattack');
+  feedStepFrames(cToAm, mixSustaining([45, 52, 57, 60, 64].map((m) => ({ midi: m, amp: 0.09 }))), 280, 3);
+  assert.equal(cToAm.isFinished, true);
+
+  // 5. Re-plucking sustaining single note E4 (never silent!) completes step 2 while pure decay waits
+  const repSingle = new PracticeEngine({ mode: 'wait' });
+  repSingle.setSequence(makeSteps([{ label: 'E4-1', midis: [64] }, { label: 'E4-2', midis: [64] }]), 0);
+  repSingle.start(0);
+  const fE4 = midiToFreq(64);
+  const singleStream = new Float32Array(Math.floor(SR * 0.55));
+  for (let i = 0; i < singleStream.length; i++) {
+    const t = i / SR;
+    let env = 0;
+    if (t >= 0.02) env += 0.12 * Math.exp(-(t - 0.02) / 0.8); // slow sustain, still loud (>0.08) at t=0.28!
+    if (t >= 0.28) env += 0.10 * Math.exp(-(t - 0.28) / 0.8);
+    if (env > 0) {
+      singleStream[i] = env * (Math.sin(2 * Math.PI * fE4 * t) + 0.5 * Math.sin(4 * Math.PI * fE4 * t));
+    }
+  }
+  for (let ms = 60; ms <= 250; ms += 20) {
+    const end = Math.min(singleStream.length, Math.floor((ms / 1000) * SR));
+    const frame = singleStream.subarray(Math.max(0, end - 8192), end);
+    repSingle.processAudioFrame(frame, SR, ms);
+  }
+  assert.equal(repSingle.currentStepIdx, 1, 'First E4 pluck should advance to step 2 and hold during slow decay');
+  let finishedAfterRepluck = false;
+  for (let ms = 270; ms <= 500; ms += 20) {
+    const end = Math.min(singleStream.length, Math.floor((ms / 1000) * SR));
+    const frame = singleStream.subarray(Math.max(0, end - 8192), end);
+    const res = repSingle.processAudioFrame(frame, SR, ms);
+    if (res?.finished) {
+      finishedAfterRepluck = true;
+      break;
+    }
+  }
+  assert.equal(finishedAfterRepluck, true, 'Re-plucking sustaining E4 without muting to silence must advance step 2');
 });

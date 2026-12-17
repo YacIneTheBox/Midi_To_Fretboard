@@ -10,15 +10,15 @@ const FFT_SIZE = 8192;
 function translateMicError(err) {
   const name = err?.name || '';
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-    return 'Autorisation micro refusée. Autorisez le microphone dans le navigateur ou cliquez directement sur le manche pour jouer.';
+    return 'Microphone permission denied. Allow mic access in your browser or click directly on the fretboard to play.';
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-    return 'Aucun microphone détecté. Branchez une interface audio ou cliquez directement sur le manche pour jouer.';
+    return 'No microphone detected. Plug in an audio interface or click directly on the fretboard to play.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'Microphone déjà utilisé par une autre application. Fermez-la ou cliquez sur le manche pour jouer.';
+    return 'Microphone is already in use by another app. Close it or click directly on the fretboard to play.';
   }
-  return `Impossible d'activer le microphone (${err?.message || 'erreur inconnue'}). Vous pouvez cliquer sur le manche pour jouer.`;
+  return `Unable to enable microphone (${err?.message || 'unknown error'}). You can still click on the fretboard to play.`;
 }
 
 export class MicInput {
@@ -26,6 +26,7 @@ export class MicInput {
     this.audioCtx = null;
     this.stream = null;
     this.source = null;
+    this.highpass = null;
     this.analyser = null;
     this.silentGain = null;
     this.buffer = new Float32Array(FFT_SIZE);
@@ -56,7 +57,7 @@ export class MicInput {
         .filter((d) => d.kind === 'audioinput')
         .map((d, idx) => ({
           deviceId: d.deviceId,
-          label: d.label || `Entrée micro ${idx + 1}`,
+          label: d.label || `Microphone input ${idx + 1}`,
         }));
     } catch {
       return [];
@@ -79,7 +80,7 @@ export class MicInput {
 
     if (!navigator?.mediaDevices?.getUserMedia) {
       throw new Error(
-        'Micro indisponible dans ce contexte. Ouvrez l’application via http://localhost:8000/index.html.'
+        'Microphone unavailable in this context. Open the app via http://localhost:8000/index.html.'
       );
     }
 
@@ -122,6 +123,13 @@ export class MicInput {
 
     this.stream = stream;
     this.source = this.audioCtx.createMediaStreamSource(stream);
+
+    // Strip sub-65 Hz room rumble and body thump without boosting treble hiss.
+    this.highpass = this.audioCtx.createBiquadFilter();
+    this.highpass.type = 'highpass';
+    this.highpass.frequency.value = 65;
+    this.highpass.Q.value = 0.707;
+
     this.analyser = this.audioCtx.createAnalyser();
     this.analyser.fftSize = FFT_SIZE;
     this.analyser.smoothingTimeConstant = 0;
@@ -130,7 +138,8 @@ export class MicInput {
     this.silentGain = this.audioCtx.createGain();
     this.silentGain.gain.value = 0;
 
-    this.source.connect(this.analyser);
+    this.source.connect(this.highpass);
+    this.highpass.connect(this.analyser);
     this.analyser.connect(this.silentGain);
     this.silentGain.connect(this.audioCtx.destination);
 
@@ -143,6 +152,10 @@ export class MicInput {
     if (this.source) {
       try { this.source.disconnect(); } catch { /* noop */ }
       this.source = null;
+    }
+    if (this.highpass) {
+      try { this.highpass.disconnect(); } catch { /* noop */ }
+      this.highpass = null;
     }
     if (this.analyser) {
       try { this.analyser.disconnect(); } catch { /* noop */ }

@@ -235,7 +235,7 @@ export class RecordingStore {
     const entryId = id || `rec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     const entry = {
       id: entryId,
-      title: String(title || payload.project || 'Enregistrement').trim() || 'Enregistrement',
+      title: String(title || payload.project || 'Recording').trim() || 'Recording',
       createdAt: new Date().toISOString(),
       durationSec: Math.round(Number(durationSec || 0) * 10) / 10,
       numSteps: payload.sequence.length,
@@ -257,15 +257,15 @@ export class RecordingStore {
 function translateMicError(err) {
   const name = err?.name || '';
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-    return 'Autorisation micro refusée. Autorisez le microphone dans le navigateur pour enregistrer votre guitare.';
+    return 'Microphone permission denied. Allow mic access in your browser to record your guitar.';
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-    return 'Aucun microphone détecté. Branchez une interface audio ou un micro.';
+    return 'No microphone detected. Plug in an audio interface or microphone.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'Microphone déjà utilisé par une autre application. Fermez-la avant de réessayer.';
+    return 'Microphone is already in use by another application. Close it and try again.';
   }
-  return `Impossible d'activer le microphone (${err?.message || 'erreur inconnue'}).`;
+  return `Unable to enable microphone (${err?.message || 'unknown error'}).`;
 }
 
 export class GuitarAudioRecorder {
@@ -317,7 +317,7 @@ export class GuitarAudioRecorder {
         .filter((d) => d.kind === 'audioinput')
         .map((d, idx) => ({
           deviceId: d.deviceId,
-          label: d.label || `Entrée micro ${idx + 1}`,
+          label: d.label || `Microphone input ${idx + 1}`,
         }));
     } catch {
       return [];
@@ -331,7 +331,7 @@ export class GuitarAudioRecorder {
 
     if (!navigator?.mediaDevices?.getUserMedia) {
       throw new Error(
-        'Enregistrement micro indisponible. Ouvrez l’application via http://localhost:8000/index.html.',
+        'Microphone recording unavailable. Open the app via http://localhost:8000/index.html.',
       );
     }
 
@@ -419,7 +419,7 @@ export class GuitarAudioRecorder {
 
   async _beginPcmCapture({ maxDurationSec = 300, onAutoStop } = {}) {
     if (!this.armed || !this.audioCtx || !this.source || !this.silentGain) {
-      throw new Error('Microphone non initialisé.');
+      throw new Error('Microphone not initialized.');
     }
     if (this.audioCtx.state === 'suspended') {
       await this.audioCtx.resume();
@@ -503,7 +503,7 @@ export class GuitarAudioRecorder {
     onAutoStop = null,
   } = {}) {
     if (!this.armed) {
-      throw new Error('Activez le microphone avant de démarrer.');
+      throw new Error('Enable the microphone before starting.');
     }
     if (this.recording || this.countingIn) return;
 

@@ -6,8 +6,10 @@
 import {
   OnsetTracker,
   buildCoachingHint,
-  computeRms,
+  computeRecentRms,
   detectMonophonicPitch,
+  detectTargetNoteOverRing,
+  measureTargetFundamentalAmp,
   midiToName,
   scoreChordMatch,
 } from './pitch-detector.js';
@@ -107,7 +109,7 @@ export class PracticeEngine {
     this.mode = options.mode === 'rhythm' ? 'rhythm' : 'wait';
     this.chordMode = options.chordMode === 'arpeggio' ? 'arpeggio' : 'strum';
     this.octaveLenient = Boolean(options.octaveLenient);
-    this.rmsGate = options.rmsGate ?? 0.004;
+    this.rmsGate = options.rmsGate ?? 0.0035;
     this.latencyOffsetMs = options.latencyOffsetMs ?? 0;
     this.speed = options.speed ?? 1.0;
 
@@ -126,13 +128,14 @@ export class PracticeEngine {
       this.partialMatchedMidis.clear();
       this.stablePitchMidi = null;
       this.stablePitchCount = 0;
+      this.stablePitchStartMs = 0;
       this.stableChordCount = 0;
     }
     if (partial.octaveLenient !== undefined) {
       this.octaveLenient = Boolean(partial.octaveLenient);
     }
     if (partial.rmsGate !== undefined) {
-      this.rmsGate = Math.max(0.001, Math.min(0.2, Number(partial.rmsGate) || 0.004));
+      this.rmsGate = Math.max(0.001, Math.min(0.2, Number(partial.rmsGate) || 0.0035));
     }
     if (partial.latencyOffsetMs !== undefined) {
       this.latencyOffsetMs = Math.max(-150, Math.min(250, Number(partial.latencyOffsetMs) || 0));
@@ -159,9 +162,13 @@ export class PracticeEngine {
     this.partialMatchedMidis = new Set();
     this.liveMatchedMidis = new Set();
     this.needsReattack = false;
+    this.reattackMinTargetAmp = Infinity;
+    this.reattackArmed = false;
+    this.recentCompletedSteps = [];
     this.lastAdvanceMs = -Infinity;
     this.stablePitchMidi = null;
     this.stablePitchCount = 0;
+    this.stablePitchStartMs = 0;
     this.stableChordCount = 0;
     this.songTimeSec = this.steps[safeIdx]?.time_sec ?? 0;
     this.countInRemainingSec = 0;
@@ -177,7 +184,7 @@ export class PracticeEngine {
       maxStreak: 0,
     };
     this.stepResults = new Map();
-    this.lastCoaching = { status: 'idle', text: 'Jouez la note ou l’accord affiché…' };
+    this.lastCoaching = { status: 'idle', text: 'Play the displayed note or chord…' };
     this.lastDetectedPitch = null;
     this.lastEvent = null;
     this.onsetTracker.reset();
@@ -227,8 +234,12 @@ export class PracticeEngine {
     this.liveMatchedMidis.clear();
     this.stablePitchMidi = null;
     this.stablePitchCount = 0;
+    this.stablePitchStartMs = 0;
     this.stableChordCount = 0;
     this.needsReattack = false;
+    this.reattackMinTargetAmp = Infinity;
+    this.reattackArmed = false;
+    this.recentCompletedSteps = [];
     this.lastAdvanceMs = nowMs;
     this.songTimeSec = this.steps[clamped]?.time_sec ?? 0;
     this.lastTickMs = nowMs;
@@ -283,12 +294,30 @@ export class PracticeEngine {
     return this.octaveLenient ? (((midi % 12) + 12) % 12) : Math.round(midi);
   }
 
-  _stepsSharePitch(stepA, stepB) {
+  _stepRequiresReattack(stepA, stepB) {
     const midisA = this.getTargetMidis(stepA);
     const midisB = this.getTargetMidis(stepB);
     if (!midisA.length || !midisB.length) return false;
     const keysA = new Set(midisA.map((m) => this._pitchKey(m)));
-    return midisB.some((m) => keysA.has(this._pitchKey(m)));
+    let overlap = 0;
+    for (const m of midisB) {
+      if (keysA.has(this._pitchKey(m))) overlap++;
+    }
+    if (midisB.length <= 3) {
+      return overlap === midisB.length;
+    }
+    return overlap >= Math.ceil(midisB.length * 0.75);
+  }
+
+  _getLingeringMidis(nowMs) {
+    this.recentCompletedSteps = this.recentCompletedSteps.filter(
+      (entry) => (nowMs - entry.timeMs) <= 4500
+    );
+    const seen = new Set();
+    for (const entry of this.recentCompletedSteps) {
+      for (const m of entry.midis) seen.add(m);
+    }
+    return [...seen];
   }
 
   _advanceToNextStep(nowMs, resultKind, judgment = null) {
@@ -299,8 +328,21 @@ export class PracticeEngine {
     this.liveMatchedMidis.clear();
     this.stablePitchMidi = null;
     this.stablePitchCount = 0;
+    this.stablePitchStartMs = 0;
     this.stableChordCount = 0;
+    this.reattackMinTargetAmp = Infinity;
+    this.reattackArmed = false;
     this.lastAdvanceMs = nowMs;
+
+    if (resultKind !== 'skip' && resultKind !== 'miss') {
+      const completedMidis = this.getTargetMidis(completedStep);
+      if (completedMidis.length) {
+        this.recentCompletedSteps.push({ midis: completedMidis, timeMs: nowMs });
+        if (this.recentCompletedSteps.length > 8) {
+          this.recentCompletedSteps.shift();
+        }
+      }
+    }
 
     let wrappedLoop = false;
     if (this.loopRange && completedIdx >= this.loopRange.endIdx) {
@@ -324,7 +366,7 @@ export class PracticeEngine {
 
     if (!this.isFinished) {
       const nextStep = this.steps[this.currentStepIdx];
-      this.needsReattack = this._stepsSharePitch(completedStep, nextStep);
+      this.needsReattack = this._stepRequiresReattack(completedStep, nextStep);
     }
 
     const evt = {
@@ -355,10 +397,10 @@ export class PracticeEngine {
     this.lastCoaching = {
       status: 'hit',
       text: judgment === 'perfect'
-        ? `Parfait ! (${targetNames})`
+        ? `Perfect! (${targetNames})`
         : judgment === 'good'
-          ? `Bien (${targetNames})`
-          : `Juste ! (${targetNames})`,
+          ? `Good (${targetNames})`
+          : `Nice! (${targetNames})`,
     };
     return this._advanceToNextStep(nowMs, resultKind, judgment);
   }
@@ -367,7 +409,7 @@ export class PracticeEngine {
     if (!this.steps.length || this.isFinished) return null;
     this.stats.skips++;
     this.stats.streak = 0;
-    this.lastCoaching = { status: 'idle', text: 'Étape passée' };
+    this.lastCoaching = { status: 'idle', text: 'Step skipped' };
     return this._advanceToNextStep(nowMs, 'skip', 'skip');
   }
 
@@ -410,7 +452,7 @@ export class PracticeEngine {
 
       this.stats.misses++;
       this.stats.streak = 0;
-      this.lastCoaching = { status: 'wrong', text: `Raté (${step.label || ''})` };
+      this.lastCoaching = { status: 'wrong', text: `Missed (${step.label || ''})` };
       const evt = this._advanceToNextStep(nowMs, 'miss', 'miss');
       events.push(evt);
       if (evt.wrappedLoop || evt.finished) break;
@@ -459,7 +501,7 @@ export class PracticeEngine {
       if (targetMidis.length === 1) {
         return this._judgeRhythmHit(nowMs) || {
           event: 'early',
-          coaching: { status: 'near', text: `Trop tôt pour ${midiToName(midi)} — attendez la ligne` },
+          coaching: { status: 'near', text: `Too early for ${midiToName(midi)} — wait for the line` },
         };
       }
       for (const t of matchingTargets) this.partialMatchedMidis.add(t);
@@ -467,12 +509,12 @@ export class PracticeEngine {
       if (allMatched) {
         return this._judgeRhythmHit(nowMs) || {
           event: 'early',
-          coaching: { status: 'near', text: `Trop tôt — attendez la ligne` },
+          coaching: { status: 'near', text: 'Too early — wait for the line' },
         };
       }
       this.lastCoaching = {
         status: 'close',
-        text: `Accord : ${this.partialMatchedMidis.size}/${targetMidis.length} notes`,
+        text: `Chord: ${this.partialMatchedMidis.size}/${targetMidis.length} notes`,
       };
       return { event: 'partial', matchedMidis: [...this.partialMatchedMidis] };
     }
@@ -486,7 +528,7 @@ export class PracticeEngine {
 
     this.lastCoaching = {
       status: 'close',
-      text: `Accord : ${this.partialMatchedMidis.size}/${targetMidis.length} notes (${midiToName(midi)} ✓)`,
+      text: `Chord: ${this.partialMatchedMidis.size}/${targetMidis.length} notes (${midiToName(midi)} ✓)`,
     };
     return {
       event: 'partial',
@@ -503,8 +545,11 @@ export class PracticeEngine {
       return null;
     }
 
-    const rms = computeRms(samples);
-    const onset = this.onsetTracker.update(rms, nowMs, this.rmsGate);
+    const fastRms = computeRecentRms(samples, 1024);
+    const recentRms = computeRecentRms(samples, 2048);
+    const rms = Math.max(fastRms, recentRms);
+    const onset = this.onsetTracker.update(fastRms, nowMs, this.rmsGate, samples);
+    const lingeringMidis = this._getLingeringMidis(nowMs);
 
     const step = this.getCurrentStep();
     const targetMidis = this.getTargetMidis(step);
@@ -513,10 +558,11 @@ export class PracticeEngine {
     if (rms < this.rmsGate) {
       this.stablePitchMidi = null;
       this.stablePitchCount = 0;
+      this.stablePitchStartMs = 0;
       this.stableChordCount = 0;
       this.lastDetectedPitch = null;
       this.liveMatchedMidis.clear();
-      this.lastCoaching = { status: 'idle', text: 'Jouez la note ou l’accord affiché…' };
+      this.lastCoaching = { status: 'idle', text: 'Play the displayed note or chord…' };
       return { event: 'silent', rms, onset };
     }
 
@@ -535,48 +581,104 @@ export class PracticeEngine {
     }
 
     if (this.needsReattack && !this.onsetTracker.hasReattackSince(this.lastAdvanceMs)) {
-      if (detectedPitch) {
-        this.lastCoaching = {
-          status: 'close',
-          text: `Rejouez la note (${midiToName(targetMidis[0])})`,
-        };
+      let targetReattacked = false;
+      const targetAmp = measureTargetFundamentalAmp(samples, sampleRate, targetMidis);
+      if (targetAmp > 0) {
+        if (targetAmp < this.reattackMinTargetAmp) {
+          this.reattackMinTargetAmp = targetAmp;
+          this.reattackArmed = true;
+        } else if (
+          this.reattackArmed
+          && targetAmp > Math.max(this.rmsGate * 0.9, this.reattackMinTargetAmp * 1.38)
+        ) {
+          this.onsetTracker.lastOnsetMs = nowMs;
+          this.reattackMinTargetAmp = Infinity;
+          this.reattackArmed = false;
+          targetReattacked = true;
+        }
       }
-      return { event: 'awaiting_reattack', rms, onset, detectedPitch };
+      if (!targetReattacked) {
+        if (detectedPitch) {
+          this.lastCoaching = {
+            status: 'close',
+            text: `Pluck again (${midiToName(targetMidis[0])})`,
+          };
+        }
+        return { event: 'awaiting_reattack', rms, onset, detectedPitch };
+      }
     }
 
-    // Case 1: Single note OR Arpeggio mode -> monophonic pitch tracking
+    // Case 1: Single note OR Arpeggio mode -> monophonic pitch tracking + sustain-tolerant tonal fallback
     if (targetMidis.length === 1 || this.chordMode === 'arpeggio') {
-      if (!detectedPitch) {
+      let activePitch = detectedPitch;
+      let pitchClean = activePitch !== null
+        && Math.abs(activePitch.cents) <= 45
+        && activePitch.clarity >= 0.78;
+      let matchingTargets = activePitch
+        ? targetMidis.filter((t) => this._pitchKey(t) === this._pitchKey(activePitch.midi))
+        : [];
+
+      if (!pitchClean || !matchingTargets.length) {
+        const remainingTargets = this.chordMode === 'arpeggio' && targetMidis.length > 1
+          ? targetMidis.filter((t) => !this.partialMatchedMidis.has(t))
+          : targetMidis;
+        const polyRescue = detectTargetNoteOverRing(
+          samples,
+          sampleRate,
+          remainingTargets.length ? remainingTargets : targetMidis,
+          {
+            rmsGate: this.rmsGate,
+            octaveLenient: this.octaveLenient,
+            detectedPitch,
+            lingeringMidis,
+          },
+        );
+        if (polyRescue) {
+          activePitch = polyRescue;
+          this.lastDetectedPitch = activePitch;
+          pitchClean = true;
+          matchingTargets = targetMidis.filter(
+            (t) => this._pitchKey(t) === this._pitchKey(activePitch.midi)
+          );
+        }
+      }
+
+      if (!activePitch) {
         this.stablePitchMidi = null;
         this.stablePitchCount = 0;
+        this.stablePitchStartMs = 0;
         return { event: 'unvoiced', rms, onset };
       }
 
-      const pitchClean = Math.abs(detectedPitch.cents) <= 45 && detectedPitch.clarity >= 0.78;
-      if (pitchClean && this.stablePitchMidi === detectedPitch.midi) {
+      if (pitchClean && this.stablePitchMidi === activePitch.midi) {
         this.stablePitchCount++;
       } else if (pitchClean) {
-        this.stablePitchMidi = detectedPitch.midi;
+        this.stablePitchMidi = activePitch.midi;
         this.stablePitchCount = 1;
+        this.stablePitchStartMs = nowMs;
       } else {
         this.stablePitchMidi = null;
         this.stablePitchCount = 0;
+        this.stablePitchStartMs = 0;
       }
 
-      const matchingTargets = targetMidis.filter(
-        (t) => this._pitchKey(t) === this._pitchKey(detectedPitch.midi)
-      );
-      this.lastCoaching = buildCoachingHint(detectedPitch, step.positions, {
+      this.lastCoaching = buildCoachingHint(activePitch, step.positions, {
         octaveLenient: this.octaveLenient,
       });
 
-      const minFrames = this.mode === 'rhythm' ? 1 : 2;
-      if (!matchingTargets.length || !pitchClean || this.stablePitchCount < minFrames) {
+      const minFrames = this.mode === 'rhythm'
+        ? 1
+        : (activePitch.fromPolyFallback ? 3 : 2);
+      const minStableMs = this.mode === 'rhythm'
+        ? 0
+        : (activePitch.fromPolyFallback ? 45 : 28);
+      const stableDurationMs = nowMs - this.stablePitchStartMs;
+      if (!matchingTargets.length || !pitchClean || this.stablePitchCount < minFrames || stableDurationMs < minStableMs) {
         return {
           event: matchingTargets.length && pitchClean ? 'tracking' : 'mismatch',
           rms,
           onset,
-          detectedPitch,
+          detectedPitch: activePitch,
           coaching: this.lastCoaching,
         };
       }
@@ -585,13 +687,13 @@ export class PracticeEngine {
         if (targetMidis.length === 1) {
           const judged = this._judgeRhythmHit(nowMs);
           if (judged) return judged;
-          return { event: 'outside_window', rms, onset, detectedPitch };
+          return { event: 'outside_window', rms, onset, detectedPitch: activePitch };
         }
         for (const t of matchingTargets) this.partialMatchedMidis.add(t);
         if (targetMidis.every((t) => this.partialMatchedMidis.has(t))) {
-          return this._judgeRhythmHit(nowMs) || { event: 'outside_window', rms, onset, detectedPitch };
+          return this._judgeRhythmHit(nowMs) || { event: 'outside_window', rms, onset, detectedPitch: activePitch };
         }
-        return { event: 'partial', matchedMidis: [...this.partialMatchedMidis], detectedPitch };
+        return { event: 'partial', matchedMidis: [...this.partialMatchedMidis], detectedPitch: activePitch };
       }
 
       // Wait Mode
@@ -601,14 +703,15 @@ export class PracticeEngine {
       }
 
       this.stablePitchCount = 0;
+      this.stablePitchStartMs = 0;
       this.lastCoaching = {
         status: 'close',
-        text: `Arpège : ${this.partialMatchedMidis.size}/${targetMidis.length} notes (${midiToName(detectedPitch.midi)} ✓)`,
+        text: `Arpeggio: ${this.partialMatchedMidis.size}/${targetMidis.length} notes (${midiToName(activePitch.midi)} ✓)`,
       };
       return {
         event: 'partial',
         matchedMidis: [...this.partialMatchedMidis],
-        detectedPitch,
+        detectedPitch: activePitch,
         coaching: this.lastCoaching,
       };
     }
@@ -617,6 +720,7 @@ export class PracticeEngine {
     const chordRes = scoreChordMatch(samples, sampleRate, targetMidis, {
       rmsGate: this.rmsGate,
       octaveLenient: this.octaveLenient,
+      lingeringMidis,
     });
 
     this.liveMatchedMidis = new Set(chordRes.matchedMidis);
@@ -639,7 +743,7 @@ export class PracticeEngine {
       }
       this.lastCoaching = {
         status: 'close',
-        text: `Accord détecté (${chordRes.matchedMidis.length}/${targetMidis.length})…`,
+        text: `Chord detected (${chordRes.matchedMidis.length}/${targetMidis.length})…`,
       };
       return { event: 'tracking_chord', rms, onset, chordRes };
     }
@@ -649,7 +753,7 @@ export class PracticeEngine {
       const missingText = chordRes.missingMidis.map((m) => midiToName(m)).join(', ');
       this.lastCoaching = {
         status: 'near',
-        text: `Accord partiel (${chordRes.matchedMidis.length}/${targetMidis.length}) — manque ${missingText}`,
+        text: `Partial chord (${chordRes.matchedMidis.length}/${targetMidis.length}) — missing ${missingText}`,
       };
     } else if (detectedPitch) {
       this.lastCoaching = buildCoachingHint(detectedPitch, step.positions, {
@@ -659,7 +763,7 @@ export class PracticeEngine {
       const expected = targetMidis.map((m) => midiToName(m)).join(' + ');
       this.lastCoaching = {
         status: 'wrong',
-        text: `Accord différent détecté — attendu ${expected}`,
+        text: `Different chord detected — expected ${expected}`,
       };
     }
 

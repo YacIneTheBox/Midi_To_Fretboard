@@ -171,7 +171,7 @@ export class HighwayView {
       ctx.fillStyle = '#737d8c';
       ctx.font = '500 14px "Instrument Sans", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Chargez un morceau pour commencer l’entraînement.', width * 0.5, height * 0.5);
+      ctx.fillText('Load a song to start practicing.', width * 0.5, height * 0.5);
       ctx.restore();
       return;
     }
@@ -371,7 +371,7 @@ export class HighwayView {
           ctx.fillText(String(p.fret), x + 1, y + 0.5);
           ctx.font = '600 9px "JetBrains Mono", monospace';
           ctx.textAlign = 'left';
-          ctx.fillText(`D${p.finger}`, x + 3, y + 1);
+          ctx.fillText(`F${p.finger}`, x + 3, y + 1);
         } else {
           ctx.font = '700 12px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';

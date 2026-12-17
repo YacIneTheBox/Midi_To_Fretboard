@@ -22,13 +22,13 @@ function formatClock(sec) {
 }
 
 function sanitizeWavFilename(title) {
-  const clean = String(title || 'enregistrement')
+  const clean = String(title || 'recording')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^A-Za-z0-9._ -]/g, '_')
     .trim()
     .replace(/\s+/g, '_');
-  const base = clean || 'enregistrement';
+  const base = clean || 'recording';
   return base.toLowerCase().endsWith('.wav') ? base : `${base}.wav`;
 }
 
@@ -73,7 +73,7 @@ function initRecorderController() {
   let isSubmitting = false;
   let lastPreviewUrl = null;
   let lastPreviewBlob = null;
-  let lastPreviewName = 'enregistrement.wav';
+  let lastPreviewName = 'recording.wav';
   let nextTakeNumber = store.list().length + 1;
 
   function renderSavedRecordings() {
@@ -95,7 +95,7 @@ function initRecorderController() {
 
       const meta = document.createElement('small');
       const durTxt = entry.durationSec > 0 ? ` · ${entry.durationSec.toFixed(1)} s` : '';
-      meta.textContent = `${entry.numSteps} étapes${durTxt}`;
+      meta.textContent = `${entry.numSteps} steps${durTxt}`;
       span.appendChild(meta);
       loadBtn.appendChild(span);
 
@@ -106,14 +106,14 @@ function initRecorderController() {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'saved-rec-del';
-      delBtn.title = 'Supprimer cet enregistrement';
-      delBtn.setAttribute('aria-label', `Supprimer ${entry.title}`);
+      delBtn.title = 'Delete this recording';
+      delBtn.setAttribute('aria-label', `Delete ${entry.title}`);
       delBtn.textContent = '×';
       delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         store.remove(entry.id);
         renderSavedRecordings();
-        app.showToast(`Enregistrement « ${entry.title} » supprimé.`);
+        app.showToast(`Recording "${entry.title}" deleted.`);
       });
 
       row.appendChild(loadBtn);
@@ -150,25 +150,25 @@ function initRecorderController() {
     startStopBtn.classList.toggle('is-recording', phase === 'recording' || phase === 'countIn');
 
     if (phase === 'countIn') {
-      statusBadgeEl.textContent = `Décompte ${beat ?? ''}`.trim();
-      startStopLabel.textContent = 'Annuler (Espace)';
+      statusBadgeEl.textContent = `Count-in ${beat ?? ''}`.trim();
+      startStopLabel.textContent = 'Cancel (Space)';
       retakeBtn.hidden = false;
-      setStatus(`Préparez vos mains : ${beat}…`, 'is-warn');
+      setStatus(`Get ready: ${beat}…`, 'is-warn');
       beatDotEl.classList.add('is-flash');
     } else if (phase === 'recording') {
-      statusBadgeEl.textContent = 'Enregistrement';
-      startStopLabel.textContent = 'Arrêter & Transcrire (Espace)';
+      statusBadgeEl.textContent = 'Recording';
+      startStopLabel.textContent = 'Stop & Transcribe (Space)';
       retakeBtn.hidden = false;
-      setStatus('Enregistrement en cours… Jouez votre passage, puis arrêtez avec Espace.');
+      setStatus('Recording… Play your take, then press Space to stop.');
       beatDotEl.classList.remove('is-flash');
     } else if (phase === 'error') {
-      statusBadgeEl.textContent = 'Micro requis';
-      startStopLabel.textContent = 'Réessayer le micro';
+      statusBadgeEl.textContent = 'Mic required';
+      startStopLabel.textContent = 'Retry mic';
       retakeBtn.hidden = true;
       beatDotEl.classList.remove('is-flash');
     } else {
-      statusBadgeEl.textContent = 'Prêt';
-      startStopLabel.textContent = 'Démarrer (Espace)';
+      statusBadgeEl.textContent = 'Ready';
+      startStopLabel.textContent = 'Start (Space)';
       retakeBtn.hidden = true;
       timerEl.textContent = '0:00';
       beatDotEl.classList.remove('is-flash');
@@ -179,7 +179,7 @@ function initRecorderController() {
     if (!micSelectEl) return;
     const devices = await recorder.listDevices();
     const activeId = preferredId ?? recorder.getActiveDeviceInfo().deviceId ?? micSelectEl.value;
-    micSelectEl.innerHTML = '<option value="">Micro par défaut</option>';
+    micSelectEl.innerHTML = '<option value="">Default mic</option>';
     for (const dev of devices) {
       if (!dev.deviceId) continue;
       const opt = document.createElement('option');
@@ -249,7 +249,7 @@ function initRecorderController() {
       await recorder.arm(micSelectEl.value || null);
       await refreshMicDevices();
       updatePhaseUi('idle');
-      setStatus('Jouez quelques notes pour vérifier votre micro, puis lancez l’enregistrement.');
+      setStatus('Play a few notes to test your microphone, then start recording.');
       return true;
     } catch (err) {
       updatePhaseUi('error');
@@ -260,13 +260,13 @@ function initRecorderController() {
 
   async function openModal({ keepStatus = false } = {}) {
     app.notifyRecorderOpened?.();
-    if (!titleInput.value.trim() || /^Enregistrement \d+$/.test(titleInput.value.trim())) {
-      titleInput.value = `Enregistrement ${nextTakeNumber}`;
+    if (!titleInput.value.trim() || /^(Enregistrement|Recording) \d+$/.test(titleInput.value.trim())) {
+      titleInput.value = `Recording ${nextTakeNumber}`;
     }
     overlayEl.hidden = false;
     if (!keepStatus) {
       updatePhaseUi('idle');
-      setStatus('Initialisation du microphone…');
+      setStatus('Initializing microphone…');
     }
     if (rafId === null) {
       rafId = requestAnimationFrame(monitorFrame);
@@ -310,7 +310,7 @@ function initRecorderController() {
       }
       await openModal({ keepStatus: true });
       setStatus(
-        'Aucune note exploitable détectée — réécoutez votre prise ci-dessous ou rapprochez le micro.',
+        'No usable notes detected — play back your take below or move closer to the mic.',
         'is-error',
       );
       return null;
@@ -325,13 +325,13 @@ function initRecorderController() {
     if (res.isSilent || res.durationSec < 0.2) {
       updatePhaseUi('idle');
       setStatus(
-        'Aucun signal détecté (prise trop faible ou muette). Vérifiez le micro et réessayez.',
+        'No signal detected (take too quiet or silent). Check your microphone and try again.',
         'is-warn',
       );
       return;
     }
 
-    const title = titleInput.value.trim() || `Enregistrement ${nextTakeNumber}`;
+    const title = titleInput.value.trim() || `Recording ${nextTakeNumber}`;
     const bpmVal = Number(bpmInput.value);
     const bpmOpt = Number.isFinite(bpmVal) && bpmVal >= 20 && bpmVal <= 300
       ? String(Math.round(bpmVal))
@@ -346,7 +346,7 @@ function initRecorderController() {
     if (recorder.isCountingIn()) {
       recorder.cancelRecording();
       updatePhaseUi('idle');
-      setStatus('Décompte annulé. Appuyez sur Démarrer (Espace).');
+      setStatus('Count-in canceled. Press Start (Space).');
       return;
     }
 
@@ -371,7 +371,7 @@ function initRecorderController() {
         updatePhaseUi(phase, beat);
       },
       onAutoStop: () => {
-        app.showToast('Durée maximale de 5 minutes atteinte : transcription lancée.');
+        app.showToast('Maximum duration of 5 minutes reached: transcription started.');
         finishRecordingAndTranscribe();
       },
     });

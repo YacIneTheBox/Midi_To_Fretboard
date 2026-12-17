@@ -100,6 +100,42 @@ export function computeRms(samples) {
 }
 
 /**
+ * Compute zero-mean RMS over only the most recent `maxWindow` samples
+ * so short high-string attacks aren't diluted by an 8192-sample tail.
+ */
+export function computeRecentRms(samples, maxWindow = 2048) {
+  if (!samples || samples.length === 0) return 0;
+  const start = Math.max(0, samples.length - maxWindow);
+  return computeRms(samples.subarray(start));
+}
+
+/**
+ * Measure average peak bin magnitude near each target note's fundamental
+ * in the trailing 2048 samples (used to detect re-plucks of a target string
+ * even when other chord strings remain loud).
+ */
+export function measureTargetFundamentalAmp(samples, sampleRate, targetMidis) {
+  if (!samples?.length || !sampleRate || !targetMidis?.length) return 0;
+  const { magnitudes, fftSize } = computeZeroPaddedSpectrum(samples, 2048, 4096);
+  if (!fftSize || !magnitudes.length) return 0;
+
+  const binHz = sampleRate / fftSize;
+  const unique = [...new Set(targetMidis.map((m) => Math.round(m)))];
+  let sum = 0;
+  for (const m of unique) {
+    const f0 = midiToFreq(m);
+    const bLo = Math.max(1, Math.floor((f0 * 0.97) / binHz));
+    const bHi = Math.min(magnitudes.length - 1, Math.ceil((f0 * 1.03) / binHz));
+    let best = 0;
+    for (let b = bLo; b <= bHi; b++) {
+      if (magnitudes[b] > best) best = magnitudes[b];
+    }
+    sum += best;
+  }
+  return sum / unique.length;
+}
+
+/**
  * Compute DC-removed, Hann-windowed, zero-padded radix-2 FFT magnitude spectrum.
  * Reuses cached trigonometry/bit-reversal tables and scratch buffers per `(winLen, fftSize)`.
  */
@@ -178,26 +214,29 @@ export function computeZeroPaddedSpectrum(samples, winLen = 4096, fftSize = 8192
 export function extractSpectralPeaks(samples, sampleRate, winLen = 4096, fftSize = 8192) {
   const { magnitudes, fftSize: actualFft, rms } = computeZeroPaddedSpectrum(samples, winLen, fftSize);
   if (!actualFft || !sampleRate) {
-    return { peaks: [], noiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms };
+    return { peaks: [], noiseFloor: 1e-6, highNoiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms };
   }
 
   const binHz = sampleRate / actualFft;
   const bMin = Math.max(2, Math.floor(65 / binHz));
-  const bMax = Math.min(magnitudes.length - 2, Math.ceil(4500 / binHz));
+  const bMax = Math.min(magnitudes.length - 2, Math.ceil(5500 / binHz));
   if (bMax <= bMin) {
-    return { peaks: [], noiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms };
+    return { peaks: [], noiseFloor: 1e-6, highNoiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms };
   }
 
   const bandVals = [];
+  const highVals = [];
   let maxMag = 0;
   for (let b = bMin; b <= bMax; b++) {
     const v = magnitudes[b];
     bandVals.push(v);
+    if (b * binHz >= 500) highVals.push(v);
     if (v > maxMag) maxMag = v;
   }
 
   const noiseFloor = Math.max(1e-6, medianOf(bandVals));
-  const peakFloor = Math.max(noiseFloor * 2.5, maxMag * 0.015);
+  const highNoiseFloor = highVals.length >= 8 ? Math.max(1e-6, medianOf(highVals)) : noiseFloor;
+  const peakFloor = Math.max(noiseFloor * 3.0, maxMag * 0.010);
 
   const peaks = [];
   for (let b = bMin; b <= bMax; b++) {
@@ -220,7 +259,7 @@ export function extractSpectralPeaks(samples, sampleRate, winLen = 4096, fftSize
     }
   }
 
-  return { peaks, noiseFloor, peakFloor, maxMag, rms };
+  return { peaks, noiseFloor, highNoiseFloor, peakFloor, maxMag, rms };
 }
 
 function findPeakNear(peaks, hz, tolRatio = 0.025, useAmp = false) {
@@ -241,20 +280,7 @@ function findPeakNear(peaks, hz, tolRatio = 0.025, useAmp = false) {
   return bestIdx;
 }
 
-/**
- * Detect a single guitar note using DC-removed YIN + parabolic interpolation,
- * cross-checked against a 2048->4096 spectrum on the same 46 ms window to prevent
- * GCD sub-harmonic false locks when a previous string is still ringing.
- * Returns `{ frequency, midiFloat, midi, cents, clarity, rms }` or `null`.
- */
-export function detectMonophonicPitch(samples, sampleRate, options = {}) {
-  if (!samples || !samples.length || !sampleRate) return null;
-  const minFreq = options.minFreq ?? 65;
-  const maxFreq = options.maxFreq ?? 1600;
-  const yinThreshold = options.yinThreshold ?? 0.20;
-  const rmsGate = options.rmsGate ?? 0.004;
-  const windowSize = options.windowSize ?? 2048;
-
+function runYinWindow(samples, sampleRate, windowSize, minFreq, maxFreq, yinThreshold, rmsGate) {
   const n = Math.min(samples.length, windowSize);
   if (n < 64) return null;
 
@@ -275,6 +301,16 @@ export function detectMonophonicPitch(samples, sampleRate, options = {}) {
   const rms = Math.sqrt(sumSq / n);
   if (rms < rmsGate) return null;
 
+  // Light 1-pole 55 Hz HPF stabilizes YIN against 50/60 Hz hum & body thump
+  const rc = 1 / (2 * Math.PI * 55);
+  const dt = 1 / sampleRate;
+  const hpAlpha = rc / (rc + dt);
+  const yinBuf = new Float32Array(n);
+  yinBuf[0] = centered[0];
+  for (let i = 1; i < n; i++) {
+    yinBuf[i] = hpAlpha * (yinBuf[i - 1] + centered[i] - centered[i - 1]);
+  }
+
   const halfLen = Math.floor(n / 2);
   const tauMin = Math.max(2, Math.floor(sampleRate / maxFreq));
   const tauMax = Math.min(halfLen - 2, Math.ceil(sampleRate / minFreq));
@@ -284,7 +320,7 @@ export function detectMonophonicPitch(samples, sampleRate, options = {}) {
   for (let tau = 1; tau <= tauMax; tau++) {
     let sum = 0;
     for (let j = 0; j < halfLen; j++) {
-      const delta = centered[j] - centered[j + tau];
+      const delta = yinBuf[j] - yinBuf[j + tau];
       sum += delta * delta;
     }
     diff[tau] = sum;
@@ -342,7 +378,7 @@ export function detectMonophonicPitch(samples, sampleRate, options = {}) {
 
   const clarity = Math.max(0, Math.min(1, 1 - cmndf[bestTau]));
 
-  // Verify YIN fundamental in the spectrum of the exact same short window
+  // Verify YIN fundamental in the spectrum of the exact same window
   if (n >= 256) {
     let fftSize = 4096;
     while (fftSize < n * 2) fftSize *= 2;
@@ -356,7 +392,6 @@ export function detectMonophonicPitch(samples, sampleRate, options = {}) {
         const f2Amp = f2Idx >= 0 ? peaks[f2Idx].amp : 0;
         const f3Idx = findPeakNear(peaks, frequency * 3, 0.035, true);
         const f3Amp = f3Idx >= 0 ? peaks[f3Idx].amp : 0;
-        // Both 2*f0 and 3*f0 present on a low string proves f0 is a genuine bass note (e.g. rolled-off E2)
         const isBassSeries = frequency < 200 && f2Amp > Math.max(noiseFloor * 4.0, peakFloor) && f3Amp > f2Amp * 0.25;
         if (!isBassSeries) {
           let bestMult = null;
@@ -393,27 +428,58 @@ export function detectMonophonicPitch(samples, sampleRate, options = {}) {
 }
 
 /**
+ * Detect a single guitar note using DC-removed & HPF-stabilized YIN + parabolic
+ * interpolation, cross-checked against a short-window spectrum and backed by a
+ * fast 1024-sample high-note attack fallback (240+ Hz).
+ */
+export function detectMonophonicPitch(samples, sampleRate, options = {}) {
+  if (!samples || !samples.length || !sampleRate) return null;
+  const minFreq = options.minFreq ?? 65;
+  const maxFreq = options.maxFreq ?? 1600;
+  const yinThreshold = options.yinThreshold ?? 0.20;
+  const rmsGate = options.rmsGate ?? 0.0035;
+  const windowSize = options.windowSize ?? 2048;
+
+  const primary = runYinWindow(samples, sampleRate, windowSize, minFreq, maxFreq, yinThreshold, rmsGate);
+  if ((!primary || primary.clarity < 0.78) && windowSize >= 2048 && samples.length >= 1024) {
+    const fast = runYinWindow(
+      samples,
+      sampleRate,
+      1024,
+      Math.max(minFreq, 280),
+      maxFreq,
+      yinThreshold,
+      rmsGate,
+    );
+    if (fast && fast.clarity >= 0.84 && (!primary || fast.clarity > primary.clarity + 0.08)) {
+      return fast;
+    }
+  }
+  return primary;
+}
+
+/**
  * Estimate active polyphonic guitar voices using iterative harmonic matching pursuit
  * on interpolated spectral peaks (`4096 -> 8192` zero-padded FFT).
  */
 export function estimatePolyphonicPitches(samples, sampleRate, options = {}) {
   const winLen = options.winLen ?? 4096;
   const fftSize = options.fftSize ?? 8192;
-  const rmsGate = options.rmsGate ?? 0.004;
+  const rmsGate = options.rmsGate ?? 0.0035;
 
   if (!samples || !samples.length || !sampleRate) {
-    return { notes: [], peaks: [], noiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms: 0 };
+    return { notes: [], peaks: [], noiseFloor: 1e-6, highNoiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms: 0 };
   }
 
   const tail = samples.length > winLen ? samples.subarray(samples.length - winLen) : samples;
   const rms = computeRms(tail);
   if (rms < rmsGate) {
-    return { notes: [], peaks: [], noiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms };
+    return { notes: [], peaks: [], noiseFloor: 1e-6, highNoiseFloor: 1e-6, peakFloor: 1e-6, maxMag: 0, rms };
   }
 
-  const { peaks, noiseFloor, peakFloor, maxMag } = extractSpectralPeaks(samples, sampleRate, winLen, fftSize);
+  const { peaks, noiseFloor, highNoiseFloor, peakFloor, maxMag } = extractSpectralPeaks(samples, sampleRate, winLen, fftSize);
   if (!peaks.length) {
-    return { notes: [], peaks, noiseFloor, peakFloor, maxMag, rms };
+    return { notes: [], peaks, noiseFloor, highNoiseFloor, peakFloor, maxMag, rms };
   }
 
   const minMidi = options.minMidi ?? MIN_CHORD_MIDI;
@@ -431,6 +497,7 @@ export function estimatePolyphonicPitches(samples, sampleRate, options = {}) {
     for (let m = minMidi; m <= maxMidi; m++) {
       if (usedMidi.has(m)) continue;
       const f0 = midiToFreq(m);
+      const localNoise = m >= 64 ? Math.min(noiseFloor, highNoiseFloor) : noiseFloor;
       const indices = [];
       let score = 0;
       let active = 0;
@@ -441,7 +508,7 @@ export function estimatePolyphonicPitches(samples, sampleRate, options = {}) {
 
       for (let h = 1; h <= 6; h++) {
         const hf = f0 * h;
-        if (hf > 4400) break;
+        if (hf > 5400) break;
         const idx = findPeakNear(peaks, hf, 0.024, false);
         if (idx >= 0 && peaks[idx].res > peakFloor) {
           const amp = peaks[idx].res;
@@ -457,7 +524,7 @@ export function estimatePolyphonicPitches(samples, sampleRate, options = {}) {
         }
       }
 
-      const valid = (h1Amp > Math.max(noiseFloor * 3.0, peakFloor) && (active >= 2 || h1Amp > noiseFloor * 8.0))
+      const valid = (h1Amp > Math.max(localNoise * 4.0, peakFloor) && (active >= 2 || h1Amp > localNoise * 12.0))
         || (m < 50 && h1Amp > noiseFloor * 1.2 && active >= 3 && oddActive >= 1);
       if (!valid) continue;
       if (m >= 50 && h2Amp > 0 && h1Amp < h2Amp * 0.16) continue;
@@ -472,8 +539,11 @@ export function estimatePolyphonicPitches(samples, sampleRate, options = {}) {
     }
 
     if (bestM < 0) break;
-    if (found.length > 0 && bestScore < found[0].score * 0.08) break;
-    if (bestScore < Math.max(noiseFloor * 6.0, maxMag * 0.04)) break;
+    if (found.length > 0 && bestScore < found[0].score * 0.05) break;
+    const minVoiceScore = bestM >= 64
+      ? Math.max(Math.min(noiseFloor, highNoiseFloor) * 8.0, maxMag * 0.025)
+      : Math.max(noiseFloor * 6.0, maxMag * 0.03);
+    if (bestScore < minVoiceScore) break;
 
     found.push({ midi: bestM, score: bestScore, h1: bestH1, freq: bestFreq });
     usedMidi.add(bestM);
@@ -485,7 +555,7 @@ export function estimatePolyphonicPitches(samples, sampleRate, options = {}) {
     }
   }
 
-  return { notes: found, peaks, noiseFloor, peakFloor, maxMag, rms };
+  return { notes: found, peaks, noiseFloor, highNoiseFloor, peakFloor, maxMag, rms };
 }
 
 /**
@@ -499,9 +569,9 @@ export function scoreChordMatch(samples, sampleRate, targetMidis, options = {}) 
     return { matched: false, matchedMidis: [], missingMidis: [], confidence: 0 };
   }
 
-  const rmsGate = options.rmsGate ?? 0.004;
+  const rmsGate = options.rmsGate ?? 0.0035;
   const octaveLenient = Boolean(options.octaveLenient);
-  const rms = computeRms(samples);
+  const rms = computeRecentRms(samples, 2048);
   if (rms < rmsGate) {
     return { matched: false, matchedMidis: [], missingMidis: uniqueTargets, confidence: 0 };
   }
@@ -528,7 +598,7 @@ export function scoreChordMatch(samples, sampleRate, targetMidis, options = {}) 
 
   const minMidi = Math.min(MIN_CHORD_MIDI, ...uniqueTargets);
   const maxMidi = Math.max(MAX_CHORD_MIDI, ...uniqueTargets);
-  const { notes, peaks, noiseFloor, peakFloor } = estimatePolyphonicPitches(samples, sampleRate, {
+  const { notes, peaks, noiseFloor, highNoiseFloor, peakFloor } = estimatePolyphonicPitches(samples, sampleRate, {
     ...options,
     minMidi,
     maxMidi,
@@ -553,17 +623,23 @@ export function scoreChordMatch(samples, sampleRate, targetMidis, options = {}) 
     }
 
     const f0 = midiToFreq(t);
-    const i1 = findPeakNear(peaks, f0, 0.025, true);
-    const i2 = findPeakNear(peaks, f0 * 2, 0.025, true);
-    const i3 = findPeakNear(peaks, f0 * 3, 0.025, true);
+    const localNoise = t >= 64 ? Math.min(noiseFloor, highNoiseFloor) : noiseFloor;
+    const tolRatio = t >= 64 ? 0.028 : 0.025;
+    const i1 = findPeakNear(peaks, f0, tolRatio, true);
+    const i2 = findPeakNear(peaks, f0 * 2, tolRatio, true);
+    const i3 = findPeakNear(peaks, f0 * 3, tolRatio, true);
     const lowerOct = notes.find((n) => n.midi === t - 12);
 
+    const h1MinRatio = t >= 64 ? 0.03 : 0.04;
+    const h1StrongRatio = t >= 64 ? 0.05 : 0.08;
+    const h1WithH2Mult = t >= 64 ? 6.0 : 4.0;
+    const h1StrongMult = t >= 64 ? 10.0 : 8.0;
     const hasOwnFundamental = i1 >= 0
-      && peaks[i1].amp > Math.max(noiseFloor * 4.0, peakFloor, topH1 * 0.04)
-      && (i2 >= 0 || peaks[i1].amp > Math.max(noiseFloor * 8.0, topH1 * 0.08));
+      && peaks[i1].amp > Math.max(localNoise * h1WithH2Mult, peakFloor, topH1 * h1MinRatio)
+      && (i2 >= 0 || peaks[i1].amp > Math.max(localNoise * h1StrongMult, topH1 * h1StrongRatio));
     const independentOfLowerOct = !lowerOct
-      || (i1 >= 0 && peaks[i1].res > Math.max(noiseFloor * 3.5, topH1 * 0.04))
-      || (i3 >= 0 && peaks[i3].res > Math.max(noiseFloor * 3.0, topH1 * 0.03));
+      || (i1 >= 0 && peaks[i1].res > Math.max(localNoise * 3.5, topH1 * 0.04))
+      || (i3 >= 0 && peaks[i3].res > Math.max(localNoise * 3.0, topH1 * 0.03));
 
     if (hasOwnFundamental && independentOfLowerOct) {
       matchedMidis.push(t);
@@ -574,16 +650,36 @@ export function scoreChordMatch(samples, sampleRate, targetMidis, options = {}) 
 
   const targetPCs = new Set(uniqueTargets.map((m) => ((m % 12) + 12) % 12));
   const matchedPCs = new Set(matchedMidis.map((m) => ((m % 12) + 12) % 12));
+  const lingeringKeys = new Set(
+    (options.lingeringMidis || []).map((m) =>
+      octaveLenient ? (((Math.round(m) % 12) + 12) % 12) : Math.round(m)
+    )
+  );
+  const hasFreshTarget = lingeringKeys.size === 0
+    || matchedMidis.some((m) =>
+      !lingeringKeys.has(octaveLenient ? (((m % 12) + 12) % 12) : m)
+    );
+
+  const isLingeringVoice = (voice) => {
+    if (!hasFreshTarget || lingeringKeys.size === 0) return false;
+    const key = octaveLenient ? (((voice.midi % 12) + 12) % 12) : voice.midi;
+    return lingeringKeys.has(key);
+  };
+
   const strongForeign = notes.filter(
-    (n) => !targetPCs.has(((n.midi % 12) + 12) % 12) && (n.score / topScore) >= 0.30
+    (n) => !targetPCs.has(((n.midi % 12) + 12) % 12)
+      && !isLingeringVoice(n)
+      && (n.score / topScore) >= 0.30
   );
 
   let targetEnergy = 0;
   let totalEnergy = 0;
   for (const n of notes) {
-    totalEnergy += n.score;
     if (targetPCs.has(((n.midi % 12) + 12) % 12)) {
+      totalEnergy += n.score;
       targetEnergy += n.score;
+    } else {
+      totalEnergy += isLingeringVoice(n) ? n.score * 0.15 : n.score;
     }
   }
   const targetRatio = totalEnergy > 0 ? targetEnergy / totalEnergy : 0;
@@ -608,9 +704,221 @@ export function scoreChordMatch(samples, sampleRate, targetMidis, options = {}) 
   };
 }
 
+function localBinProminence(magnitudes, bin) {
+  const vals = [];
+  for (let d = -18; d <= 18; d++) {
+    if (Math.abs(d) <= 3) continue;
+    const idx = bin + d;
+    if (idx >= 2 && idx < magnitudes.length - 2) {
+      vals.push(magnitudes[idx]);
+    }
+  }
+  if (!vals.length) return 1;
+  vals.sort((a, b) => a - b);
+  const q35 = vals[Math.floor(vals.length * 0.35)] || 1e-6;
+  return magnitudes[bin] / Math.max(1e-6, q35);
+}
+
+function findProminentSpectrumPeak(magnitudes, binHz, centerHz, tolRatio) {
+  const bLo = Math.max(2, Math.floor((centerHz * (1 - tolRatio)) / binHz));
+  const bHi = Math.min(magnitudes.length - 3, Math.ceil((centerHz * (1 + tolRatio)) / binHz));
+  let best = null;
+  for (let b = bLo; b <= bHi; b++) {
+    const m0 = magnitudes[b - 1];
+    const m1 = magnitudes[b];
+    const m2 = magnitudes[b + 1];
+    if (m1 >= m0 && m1 >= m2) {
+      const prom = localBinProminence(magnitudes, b);
+      if (!best || m1 > best.amp) {
+        const l0 = Math.log(m0 + 1e-12);
+        const l1 = Math.log(m1 + 1e-12);
+        const l2 = Math.log(m2 + 1e-12);
+        const denom = l0 - 2 * l1 + l2;
+        const shift = Math.abs(denom) > 1e-12
+          ? Math.max(-0.5, Math.min(0.5, (0.5 * (l0 - l2)) / denom))
+          : 0;
+        best = {
+          freq: (b + shift) * binHz,
+          amp: m1,
+          prom,
+        };
+      }
+    }
+  }
+  return best;
+}
+
 /**
- * Tracks RMS dips and attack spikes so consecutive identical notes or chords
- * require a genuine new pluck instead of auto-advancing on sustain.
+ * Targeted harmonic-locked tonal detector for playing cleanly over sustaining
+ * previous notes or chords (even when string beating causes monophonic YIN to
+ * fail or mis-track). Rejects broadband noise, rumble, and resonant scrapes via
+ * 35th-percentile local flanking prominence + locked 2nd-harmonic check +
+ * sub-harmonic alias guard.
+ */
+export function detectTargetNoteOverRing(samples, sampleRate, targetMidis, options = {}) {
+  const uniqueTargets = [...new Set((targetMidis || []).map((m) => Math.round(m)))];
+  if (!uniqueTargets.length || !samples?.length || !sampleRate) return null;
+
+  const rmsGate = options.rmsGate ?? 0.0035;
+  const rms = computeRecentRms(samples, 2048);
+  if (rms < rmsGate) return null;
+
+  const spec4k = computeZeroPaddedSpectrum(samples, 4096, 8192);
+  const spec2k = computeZeroPaddedSpectrum(samples, 2048, 4096);
+  if (!spec4k.fftSize || !spec2k.fftSize) return null;
+
+  const mags4k = spec4k.magnitudes;
+  const binHz4k = sampleRate / spec4k.fftSize;
+  const mags2k = spec2k.magnitudes;
+  const binHz2k = sampleRate / spec2k.fftSize;
+
+  let totalSpecSq4k = 0;
+  const maxSpecBin4k = Math.min(mags4k.length, Math.ceil(5000 / binHz4k));
+  for (let b = 4; b < maxSpecBin4k; b++) {
+    totalSpecSq4k += mags4k[b] * mags4k[b];
+  }
+  const specRms4k = Math.sqrt(totalSpecSq4k);
+  if (specRms4k <= 1e-6) return null;
+
+  let totalSpecSq2k = 0;
+  const maxSpecBin2k = Math.min(mags2k.length, Math.ceil(5000 / binHz2k));
+  for (let b = 2; b < maxSpecBin2k; b++) {
+    totalSpecSq2k += mags2k[b] * mags2k[b];
+  }
+  const specRms2k = Math.sqrt(totalSpecSq2k);
+
+  const octaveLenient = Boolean(options.octaveLenient);
+  let candidates = uniqueTargets;
+  if (octaveLenient) {
+    const targetPCs = new Set(uniqueTargets.map((m) => ((m % 12) + 12) % 12));
+    candidates = [];
+    for (let m = MIN_CHORD_MIDI; m <= MAX_CHORD_MIDI; m++) {
+      if (targetPCs.has(((m % 12) + 12) % 12)) candidates.push(m);
+    }
+  }
+
+  const lingeringSet = new Set((options.lingeringMidis || []).map((m) => Math.round(m)));
+  const lingeringPCs = new Set([...lingeringSet].map((m) => ((m % 12) + 12) % 12));
+  const yinPitch = options.detectedPitch || null;
+  const targetKeys = new Set(
+    uniqueTargets.map((m) => (octaveLenient ? (((m % 12) + 12) % 12) : m))
+  );
+
+  let freshWrongPeak4k = null;
+  let freshWrongPeak2k = null;
+  if (yinPitch && yinPitch.clarity >= 0.82) {
+    const yinKey = octaveLenient ? (((yinPitch.midi % 12) + 12) % 12) : yinPitch.midi;
+    const isTarget = targetKeys.has(yinKey);
+    const isLingering = octaveLenient
+      ? lingeringPCs.has(yinKey)
+      : lingeringSet.has(yinPitch.midi);
+    if (!isTarget && !isLingering) {
+      freshWrongPeak4k = findProminentSpectrumPeak(mags4k, binHz4k, yinPitch.frequency, 0.03);
+      freshWrongPeak2k = findProminentSpectrumPeak(mags2k, binHz2k, yinPitch.frequency, 0.04);
+    }
+  }
+
+  let bestMatch = null;
+  let bestAmp = 0;
+
+  for (const candMidi of candidates) {
+    const f0 = midiToFreq(candMidi);
+    const p1_4k = findProminentSpectrumPeak(mags4k, binHz4k, f0, 0.026);
+    const p1_2k = findProminentSpectrumPeak(mags2k, binHz2k, f0, 0.032);
+
+    // Check high-resolution 4k spectrum first (note spanning buffer + ringing chord bleed)
+    let pass4k = Boolean(p1_4k && p1_4k.prom >= 9.5 && p1_4k.amp >= specRms4k * 0.035);
+    if (pass4k) {
+      if (!p1_2k || p1_2k.prom < 2.2 || p1_2k.amp < p1_4k.amp * 0.35) {
+        pass4k = false;
+      } else {
+        const p2_4k = findProminentSpectrumPeak(mags4k, binHz4k, p1_4k.freq * 2, 0.012);
+        const hasH2_4k = p2_4k && p2_4k.prom >= 6.5 && p2_4k.amp >= p1_4k.amp * 0.05;
+        if (!hasH2_4k && !(candMidi >= 72 && p1_4k.prom >= 18.0 && p1_4k.amp >= specRms4k * 0.12)) {
+          pass4k = false;
+        }
+      }
+    }
+
+    // Fallback to recent 2k window for fresh high-note attacks inside the last 46 ms
+    let use2k = false;
+    if (!pass4k && candMidi >= 64 && p1_2k && p1_2k.prom >= 14.0 && specRms2k > 1e-6 && p1_2k.amp >= specRms2k * 0.035) {
+      const p2_2k = findProminentSpectrumPeak(mags2k, binHz2k, p1_2k.freq * 2, 0.018);
+      const hasH2_2k = p2_2k && p2_2k.prom >= 8.0 && p2_2k.amp >= p1_2k.amp * 0.05;
+      if (hasH2_2k || (candMidi >= 72 && p1_2k.prom >= 24.0 && p1_2k.amp >= specRms2k * 0.12)) {
+        use2k = true;
+      }
+    }
+
+    if (!pass4k && !use2k) continue;
+
+    const p1 = use2k ? p1_2k : p1_4k;
+    const freshWrongPeak = use2k ? freshWrongPeak2k : freshWrongPeak4k;
+    if (freshWrongPeak && !lingeringSet.has(candMidi) && p1.amp < freshWrongPeak.amp * 0.28) {
+      continue;
+    }
+
+    // Sub-harmonic alias guard (reject harmonics of louder lower notes)
+    let isAlias = false;
+    for (const [k, ratioCap] of [[2, 0.92], [3, 0.72], [4, 0.55], [5, 0.40]]) {
+      const fSub = p1.freq / k;
+      if (fSub < 65) continue;
+      const sub1 = findProminentSpectrumPeak(mags4k, binHz4k, fSub, 0.03);
+      const sub2 = k !== 2 ? findProminentSpectrumPeak(mags4k, binHz4k, fSub * 2, 0.02) : null;
+      const sub3 = k !== 3 ? findProminentSpectrumPeak(mags4k, binHz4k, fSub * 3, 0.02) : null;
+      const sub5 = k === 2 ? findProminentSpectrumPeak(mags4k, binHz4k, fSub * 5, 0.02) : null;
+
+      const sub1Active = Boolean(
+        sub1 && sub1.prom >= 6.0 && (k !== 2 || !sub3 || sub1.amp >= sub3.amp * 0.5)
+      );
+      const rolledBassActive = !sub1Active && fSub < 125
+        && Boolean(sub3 && sub3.prom >= 6.0)
+        && Boolean(
+          (sub1 && sub1.prom >= 2.5)
+          || (sub5 && sub5.prom >= 4.0)
+          || (sub2 && sub2.prom >= 6.0)
+        );
+      if (sub1Active || rolledBassActive) {
+        const refSubAmp = sub1Active
+          ? Math.max(sub1.amp, sub2 && sub2.prom >= 6.0 ? sub2.amp : 0)
+          : Math.max(
+              sub2 && sub2.prom >= 6.0 ? sub2.amp : 0,
+              sub3 && sub3.prom >= 6.0 ? sub3.amp * 1.55 : 0,
+            );
+        if (p1.amp < refSubAmp * ratioCap) {
+          isAlias = true;
+          break;
+        }
+      }
+    }
+    if (isAlias) continue;
+
+    const midiFloat = freqToMidiFloat(p1.freq);
+    const rounded = Math.round(midiFloat);
+    const cents = Math.round((midiFloat - rounded) * 100);
+    if (rounded !== candMidi || Math.abs(cents) > 45) continue;
+
+    if (!bestMatch || p1.amp > bestAmp) {
+      bestAmp = p1.amp;
+      bestMatch = {
+        frequency: p1.freq,
+        midiFloat,
+        midi: rounded,
+        cents,
+        clarity: 0.85,
+        rms,
+        fromPolyFallback: true,
+      };
+    }
+  }
+
+  return bestMatch;
+}
+
+/**
+ * Tracks RMS dips, 512-sample sub-window jumps, and high-frequency pick transient
+ * flux so consecutive identical notes/chords detect genuine re-plucks even over
+ * sustaining strings without requiring a mute to silence.
  */
 export class OnsetTracker {
   constructor() {
@@ -619,27 +927,55 @@ export class OnsetTracker {
 
   reset() {
     this.localMinRms = Infinity;
+    this.localMinHfRms = Infinity;
     this.wasSilent = true;
     this.lastOnsetMs = -Infinity;
   }
 
-  update(rms, nowMs, rmsGate = 0.004) {
-    if (rms < rmsGate) {
+  update(rms, nowMs, rmsGate = 0.0035, samples = null) {
+    let hfRms = null;
+    let effectiveRms = rms;
+    if (samples && samples.length >= 1024) {
+      const len = samples.length;
+      const b0 = computeRms(samples.subarray(len - 1024, len - 512));
+      const b1 = computeRms(samples.subarray(len - 512));
+      this.localMinRms = Math.min(this.localMinRms, b0);
+      effectiveRms = Math.max(rms, b1);
+
+      let hfSumSq = 0;
+      const hfStart = len - 511;
+      for (let i = hfStart; i < len; i++) {
+        const d = samples[i] - samples[i - 1];
+        hfSumSq += d * d;
+      }
+      hfRms = Math.sqrt(hfSumSq / 511);
+    }
+
+    if (effectiveRms < rmsGate) {
       this.wasSilent = true;
-      this.localMinRms = Math.min(this.localMinRms, rms);
+      this.localMinRms = Math.min(this.localMinRms, effectiveRms);
+      if (hfRms !== null) this.localMinHfRms = Math.min(this.localMinHfRms, hfRms);
       return { isOnset: false, lastOnsetMs: this.lastOnsetMs };
     }
 
-    const isJump = this.wasSilent || rms > Math.max(rmsGate * 1.4, this.localMinRms * 1.38);
-    if (isJump && nowMs - this.lastOnsetMs >= 85) {
+    const rmsJump = this.wasSilent || effectiveRms > Math.max(rmsGate * 1.4, this.localMinRms * 1.24);
+    const hfJump = hfRms !== null
+      && hfRms >= rmsGate * 0.45
+      && hfRms > this.localMinHfRms * 1.48;
+
+    if ((rmsJump || hfJump) && nowMs - this.lastOnsetMs >= 85) {
       this.lastOnsetMs = nowMs;
       this.wasSilent = false;
-      this.localMinRms = rms;
+      this.localMinRms = effectiveRms;
+      this.localMinHfRms = hfRms ?? Infinity;
       return { isOnset: true, lastOnsetMs: nowMs };
     }
 
     this.wasSilent = false;
-    this.localMinRms = Math.min(this.localMinRms, rms);
+    this.localMinRms = Math.min(this.localMinRms, effectiveRms);
+    if (hfRms !== null) {
+      this.localMinHfRms = Math.min(this.localMinHfRms, hfRms);
+    }
     return { isOnset: false, lastOnsetMs: this.lastOnsetMs };
   }
 
@@ -649,18 +985,18 @@ export class OnsetTracker {
 }
 
 /**
- * Build concise French coaching feedback comparing a detected pitch against target note(s).
+ * Build concise English coaching feedback comparing a detected pitch against target note(s).
  */
 export function buildCoachingHint(detectedPitch, targetPositions, options = {}) {
   if (!detectedPitch) {
-    return { status: 'idle', text: 'Jouez la note ou l’accord affiché…' };
+    return { status: 'idle', text: 'Play the displayed note or chord…' };
   }
 
   const targets = (targetPositions || [])
     .map((p) => (typeof p === 'number' ? p : p?.midi))
     .filter((m) => Number.isFinite(m));
   if (!targets.length) {
-    return { status: 'idle', text: 'Aucune cible active.' };
+    return { status: 'idle', text: 'No active target.' };
   }
 
   const uniqueTargets = [...new Set(targets)];
@@ -687,29 +1023,29 @@ export function buildCoachingHint(detectedPitch, targetPositions, options = {}) 
   if (bestDiff === 0) {
     const cents = Math.round(detectedPitch.cents || 0);
     if (Math.abs(cents) > 30) {
-      const dir = cents > 0 ? 'haut' : 'bas';
+      const dir = cents > 0 ? 'sharp' : 'flat';
       const sign = cents > 0 ? '+' : '';
       return {
         status: 'close',
-        text: `Entendu : ${name} — accordage légèrement ${dir} (${sign}${cents} c)`,
+        text: `Heard: ${name} — slightly ${dir} (${sign}${cents} c)`,
       };
     }
-    return { status: 'hit', text: `Juste ! (${name})` };
+    return { status: 'hit', text: `Spot on! (${name})` };
   }
 
   const absDiff = Math.abs(bestDiff);
   if (absDiff <= 4) {
-    const dir = bestDiff > 0 ? 'haut' : 'bas';
+    const dir = bestDiff > 0 ? 'high' : 'low';
     const plural = absDiff > 1 ? 's' : '';
     return {
       status: 'near',
-      text: `Entendu : ${name} — ${absDiff} case${plural} trop ${dir}`,
+      text: `Heard: ${name} — ${absDiff} fret${plural} too ${dir}`,
     };
   }
 
   const targetLabels = uniqueTargets.map((m) => midiToName(m)).join(' + ');
   return {
     status: 'wrong',
-    text: `Entendu : ${name} — attendu ${targetLabels}`,
+    text: `Heard: ${name} — expected ${targetLabels}`,
   };
 }

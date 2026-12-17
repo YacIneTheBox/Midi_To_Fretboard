@@ -5,12 +5,12 @@
 
 import { HighwayView } from './highway-view.js';
 import { MicInput } from './mic-input.js';
-import { computeRms, detectMonophonicPitch, midiToName } from './pitch-detector.js';
+import { computeRecentRms, detectMonophonicPitch, midiToName } from './pitch-detector.js';
 import { PracticeEngine, ScoreStore } from './practice-engine.js';
 
 function rmsToMeterPct(rms) {
   const db = 20 * Math.log10(Math.max(rms, 1e-5));
-  return Math.max(0, Math.min(100, ((db + 60) / 54) * 100));
+  return Math.max(0, Math.min(100, ((db + 66) / 60) * 100));
 }
 
 function initPracticeController() {
@@ -43,6 +43,7 @@ function initPracticeController() {
 
   const gateSlider = document.getElementById('practiceGateSlider');
   const gateValueEl = document.getElementById('practiceGateValue');
+  const calibrateBtn = document.getElementById('practiceCalibrateBtn');
   const octaveToggle = document.getElementById('practiceOctaveToggle');
   const latencySlider = document.getElementById('practiceLatencySlider');
   const latencyValueEl = document.getElementById('practiceLatencyValue');
@@ -73,6 +74,16 @@ function initPracticeController() {
   let lastSyncedStepIdx = -1;
   let micStartedAtMs = null;
   let maxSeenRmsSinceStart = 0;
+  let calibState = null;
+
+  function cancelCalibration() {
+    if (!calibState) return;
+    calibState = null;
+    if (calibrateBtn) {
+      calibrateBtn.disabled = false;
+      calibrateBtn.textContent = 'Calibrate';
+    }
+  }
 
   function updateGateMarker() {
     if (gateMarkerEl) {
@@ -84,7 +95,7 @@ function initPracticeController() {
     if (!micSelectEl) return;
     const devices = await micInput.listDevices();
     const activeId = preferredId ?? micInput.getActiveDeviceInfo().deviceId ?? micSelectEl.value;
-    micSelectEl.innerHTML = '<option value="">Micro par défaut</option>';
+    micSelectEl.innerHTML = '<option value="">Default mic</option>';
     for (const dev of devices) {
       if (!dev.deviceId) continue;
       const opt = document.createElement('option');
@@ -117,7 +128,7 @@ function initPracticeController() {
     }
     starsBadgeEl.hidden = false;
     starsBadgeEl.textContent = `${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)} ${Math.round(best.accuracy * 100)}%`;
-    starsBadgeEl.title = `Meilleur score : ${best.stars}/3 étoiles (${Math.round(best.accuracy * 100)} %, série ${best.maxStreak})`;
+    starsBadgeEl.title = `Best score: ${best.stars}/3 stars (${Math.round(best.accuracy * 100)}%, streak ${best.maxStreak})`;
   }
 
   function syncSequenceFromApp(resetToCurrent = true) {
@@ -140,19 +151,19 @@ function initPracticeController() {
     if (engine.loopRange) {
       const a = engine.loopRange.startIdx + 1;
       const b = engine.loopRange.endIdx + 1;
-      loopBtn.textContent = `Boucle ${a}–${b}`;
+      loopBtn.textContent = `Loop ${a}–${b}`;
       loopBtn.classList.add('is-active');
       loopBtn.classList.remove('is-setting');
       loopPillEl.hidden = false;
-      loopPillEl.textContent = `Boucle A–B : ${a}–${b}`;
+      loopPillEl.textContent = `Loop A–B: ${a}–${b}`;
     } else if (pendingLoopStartIdx !== null) {
-      loopBtn.textContent = `Fin B ? (A=${pendingLoopStartIdx + 1})`;
+      loopBtn.textContent = `End B? (A=${pendingLoopStartIdx + 1})`;
       loopBtn.classList.remove('is-active');
       loopBtn.classList.add('is-setting');
       loopPillEl.hidden = false;
-      loopPillEl.textContent = `A=${pendingLoopStartIdx + 1} → cliquez Fin B`;
+      loopPillEl.textContent = `A=${pendingLoopStartIdx + 1} · click End B`;
     } else {
-      loopBtn.textContent = 'Boucle A–B';
+      loopBtn.textContent = 'Loop A–B';
       loopBtn.classList.remove('is-active', 'is-setting');
       loopPillEl.hidden = true;
       loopPillEl.textContent = '';
@@ -161,7 +172,7 @@ function initPracticeController() {
 
   function updatePauseButton() {
     pauseBtn.hidden = engine.mode !== 'rhythm';
-    pauseBtn.textContent = engine.isPaused ? 'Reprendre' : 'Pause';
+    pauseBtn.textContent = engine.isPaused ? 'Resume' : 'Pause';
   }
 
   function updateMicButton(suppressed = false) {
@@ -170,7 +181,7 @@ function initPracticeController() {
     micBtn.classList.toggle('is-suppressed', active && suppressed);
     if (liveNoteEl) liveNoteEl.hidden = !active;
     if (!active) {
-      micBtnLabel.textContent = 'Activer le micro';
+      micBtnLabel.textContent = 'Enable mic';
       micLevelFill.style.width = '0%';
       micLevelFill.classList.remove('above-gate');
       if (liveNoteEl) {
@@ -178,9 +189,9 @@ function initPracticeController() {
         liveNoteEl.classList.remove('is-detected');
       }
     } else if (suppressed) {
-      micBtnLabel.textContent = 'Aperçu en cours…';
+      micBtnLabel.textContent = 'Previewing…';
     } else {
-      micBtnLabel.textContent = 'Micro actif';
+      micBtnLabel.textContent = 'Mic active';
     }
   }
 
@@ -213,9 +224,9 @@ function initPracticeController() {
 
     if (deadMic) {
       coachEl.dataset.status = 'wrong';
-      coachEl.textContent = 'Aucun son reçu du micro — choisissez une autre entrée dans Options ou vérifiez le micro système.';
+      coachEl.textContent = 'No audio received from mic — pick another input in Options or check your system mic.';
     } else {
-      const coaching = engine.lastCoaching || { status: 'idle', text: 'Jouez la note ou l’accord affiché…' };
+      const coaching = engine.lastCoaching || { status: 'idle', text: 'Play the displayed note or chord…' };
       coachEl.dataset.status = coaching.status;
       coachEl.textContent = coaching.text;
     }
@@ -232,10 +243,10 @@ function initPracticeController() {
 
     summaryStarsEl.textContent = `${'★'.repeat(summary.stars)}${'☆'.repeat(3 - summary.stars)}`;
     summaryTitleEl.textContent = summary.stars === 3
-      ? 'Bravo, morceau maîtrisé !'
+      ? 'Great job, song mastered!'
       : summary.stars >= 1
-        ? 'Séquence terminée !'
-        : 'Continuez l’entraînement !';
+        ? 'Sequence complete!'
+        : 'Keep practicing!';
     summaryAccEl.textContent = `${summary.accuracyPct}% (${summary.hits}/${summary.attempted})`;
     summaryStreakEl.textContent = `×${summary.maxStreak}`;
     summaryRecordEl.hidden = !isNewBest;
@@ -252,9 +263,9 @@ function initPracticeController() {
     if (evt.event === 'hit') {
       app.flashHitPositions(evt.completedStep?.positions || []);
       const label = evt.judgment === 'perfect'
-        ? 'Parfait !'
+        ? 'Perfect!'
         : evt.judgment === 'good'
-          ? 'Bien'
+          ? 'Good'
           : '✓';
       highway.triggerFeedback(
         { kind: evt.judgment || 'hit', label, positions: evt.completedStep?.positions || [] },
@@ -262,12 +273,12 @@ function initPracticeController() {
       );
     } else if (evt.event === 'miss') {
       highway.triggerFeedback(
-        { kind: 'miss', label: 'Raté', positions: evt.completedStep?.positions || [] },
+        { kind: 'miss', label: 'Miss', positions: evt.completedStep?.positions || [] },
         nowMs,
       );
     } else if (evt.event === 'skip') {
       highway.triggerFeedback(
-        { kind: 'skip', label: 'Passé', positions: evt.completedStep?.positions || [] },
+        { kind: 'skip', label: 'Skipped', positions: evt.completedStep?.positions || [] },
         nowMs,
       );
     }
@@ -302,13 +313,32 @@ function initPracticeController() {
     if (micInput.isActive()) {
       const frame = micInput.readFrame();
       if (frame) {
-        const rms = computeRms(frame.samples);
+        const rms = Math.max(
+          computeRecentRms(frame.samples, 1024),
+          computeRecentRms(frame.samples, 2048),
+        );
         if (rms > maxSeenRmsSinceStart) maxSeenRmsSinceStart = rms;
         micLevelFill.style.width = `${rmsToMeterPct(rms).toFixed(1)}%`;
         micLevelFill.classList.toggle('above-gate', rms >= engine.rmsGate);
         updateMicButton(frame.suppressed);
 
-        if (!frame.suppressed && engine.isRunning && !engine.isPaused && !engine.isFinished) {
+        if (calibState && !frame.suppressed) {
+          calibState.samples.push(rms);
+          if (nowMs >= calibState.endMs) {
+            const sorted = calibState.samples.slice().sort((a, b) => a - b);
+            const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] || 0.001;
+            const nextGate = Math.max(
+              0.0035,
+              Math.min(0.035, Math.round((p95 * 3.0) / 0.0005) * 0.0005),
+            );
+            engine.setConfig({ rmsGate: nextGate });
+            if (gateSlider) gateSlider.value = String(nextGate);
+            if (gateValueEl) gateValueEl.textContent = nextGate.toFixed(4);
+            updateGateMarker();
+            cancelCalibration();
+            app.showToast(`Room calibrated: threshold set to ${nextGate.toFixed(4)}`);
+          }
+        } else if (!frame.suppressed && engine.isRunning && !engine.isPaused && !engine.isFinished) {
           const evt = engine.processAudioFrame(frame.samples, frame.sampleRate, nowMs);
           handleEngineEvent(evt, nowMs);
           updateLiveNoteBadge(engine.lastDetectedPitch);
@@ -379,6 +409,7 @@ function initPracticeController() {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+    cancelCalibration();
     micInput.stop();
     micStartedAtMs = null;
     maxSeenRmsSinceStart = 0;
@@ -410,7 +441,8 @@ function initPracticeController() {
 
   micBtn.addEventListener('click', async () => {
     if (micInput.isActive()) {
-      micInput.stop();
+      cancelCalibration();
+    micInput.stop();
       micStartedAtMs = null;
       maxSeenRmsSinceStart = 0;
       updateMicButton(false);
@@ -426,7 +458,7 @@ function initPracticeController() {
       updateMicButton(false);
       const devInfo = micInput.getActiveDeviceInfo();
       const labelTxt = devInfo.label ? ` (${devInfo.label})` : '';
-      app.showToast(`Micro activé${labelTxt} : jouez la note ou l’accord affiché.`);
+      app.showToast(`Mic enabled${labelTxt}: play the displayed note or chord.`);
     } catch (err) {
       micStartedAtMs = null;
       updateMicButton(false);
@@ -445,7 +477,7 @@ function initPracticeController() {
         maxSeenRmsSinceStart = 0;
         await refreshMicDevices();
         updateMicButton(false);
-        app.showToast('Entrée micro changée.');
+        app.showToast('Mic input changed.');
       } catch (err) {
         updateMicButton(false);
         app.showToast(err.message);
@@ -472,8 +504,8 @@ function initPracticeController() {
       highway.snapToStep(engine.currentStepIdx);
       app.showToast(
         nextMode === 'rhythm'
-          ? 'Mode Rythme : suivez le tempo après le décompte.'
-          : 'Mode Attente : la piste attend la bonne note.'
+          ? 'Rhythm Mode: follow the beat after the count-in.'
+          : 'Wait Mode: the track waits for the right note.'
       );
     });
   });
@@ -488,8 +520,8 @@ function initPracticeController() {
       app.setMatchedPositions(new Set(), engine.getCurrentStep());
       app.showToast(
         nextChordMode === 'arpeggio'
-          ? 'Mode Arpège : validez les cordes d’un accord une par une.'
-          : 'Mode Accord : grattez toutes les notes ensemble.'
+          ? 'Arpeggio Mode: match chord notes string by string.'
+          : 'Chord Mode: strum all notes together.'
       );
     });
   });
@@ -501,13 +533,13 @@ function initPracticeController() {
       pendingLoopStartIdx = null;
       updateLoopUi();
       app.setLoopRange?.(null, false);
-      app.showToast('Boucle A–B désactivée.');
+      app.showToast('Loop A–B disabled.');
       return;
     }
     if (pendingLoopStartIdx === null) {
       pendingLoopStartIdx = engine.currentStepIdx;
       updateLoopUi();
-      app.showToast(`Point A fixé (étape ${pendingLoopStartIdx + 1}). Sélectionnez l’étape B puis recliquez.`);
+      app.showToast(`Point A set (step ${pendingLoopStartIdx + 1}). Select step B and click again.`);
       return;
     }
     const range = engine.setLoopRange(pendingLoopStartIdx, engine.currentStepIdx);
@@ -518,7 +550,7 @@ function initPracticeController() {
       lastSyncedStepIdx = engine.currentStepIdx;
       app.goToStep(engine.currentStepIdx, false);
       highway.snapToStep(engine.currentStepIdx);
-      app.showToast(`Boucle A–B active sur les étapes ${range.startIdx + 1} à ${range.endIdx + 1}.`);
+      app.showToast(`Loop A–B active on steps ${range.startIdx + 1} to ${range.endIdx + 1}.`);
     }
   });
 
@@ -557,9 +589,32 @@ function initPracticeController() {
   gateSlider.addEventListener('input', (e) => {
     const val = parseFloat(e.target.value);
     engine.setConfig({ rmsGate: val });
-    gateValueEl.textContent = val.toFixed(3);
+    gateValueEl.textContent = val.toFixed(4);
     updateGateMarker();
   });
+
+  if (calibrateBtn) {
+    calibrateBtn.addEventListener('click', async () => {
+      if (calibState) return;
+      calibrateBtn.disabled = true;
+      calibrateBtn.textContent = 'Listening…';
+      try {
+        if (!micInput.isActive()) {
+          await micInput.start(micSelectEl?.value || null);
+          micStartedAtMs = performance.now();
+          maxSeenRmsSinceStart = 0;
+          await refreshMicDevices();
+          updateMicButton(false);
+        }
+        calibState = { endMs: performance.now() + 1200, samples: [] };
+        app.showToast('Stay silent for 1.2 s to calibrate room noise…');
+      } catch (err) {
+        calibrateBtn.disabled = false;
+        calibrateBtn.textContent = 'Calibrate';
+        app.showToast(err.message);
+      }
+    });
+  }
 
   octaveToggle.addEventListener('change', (e) => {
     engine.setConfig({ octaveLenient: e.target.checked });
@@ -602,7 +657,7 @@ function initPracticeController() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (!isPracticeOpen || app.isRecorderOpen?.() || app.isYoutubeModalOpen?.()) return;
+    if (!isPracticeOpen || app.isPresentationOpen?.() || app.isRecorderOpen?.() || app.isYoutubeModalOpen?.()) return;
     const tag = e.target.tagName;
     const isTextEntry = (tag === 'INPUT' && !['range', 'checkbox', 'button'].includes(e.target.type))
       || tag === 'TEXTAREA'
@@ -645,7 +700,8 @@ function initPracticeController() {
   app.subscribe((eventName, payload) => {
     if (eventName === 'recorderOpened') {
       if (micInput.isActive()) {
-        micInput.stop();
+        cancelCalibration();
+    micInput.stop();
         micStartedAtMs = null;
         maxSeenRmsSinceStart = 0;
         updateMicButton(false);

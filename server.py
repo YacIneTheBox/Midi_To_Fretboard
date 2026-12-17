@@ -468,17 +468,20 @@ def start_server():
     # disponibles pendant une longue analyse audio.
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     http.server.ThreadingHTTPServer.daemon_threads = True
+    open_presentation = "--presentation" in sys.argv
+    target_path = "index.html?presentation=1" if open_presentation else "index.html"
     with http.server.ThreadingHTTPServer((HOST, PORT), StudioServerHandler) as httpd:
         print("=" * 76)
-        print(f"🚀 Studio Workstation démarré sur : http://localhost:{PORT}/index.html")
-        print("🎙️ Glisser-déposer Audio (.mp3, .wav), MIDI (.mid) et liens YouTube / YouTube Music actifs !")
+        print(f"🚀 FretSense Studio running at: http://localhost:{PORT}/index.html")
+        print(f"🎤 Presentation Slides mode:   http://localhost:{PORT}/index.html?presentation=1")
+        print("🎸 Drag & drop Audio (.mp3, .wav), MIDI (.mid), or YouTube / YouTube Music links!")
         print("=" * 76)
         if "--no-browser" not in sys.argv:
-            webbrowser.open(f"http://localhost:{PORT}/index.html")
+            webbrowser.open(f"http://localhost:{PORT}/{target_path}")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print("\nArrêt du serveur.")
+            print("\nServer stopped.")
 
 
 if __name__ == "__main__":
